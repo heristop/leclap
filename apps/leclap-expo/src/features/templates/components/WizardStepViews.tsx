@@ -1,11 +1,21 @@
 // The Info and Scenes wizard-step views, split out of the create-template screen to keep it small.
 // They take typed callbacks and never mutate EditorState — the screen applies edits through the
 // shared pure ops. The Style & Audio step lives in StyleAudioStep.tsx.
-import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+  LinearTransition,
+  ReduceMotion,
+} from 'react-native-reanimated';
+import { PressableScale } from '@/src/components/kinetic/pressable-scale';
+import { motion } from '@/src/styles/motion';
+import { carrySceneKeys, type SceneKeyed } from './scene-keys.logic';
 import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
-import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
+import { colors, radii, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
 import { EXPERIMENTAL_RESOLUTIONS, resolutionControlModel } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
@@ -14,6 +24,7 @@ import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
 export { SceneTimeline } from './SceneTimeline';
+export { activeSceneIndex } from './scene-timeline.logic';
 import { lastVisualIndex } from './wizardSteps';
 import {
   aspectPartsOf,
@@ -50,6 +61,17 @@ const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
     </>
   );
 };
+
+// Scene cards glide to their new place on reorder, duplicate, add and remove (the web FLIP's reorder
+// spring); an added card fades in, a removed one fades out quickly. Reduce motion: no movement.
+const { reorder } = motion.spring;
+const SCENE_LAYOUT = LinearTransition.springify()
+  .stiffness(reorder.stiffness)
+  .damping(reorder.damping)
+  .mass(reorder.mass)
+  .reduceMotion(ReduceMotion.System);
+const SCENE_IN = FadeIn.duration(motion.duration.fast).reduceMotion(ReduceMotion.System);
+const SCENE_OUT = FadeOut.duration(motion.duration.instant).reduceMotion(ReduceMotion.System);
 
 const isExperimental = (resolution: string): boolean =>
   (EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(resolution);
@@ -165,27 +187,30 @@ const VariablesEditor = ({ state, t, onPatch }: InfoStepProps) => {
             placeholder={t('variables.value')}
             placeholderTextColor={colors.textSecondary}
           />
-          <TouchableOpacity
-            accessibilityRole="button"
+          <PressableScale
             accessibilityLabel={t('variables.remove', { n: i + 1 })}
             onPress={() => {
               onPatch({ globalVariables: globalVariables.filter((_, idx) => idx !== i) });
             }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            scaleTo={0.9}
+            haptic="heavy"
+            hitSlop={13}
           >
             <Icon name="trash" size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       ))}
-      <TouchableOpacity
+      <PressableScale
         onPress={() => {
           onPatch({ globalVariables: [...globalVariables, { name: '', value: '' }] });
         }}
+        haptic="selection"
+        accessibilityLabel={t('variables.add')}
         style={styles.addInline}
       >
         <Icon name="plus" size={14} color={colors.primary} />
         <Text style={styles.addInlineText}>{t('variables.add')}</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 };
@@ -212,73 +237,88 @@ export const ScenesStep = (props: ScenesStepProps) => {
   // In-scope variable names insertable as `{{ name }}` tokens into titleCard/lowerThird text lines
   // (same set OverlayPositioner offers for text overlays).
   const variables = state.globalVariables.map((v) => v.name).filter((name) => name.trim() !== '');
+  // Stable per-scene keys (not indices), so the layout spring follows each card when scenes move and an
+  // edit never remounts the card being typed into. Carried forward during render when sections change.
+  const [keyed, setKeyed] = useState<SceneKeyed<EditorSection>>(() => carrySceneKeys(undefined, state.sections));
+  const current = carrySceneKeys(keyed, state.sections);
 
+  if (current !== keyed) setKeyed(current);
+
+  // skipEntering: the cards already on screen when the editor opens appear as they are; only scenes
+  // added later fade in.
   return (
     <View>
-      {state.sections.map((section, i) => (
-        <View
-          key={i}
-          onLayout={(e) => {
-            props.onSectionLayout?.(i, e.nativeEvent.layout.y);
-          }}
-        >
-          {/* The frame the pixels are authored in (the engine's own authoredOrientation). For an imported template
+      <LayoutAnimationConfig skipEntering>
+        {state.sections.map((section, i) => (
+          <Animated.View
+            key={current.keys[i]}
+            layout={SCENE_LAYOUT}
+            entering={SCENE_IN}
+            exiting={SCENE_OUT}
+            onLayout={(e) => {
+              props.onSectionLayout?.(i, e.nativeEvent.layout.y);
+            }}
+          >
+            {/* The frame the pixels are authored in (the engine's own authoredOrientation). For an imported template
               with an orientation beside its aspect the engine letterboxes that frame into the aspect's; the phone
               previews draw the authored frame without the letterbox. Acceptable: Expo has no JSON import path, so
               the only way to such a state is a template shipped in the catalog, and positions stay exact. */}
-          <SceneCard
-            orientation={authoredKeyOf(state)}
-            index={i}
-            count={state.sections.length}
-            section={section}
-            t={t}
-            variables={variables}
-            defaultCountdownSeconds={defaultCountdownFor}
-            onChange={(p) => {
-              onPatchSection(i, p);
-            }}
-            onLayers={(layers) => {
-              onLayers(i, layers);
-            }}
-            onRemove={() => {
-              onRemove(i);
-            }}
-            onDuplicate={() => {
-              onDuplicate(i);
-            }}
-            onMove={(dir) => {
-              onMove(i, dir);
-            }}
-            onEditOverlay={(overlayIndex) => {
-              onEditOverlay(i, overlayIndex);
-            }}
-          />
-          {section.kind !== 'music' && i !== lastVisual ? (
-            <TransitionConnector
+            <SceneCard
+              orientation={authoredKeyOf(state)}
+              index={i}
+              count={state.sections.length}
               section={section}
               t={t}
-              onPress={() => {
-                onOpenTransition(i);
+              variables={variables}
+              defaultCountdownSeconds={defaultCountdownFor}
+              onChange={(p) => {
+                onPatchSection(i, p);
+              }}
+              onLayers={(layers) => {
+                onLayers(i, layers);
+              }}
+              onRemove={() => {
+                onRemove(i);
+              }}
+              onDuplicate={() => {
+                onDuplicate(i);
+              }}
+              onMove={(dir) => {
+                onMove(i, dir);
+              }}
+              onEditOverlay={(overlayIndex) => {
+                onEditOverlay(i, overlayIndex);
               }}
             />
-          ) : null}
-        </View>
-      ))}
+            {section.kind !== 'music' && i !== lastVisual ? (
+              <TransitionConnector
+                section={section}
+                t={t}
+                onPress={() => {
+                  onOpenTransition(i);
+                }}
+              />
+            ) : null}
+          </Animated.View>
+        ))}
+      </LayoutAnimationConfig>
 
       <Text style={[styles.label, { marginTop: spacing.l }]}>{t('scenes.add')}</Text>
       <View style={styles.addRow}>
         {SECTION_KINDS.map((kind) => (
-          <TouchableOpacity
+          <PressableScale
             key={kind}
             testID={`add-${kind}`}
             onPress={() => {
               onAdd(kind);
             }}
+            haptic="selection"
+            accessibilityLabel={SECTION_LABELS[kind]}
             style={styles.addBtn}
           >
             <Icon name={KIND_ICON[kind]} size={16} color={colors.primary} />
             <Text style={styles.addBtnText}>{SECTION_LABELS[kind]}</Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
     </View>
@@ -297,11 +337,12 @@ const TransitionConnector = ({ section, t, onPress }: TransitionConnectorProps) 
   const label = transition ? `${transition.type} · ${transition.duration ?? 0.5}s` : t('transition.cut');
 
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={`${t('transition.title')}: ${label}`}
       testID="open-transition"
       onPress={onPress}
+      scaleTo={0.98}
+      haptic="selection"
       style={styles.connector}
     >
       <View style={styles.connectorLine} />
@@ -310,7 +351,7 @@ const TransitionConnector = ({ section, t, onPress }: TransitionConnectorProps) 
         <Text style={styles.connectorText}>{label}</Text>
       </View>
       <View style={styles.connectorLine} />
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 
@@ -325,7 +366,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     backgroundColor: colors.surface,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     paddingHorizontal: spacing.m,
@@ -342,7 +383,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 36,
     paddingHorizontal: spacing.m,
-    borderRadius: 999,
+    borderRadius: radii.full,
     backgroundColor: withAlpha(colors.primary, 0.08),
   },
   addInlineText: { ...typography.caption, color: colors.primary, fontWeight: '600' },
@@ -354,7 +395,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.surface,
@@ -369,7 +410,7 @@ const styles = StyleSheet.create({
     gap: 4,
     minHeight: 44,
     paddingHorizontal: spacing.m,
-    borderRadius: 999,
+    borderRadius: radii.full,
     borderWidth: 1,
     borderColor: colors.primary,
     backgroundColor: withAlpha(colors.primary, 0.08),
@@ -383,7 +424,7 @@ const styles = StyleSheet.create({
     gap: 4,
     minHeight: 32,
     paddingHorizontal: spacing.m,
-    borderRadius: 999,
+    borderRadius: radii.full,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.surface,

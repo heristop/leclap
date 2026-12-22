@@ -1,18 +1,31 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Icon } from '@/src/components/ui/Icon';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '@/src/hooks/use-haptic-press';
 import Button from '@/src/components/ui/Button';
 import { colors, spacing, typography, FORM_MAX_WIDTH } from '@/src/styles/theme';
 import { useUserTemplateStore, type UserTemplate } from '@/src/stores/useUserTemplateStore';
 import { TransitionSheet } from '@/src/features/templates/components/TransitionSheet';
 import { OverlayPositioner } from '@/src/features/templates/components/OverlayPositioner';
 import { StyleAudioStep } from '@/src/features/templates/components/StyleAudioStep';
-import { InfoStep, ScenesStep, SceneTimeline } from '@/src/features/templates/components/WizardStepViews';
+import {
+  InfoStep,
+  ScenesStep,
+  SceneTimeline,
+  activeSceneIndex,
+} from '@/src/features/templates/components/WizardStepViews';
+import { EditorHeader } from '@/src/features/templates/components/editor-header';
 import { useEditorHistory } from '@/src/features/templates/components/useEditorHistory';
 import { exportTemplate, importTemplate, previewRender } from '@/src/features/templates/components/editorIO';
 import sampleClip from '../../assets/sample.mp4';
@@ -42,6 +55,9 @@ const toEditable = (template: UserTemplate | undefined): EditableTemplate | null
 
 type VideoSection = Extract<EditorSection, { kind: 'video' }>;
 
+// A scene counts as "in view" once its card's top comes within this distance of the scroll top.
+const SCENE_LEAD = 48;
+
 // Export shares the descriptor JSON; import picks a .json, validates it, and replaces the state
 // (a single history entry). Cancel is a no-op; a bad file alerts. Lifted out so the wizard hook
 // stays under its statement budget.
@@ -59,7 +75,7 @@ function makeTemplateIO(state: EditorState, setState: (s: EditorState) => void, 
 
           if (imported.resolutionClamped) Alert.alert(t('importClamped.title'), t('importClamped.description'));
 
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          triggerHaptic('success');
         })
         .catch(() => {
           Alert.alert(t('importError.title'), t('importError.description'));
@@ -112,7 +128,7 @@ function useTemplateWizard(t: TFunction<'editor'>) {
       orientation: state.orientation,
       descriptor: buildDescriptor(state) as TemplateDescriptor,
     });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    triggerHaptic('success');
     router.back();
   };
 
@@ -199,9 +215,27 @@ export default function CreateTemplateScreen() {
   // reports its own offset in the scroll content, so absolute target = block offset + card y.
   const scrollRef = useRef<ScrollView>(null);
   const scenesRootY = useRef(0);
-  const sectionYs = useRef<number[]>([]);
+  const sectionYs = useRef<(number | undefined)[]>([]);
+  // The scene in view, marked on the timeline. A tap sets it at once and hands the scroll to the
+  // program; scrolling follows it again from the user's next drag (and its momentum), so the animated
+  // scroll a tap starts cannot overrule the tap.
+  const [activeScene, setActiveScene] = useState(0);
+  const userScrolling = useRef(false);
   const scrollToSection = (i: number) => {
+    userScrolling.current = false;
+    setActiveScene(i);
     scrollRef.current?.scrollTo({ y: scenesRootY.current + (sectionYs.current[i] ?? 0), animated: true });
+  };
+  const followScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!userScrolling.current) return;
+
+    const tops = sectionYs.current
+      .slice(0, state.sections.length)
+      .map((y) => (y === undefined ? undefined : scenesRootY.current + y));
+    setActiveScene(activeSceneIndex(tops, e.nativeEvent.contentOffset.y, SCENE_LEAD));
+  };
+  const startUserScroll = () => {
+    userScrolling.current = true;
   };
 
   // Compile the draft on-device with placeholder clips, then open the shared preview screen — the
@@ -234,53 +268,31 @@ export default function CreateTemplateScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={{ flex: 1, width: '100%', maxWidth: FORM_MAX_WIDTH, alignSelf: 'center' }}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            testID="close-editor"
-            onPress={close}
-            style={styles.iconBtn}
-            accessibilityLabel={t('header.back')}
-          >
-            <Icon name="x" size={26} color={colors.text} />
-          </TouchableOpacity>
-          <View style={styles.headerSpacer} />
-          <View style={styles.actions}>
-            <TouchableOpacity
-              onPress={undo}
-              disabled={!canUndo}
-              accessibilityLabel={t('header.undo')}
-              style={styles.actionBtn}
-            >
-              <Icon name="undo-2" size={20} color={canUndo ? colors.text : colors.divider} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={redo}
-              disabled={!canRedo}
-              accessibilityLabel={t('header.redo')}
-              style={styles.actionBtn}
-            >
-              <Icon name="redo-2" size={20} color={canRedo ? colors.text : colors.divider} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onImport} accessibilityLabel={t('header.import')} style={styles.actionBtn}>
-              <Icon name="download" size={20} color={colors.text} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onExport} accessibilityLabel={t('header.export')} style={styles.actionBtn}>
-              <Icon name="share" size={20} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-        </View>
+        <EditorHeader
+          t={t}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onClose={close}
+          onUndo={undo}
+          onRedo={redo}
+          onImport={onImport}
+          onExport={onExport}
+        />
 
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
+          scrollEventThrottle={32}
+          onScroll={followScroll}
+          onScrollBeginDrag={startUserScroll}
         >
           <Text style={styles.sectionHeading}>{t(STEP_TITLE_KEY.info)}</Text>
           <InfoStep state={state} t={t} onPatch={patch} />
 
           <Text style={styles.sectionHeading}>{t(STEP_TITLE_KEY.scenes)}</Text>
-          <SceneTimeline state={state} t={t} onSelect={scrollToSection} />
+          <SceneTimeline state={state} t={t} activeIndex={activeScene} onSelect={scrollToSection} />
           <View
             onLayout={(e) => {
               scenesRootY.current = e.nativeEvent.layout.y;
@@ -301,15 +313,12 @@ export default function CreateTemplateScreen() {
               }}
               onDuplicate={(i) => {
                 setState((s) => duplicateSection(s, i));
-                Haptics.selectionAsync().catch(() => {});
               }}
               onMove={(i, dir) => {
                 setState((s) => reorderSection(s, i, i + dir));
-                Haptics.selectionAsync().catch(() => {});
               }}
               onAdd={(kind) => {
                 setState((s) => ({ ...s, sections: [...s.sections, newSection(kind)] }));
-                Haptics.selectionAsync().catch(() => {});
               }}
               onOpenTransition={setTransitionIndex}
               onEditOverlay={openOverlay}
@@ -338,7 +347,15 @@ export default function CreateTemplateScreen() {
               </Button>
             </View>
             <View style={styles.footerCol}>
-              <Button variant="primary" size="large" icon="save" fullWidth disabled={rendering} onPress={onSave}>
+              <Button
+                variant="primary"
+                size="large"
+                icon="save"
+                fullWidth
+                haptic="medium"
+                disabled={rendering}
+                onPress={onSave}
+              >
                 {t('save')}
               </Button>
             </View>
@@ -388,20 +405,6 @@ export default function CreateTemplateScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.m,
-    paddingTop: spacing.s,
-    paddingBottom: spacing.s,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  headerSpacer: { flex: 1 },
-  iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  actionBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: spacing.m },
   sectionHeading: { ...typography.title, color: colors.text, marginTop: spacing.l, marginBottom: spacing.s },
   footer: {

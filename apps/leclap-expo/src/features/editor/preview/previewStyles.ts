@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, typography, fonts } from '@/src/styles/theme';
+import { colors, radii, spacing, typography, fonts } from '@/src/styles/theme';
 
 export const styles = StyleSheet.create({
   fullscreenContainer: {
@@ -26,13 +26,6 @@ export const styles = StyleSheet.create({
     color: colors.error,
     marginBottom: spacing.l,
     textAlign: 'center',
-  },
-  backButton: {
-    padding: spacing.s,
-  },
-  backButtonText: {
-    ...typography.body,
-    color: colors.primary,
   },
   closeButton: {
     position: 'absolute',
@@ -86,8 +79,8 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(10,8,20,0.92)',
     paddingTop: spacing.l,
     paddingBottom: spacing.xl + spacing.s,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: radii['2xl'],
+    borderTopRightRadius: radii['2xl'],
     zIndex: 2000,
   },
   editTitle: {
@@ -98,34 +91,14 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.s,
   },
-  editActions: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.m,
-    paddingHorizontal: spacing.l,
-    marginTop: spacing.m,
-  },
-  ghostButton: {
-    paddingVertical: spacing.m,
-    paddingHorizontal: spacing.l,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  ghostButtonText: {
-    color: colors.surface,
-    fontFamily: fonts.inter.medium,
-    fontSize: 15,
-  },
+  editPrimary: { flex: 1 },
+  // The captions panel's Done (a plain Pressable there); trim and crop use the shared Button.
   primaryButton: {
     flex: 1,
     backgroundColor: colors.primary,
     paddingVertical: spacing.m,
     paddingHorizontal: spacing.l,
-    borderRadius: 14,
+    borderRadius: radii.lg,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
@@ -136,5 +109,13 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     letterSpacing: 1,
     textTransform: 'uppercase',
+  },
+  editActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.m,
+    paddingHorizontal: spacing.l,
+    marginTop: spacing.m,
   },
 });

@@ -61,7 +61,11 @@
   },
   "scene": {
     "collapse": "Comprimi scena",
-    "expand": "Espandi scena"
+    "expand": "Espandi scena",
+    "moveUp": "Sposta la scena su",
+    "moveDown": "Sposta la scena giù",
+    "duplicate": "Duplica la scena",
+    "remove": "Rimuovi la scena"
   },
   "timeline": {
     "label": "Panoramica delle scene",
@@ -103,7 +107,8 @@
   "field": {
     "label": "Etichetta campo {{n}}",
     "placeholder": "Il tuo nome",
-    "add": "Aggiungi campo"
+    "add": "Aggiungi campo",
+    "remove": "Rimuovi il campo {{n}}"
   },
   "enterField": "Inserisci {{label}}",
   "music": {

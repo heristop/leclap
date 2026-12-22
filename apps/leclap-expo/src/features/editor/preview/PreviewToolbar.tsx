@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator } from 'react-native';
+import { PressableScale } from '@/src/components/kinetic/pressable-scale';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { colors } from '@/src/styles/theme';
@@ -17,16 +18,17 @@ function ToolButton({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={label}
+      accessibilityState={active === undefined ? undefined : { selected: active }}
       style={styles.toolButton}
       onPress={onPress}
-      activeOpacity={0.8}
+      scaleTo={0.9}
+      haptic="selection"
     >
       <Icon name={icon} active={active} size={24} color={active ? colors.accent : colors.surface} />
       <Text style={[styles.toolButtonText, active && { color: colors.accent }]}>{label}</Text>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
@@ -65,15 +67,20 @@ export function PreviewToolbar({
 
   return (
     <>
-      <TouchableOpacity
+      <PressableScale
         style={styles.closeButton}
         onPress={onDone}
-        activeOpacity={0.7}
+        scaleTo={0.9}
+        haptic="medium"
         disabled={saving}
         accessibilityLabel={t('toolbar.saveAndClose')}
       >
-        {saving ? <ActivityIndicator color="#000" /> : <Icon name="check" size={32} color="#000" />}
-      </TouchableOpacity>
+        {saving ? (
+          <ActivityIndicator color={colors.textStrong} />
+        ) : (
+          <Icon name="check" size={32} color={colors.textStrong} />
+        )}
+      </PressableScale>
 
       <View style={styles.toolbar}>
         {onExport && <ToolButton icon="share" label={t('export.title')} onPress={onExport} />}

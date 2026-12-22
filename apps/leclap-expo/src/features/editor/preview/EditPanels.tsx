@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text } from 'react-native';
+import Button from '@/src/components/ui/Button';
 import { useTranslation } from 'react-i18next';
 import TrimPanel, { type TrimRange } from '@/src/features/editor/components/TrimPanel';
 import { styles } from './previewStyles';
@@ -34,12 +35,14 @@ export function TrimEditPanel({
       <Text style={styles.editTitle}>{t('trim.title')}</Text>
       <TrimPanel duration={duration} value={value} currentTime={currentTime} onChange={onChange} onSeek={onSeek} />
       <View style={styles.editActions}>
-        <TouchableOpacity style={styles.ghostButton} onPress={onCancel} activeOpacity={0.8}>
-          <Text style={styles.ghostButtonText}>{t('actions.cancel', { ns: 'common' })}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton} onPress={onApply} activeOpacity={0.85}>
-          <Text style={styles.primaryButtonText}>{t('actions.done', { ns: 'common' })}</Text>
-        </TouchableOpacity>
+        <Button variant="secondary" size="medium" onPress={onCancel}>
+          {t('actions.cancel', { ns: 'common' })}
+        </Button>
+        <View style={styles.editPrimary}>
+          <Button variant="primary" size="medium" fullWidth onPress={onApply}>
+            {t('actions.done', { ns: 'common' })}
+          </Button>
+        </View>
       </View>
     </View>
   );
@@ -59,15 +62,17 @@ export function CropEditPanel({ onReset, onCancel, onApply }: CropEditPanelProps
     <View style={styles.editPanel}>
       <Text style={styles.editTitle}>{t('crop.title')}</Text>
       <View style={styles.editActions}>
-        <TouchableOpacity style={styles.ghostButton} onPress={onReset} activeOpacity={0.8}>
-          <Text style={styles.ghostButtonText}>{t('actions.reset', { ns: 'common' })}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.ghostButton} onPress={onCancel} activeOpacity={0.8}>
-          <Text style={styles.ghostButtonText}>{t('actions.cancel', { ns: 'common' })}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.primaryButton} onPress={onApply} activeOpacity={0.85}>
-          <Text style={styles.primaryButtonText}>{t('actions.done', { ns: 'common' })}</Text>
-        </TouchableOpacity>
+        <Button variant="secondary" size="medium" onPress={onReset}>
+          {t('actions.reset', { ns: 'common' })}
+        </Button>
+        <Button variant="secondary" size="medium" onPress={onCancel}>
+          {t('actions.cancel', { ns: 'common' })}
+        </Button>
+        <View style={styles.editPrimary}>
+          <Button variant="primary" size="medium" fullWidth onPress={onApply}>
+            {t('actions.done', { ns: 'common' })}
+          </Button>
+        </View>
       </View>
     </View>
   );

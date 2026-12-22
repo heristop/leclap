@@ -12,6 +12,7 @@ import TestRenderer from 'react-test-renderer';
 import { Clappy } from './Clappy';
 import { PressableScale } from '../kinetic/pressable-scale';
 import { useMotionPreferences } from '@/src/hooks/use-motion-preferences';
+import { pressInHaptic } from '@/src/hooks/use-haptic-press';
 import { cancelAnimation, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { CHEER_MS, LOOP_MS } from './clappy-working-motion';
 
@@ -45,7 +46,10 @@ jest.mock('@leclap/creative-kit/clappy', () => ({
 jest.mock('@/src/hooks/use-motion-preferences', () => ({
   useMotionPreferences: jest.fn(() => ({ reducedMotion: false, appActive: true })),
 }));
-jest.mock('@/src/hooks/use-haptic-press', () => ({ useHapticPress: (onPress: unknown) => onPress }));
+jest.mock('@/src/hooks/use-haptic-press', () => ({
+  useHapticPress: (onPress: unknown) => onPress,
+  pressInHaptic: jest.fn(),
+}));
 jest.mock('react-native-reanimated', () => {
   const ReactActual = jest.requireActual('react') as typeof React;
   return {
@@ -186,6 +190,16 @@ it('commits the action immediately instead of waiting for the press animation', 
     press.props.onPressOut();
   });
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+it('answers the press-in with the haptic and a scale dip, never a dim', () => {
+  mount(React.createElement(PressableScale, { children: null, haptic: 'selection' }));
+  act(() => {
+    tree.root.findByType('Pressable' as never).props.onPressIn();
+  });
+  expect(pressInHaptic).toHaveBeenCalledWith('selection');
+  expect(tree.root.findByType('Pressable' as never).props.style.at(-1)).toEqual(
+    expect.objectContaining({ opacity: 1 })
+  );
 });
 it('clears held press feedback if the control becomes disabled', () => {
   mount(React.createElement(PressableScale, { children: null }));

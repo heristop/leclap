@@ -12,6 +12,10 @@ export const motion = {
   },
   spring: {
     tap: { damping: 34, stiffness: 500, mass: 0.6 }, // critically damped, interruptible feedback
+    // Bottom sheets in, plus snap-back after a drag (about 0.89 damping ratio). Same as web spring.sheet.
+    sheet: { damping: 32, stiffness: 320, mass: 1 },
+    // Layout moves after an edit or a drag (FLIP on web), where a little settle is earned (about 0.79).
+    reorder: { damping: 42, stiffness: 700, mass: 1 },
     enter: { damping: 20, stiffness: 180, mass: 0.8 },
     playhead: { damping: 25, stiffness: 120 }, // smooth scrub
   },

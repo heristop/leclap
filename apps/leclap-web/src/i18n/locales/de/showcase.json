@@ -58,9 +58,9 @@
       "recipe": "Vorlage holen"
     },
     "film": {
-      "subtitle": "Fünfzig Sekunden von Anfang bis Ende: Der Agent setzt die Änderung um, sammelt die Belege, LeClap rendert den Clip, und der Pull Request zeigt ihn.",
+      "subtitle": "Keine Minute von Anfang bis Ende: Der Agent setzt die Änderung um, sammelt die Belege, LeClap rendert den Clip, und der Pull Request zeigt ihn.",
       "name": "LeClap für agentische Entwicklung: der Film",
-      "badge": "Agentische Entwicklung · 0:50"
+      "badge": "Agentische Entwicklung · 0:58"
     },
     "flow": {
       "eyebrow": "Ein Pull Request",
@@ -123,13 +123,13 @@
           "kind": "Vergleich",
           "title": "Desktop und Smartphone in einem Clip",
           "when": "Passt, wenn es ein Vorher zu zeigen gibt.",
-          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. Im Standbild markiert ein Rahmen den geänderten Bereich und ein kurzer Hinweis benennt ihn. 18 Sekunden."
+          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. Im Standbild markiert ein Rahmen den geänderten Bereich und ein kurzer Hinweis benennt ihn. 19 Sekunden."
         },
         "walkthrough": {
           "kind": "Rundgang",
           "title": "Eine Aufnahme, Schritt für Schritt erklärt",
           "when": "Passt, wenn es nichts zu vergleichen gibt: ein neuer Screen oder Bewegung, die ein Nebeneinander nicht zeigt.",
-          "body": "Zeitgesteuerte Untertitel mit Zähler, ein Zoom auf den Bereich, den jeder Schritt nennt, und eine optionale Schlusskarte, die die Änderung in drei Punkten zusammenfasst. Dieser Clip zeigt LeClap, wie es seinen eigenen Rundgang-Modus erklärt. 29 Sekunden."
+          "body": "Zeitgesteuerte Untertitel mit Zähler, ein Zoom auf den Bereich, den jeder Schritt nennt, und eine optionale Schlusskarte, die die Änderung in drei Punkten zusammenfasst. Dieser Clip führt durch den neuen Warenkorb des Demo-Shops, die Kamera folgt dem Mauszeiger. 20 Sekunden."
         }
       }
     },

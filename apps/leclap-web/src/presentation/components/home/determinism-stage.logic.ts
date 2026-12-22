@@ -240,14 +240,15 @@ const share = (beat: Beat, part: number) => {
   return from + (to - from) * part;
 };
 
-/** The intro card's title has landed; the cross-fade into the clip is over; the outro card's lines have landed. */
+/** The intro card's title is showing (the card is bare ink before it); it has landed; the cross-fade into the clip is over; the outro card's lines have landed. */
+const INTRO_SHOWN = 0.6;
 const INTRO_LANDED = 1;
 const CLIP_ALONE = 1.7;
 const OUTRO_LANDED = 5.6;
 
 const KEYS: Record<1 | 2, Keys> = {
   1: [
-    [share('intro', 0), 0],
+    [share('intro', 0), INTRO_SHOWN],
     [share('intro', 0.4), INTRO_LANDED],
     [share('transition', 0), INTRO_LANDED],
     [share('transition', 0.6), CLIP_ALONE],

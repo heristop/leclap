@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "SHOP-123",
+  "summary": "Add to cart becomes a primary button that opens the cart",
+  "intro": {
+    "headline": "MAKE ADD TO CART OBVIOUS"
+  },
+  "outro": {
+    "headline": "REVIEW THE CART DRAWER",
+    "subtitle": "Button contrast first, then focus in the drawer"
+  },
+  "labels": {
+    "position": "row"
+  },
+  "text": {
+    "wrap": "balance"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2.6
+      },
+      "hold": 2.6,
+      "sides": [
+        {
+          "capture": "raw/before.mp4",
+          "cursor": "raw/before.cursor.json",
+          "highlight": {
+            "x": 1776,
+            "y": 36,
+            "w": 220,
+            "h": 84
+          },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "A link nobody sees",
+            "desc": "Add to cart is small grey text under the product copy. A click only bumps a quiet Cart (1) in the header."
+          }
+        },
+        {
+          "capture": "raw/after.mp4",
+          "cursor": "raw/after.cursor.json",
+          "highlight": {
+            "x": 1212,
+            "y": 44,
+            "w": 802,
+            "h": 772
+          },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "One obvious button",
+            "desc": "A primary button where the eye already is. It confirms in place and opens the cart, checkout one click away."
+          }
+        }
+      ],
+      "width": 1024,
+      "height": 768
+    }
+  ]
+}

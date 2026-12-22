@@ -58,9 +58,9 @@
       "recipe": "Récupérer le modèle"
     },
     "film": {
-      "subtitle": "Cinquante secondes, du début à la fin : l'agent implémente le changement, collecte les preuves, LeClap rend la vidéo et la pull request la montre.",
+      "subtitle": "Moins d'une minute, du début à la fin : l'agent implémente le changement, collecte les preuves, LeClap rend la vidéo et la pull request la montre.",
       "name": "LeClap pour le développement agentique : le film",
-      "badge": "Développement agentique · 0:50"
+      "badge": "Développement agentique · 0:58"
     },
     "flow": {
       "eyebrow": "Une pull request",
@@ -123,13 +123,13 @@
           "kind": "Comparaison",
           "title": "Ordinateur et téléphone dans un seul clip",
           "when": "À utiliser quand il y a un avant à montrer.",
-          "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. Sur l'arrêt sur image, un cadre marque la zone modifiée et une courte légende la nomme. 18 secondes."
+          "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. Sur l'arrêt sur image, un cadre marque la zone modifiée et une courte légende la nomme. 19 secondes."
         },
         "walkthrough": {
           "kind": "Pas-à-pas",
           "title": "Une capture, expliquée étape par étape",
           "when": "À utiliser quand il n'y a rien à comparer : un nouvel écran, ou un mouvement qu'un côte-à-côte ne montre pas.",
-          "body": "Des légendes minutées avec compteur, un zoom sur la zone que nomme chaque étape, et une carte de fin facultative qui résume le changement en trois points. Celui-ci, c'est LeClap qui explique son propre mode pas-à-pas. 29 secondes."
+          "body": "Des légendes minutées avec compteur, un zoom sur la zone que nomme chaque étape, et une carte de fin facultative qui résume le changement en trois points. Celui-ci parcourt le nouveau panier de la boutique de démo, la caméra suit le curseur. 20 secondes."
         }
       }
     },

@@ -6,10 +6,10 @@
    - each measured line fills its share of the 592 px box, the line count checks, then the longer draft's
      refusal slides in;
    - the file's digest locks in group by group under the manifest's, then both turn green and the badge lands;
-   - the frame meter runs to 369 while the token figure beside it never moves: that stillness is the proof.
+   - the frame meter runs to 402 while the token figure beside it never moves: that stillness is the proof.
    Only opacity, translate, scale, filter, colour and one registered integer move. At rest (the prerender, reduced
    motion, browsers without view timelines) every instrument stands finished: sharp captures, full bars, green
-   digests, the badge in place, the meter at 369. The image frames clip with `overflow: clip`, never `hidden`,
+   digests, the badge in place, the meter at 402. The image frames clip with `overflow: clip`, never `hidden`,
    which would make each a scroll container. */
 
 @property --frames {

@@ -6,7 +6,7 @@ import { SectionHeading } from './section-heading';
 import { usePromoOrientation } from './use-promo-orientation';
 import './film.css';
 
-// The film, closing the tour: the 62-second showcase (its short cut, films.ts) in a cinema frame — one idea for this viewport,
+// The film, closing the tour: the one-minute showcase (its web cut, films.ts) in a cinema frame — one idea for this viewport,
 // the product proving itself with real renders and real captures. Localized cut and captions.
 export const FilmSection = () => {
   const { t, i18n } = useTranslation('home');

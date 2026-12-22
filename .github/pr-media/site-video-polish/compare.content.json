@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "SHOP-123",
+  "summary": "Add to cart becomes a primary button that opens the cart",
+  "intro": {
+    "headline": "MAKE ADD TO CART OBVIOUS"
+  },
+  "outro": {
+    "headline": "REVIEW THE CART DRAWER",
+    "subtitle": "Button contrast first, then focus in the drawer"
+  },
+  "labels": {
+    "position": {
+      "landscape": "row",
+      "portrait": "column"
+    },
+    "columnSide": "right"
+  },
+  "layout": {
+    "portrait": {
+      "top": 120,
+      "bottom": 54,
+      "paneRadius": 24,
+      "ring": 6,
+      "ringColor": "$color.fg"
+    }
+  },
+  "text": {
+    "wrap": "balance"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2.6
+      },
+      "hold": 2.6,
+      "sides": [
+        {
+          "capture": "raw/before.mp4",
+          "cursor": "raw/before.cursor.json",
+          "highlight": {
+            "x": 1776,
+            "y": 36,
+            "w": 220,
+            "h": 84
+          },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "A link nobody sees"
+          }
+        },
+        {
+          "capture": "raw/after.mp4",
+          "cursor": "raw/after.cursor.json",
+          "highlight": {
+            "x": 1212,
+            "y": 44,
+            "w": 802,
+            "h": 772
+          },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "One obvious button"
+          }
+        }
+      ],
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "width": 390,
+      "height": 844,
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2.6
+      },
+      "hold": 2.4,
+      "sides": [
+        {
+          "capture": "raw/phone-before.mp4",
+          "cursor": "raw/phone-before.cursor.json",
+          "highlight": {
+            "x": 596,
+            "y": 28,
+            "w": 164,
+            "h": 64
+          },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "Same link, smaller"
+          }
+        },
+        {
+          "capture": "raw/phone-after.mp4",
+          "cursor": "raw/phone-after.cursor.json",
+          "highlight": {
+            "x": 24,
+            "y": 24,
+            "w": 732,
+            "h": 680
+          },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "The cart takes the screen"
+          }
+        }
+      ]
+    }
+  ]
+}

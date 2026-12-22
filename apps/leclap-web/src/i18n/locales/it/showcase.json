@@ -58,9 +58,9 @@
       "recipe": "Prendi il modello"
     },
     "film": {
-      "subtitle": "Cinquanta secondi dall'inizio alla fine: l'agente implementa la modifica, raccoglie le prove, LeClap renderizza la clip e la pull request la mostra.",
+      "subtitle": "Meno di un minuto dall'inizio alla fine: l'agente implementa la modifica, raccoglie le prove, LeClap renderizza la clip e la pull request la mostra.",
       "name": "LeClap per lo sviluppo agentico: il film",
-      "badge": "Sviluppo agentico · 0:50"
+      "badge": "Sviluppo agentico · 0:58"
     },
     "flow": {
       "eyebrow": "Una pull request",
@@ -123,13 +123,13 @@
           "kind": "Confronto",
           "title": "Desktop e telefono in un solo clip",
           "when": "Da usare quando c'è un prima da mostrare.",
-          "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. Sul fermo immagine, una cornice segna l'area modificata e una breve etichetta la nomina. 18 secondi."
+          "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. Sul fermo immagine, una cornice segna l'area modificata e una breve etichetta la nomina. 19 secondi."
         },
         "walkthrough": {
           "kind": "Passo dopo passo",
           "title": "Una cattura, spiegata passo dopo passo",
           "when": "Da usare quando non c'è nulla da confrontare: una schermata nuova, o un movimento che un affiancamento non mostra.",
-          "body": "Didascalie a tempo con contatore, uno zoom sull'area che ogni passo indica e una scheda finale facoltativa che riassume la modifica in tre punti. Questa è LeClap che spiega la propria modalità passo dopo passo. 29 secondi."
+          "body": "Didascalie a tempo con contatore, uno zoom sull'area che ogni passo indica e una scheda finale facoltativa che riassume la modifica in tre punti. Questa percorre il nuovo carrello del negozio demo, con la camera che segue il cursore. 20 secondi."
         }
       }
     },

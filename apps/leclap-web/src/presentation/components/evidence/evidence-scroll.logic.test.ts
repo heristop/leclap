@@ -60,7 +60,7 @@ describe('evidenceBlockWindow', () => {
 
 describe('ringBox', () => {
   it('places a highlight in the frame as shares of the capture', () => {
-    expect(ringBox({ x: 640, y: 360, w: 128, h: 72 })).toEqual({
+    expect(ringBox({ x: 1024, y: 768, w: 204.8, h: 153.6 })).toEqual({
       left: '50%',
       top: '50%',
       width: '10%',
@@ -69,8 +69,8 @@ describe('ringBox', () => {
   });
 
   it('keeps a ring on the frame edge a margin inside it, so it never runs into the card’s border', () => {
-    // The after capture's cart drawer: 24 px from the top and 26 px from the right of a 1280×720 recording.
-    const box = ringBox({ x: 906, y: 24, w: 348, h: 292 });
+    // The after capture's cart drawer: 44 px from the top and 34 px from the right of a 2048×1536 recording.
+    const box = ringBox({ x: 1212, y: 44, w: 802, h: 772 });
 
     expect(parseFloat(box.top)).toBeGreaterThanOrEqual(5);
     expect(parseFloat(box.left) + parseFloat(box.width)).toBeLessThanOrEqual(95);

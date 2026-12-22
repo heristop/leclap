@@ -161,7 +161,7 @@ export const useUseCasePreviews = <T extends HTMLElement = HTMLUListElement>(
 
 /**
  * The lead card's film: it plays while at least half of its screen is in view and pauses the moment it is not, on
- * its own clock rather than in the cards' turns (a twelve-second render cut to one turn would never finish).
+ * its own clock rather than in the cards' turns (a seven-second loop cut to one turn would never finish).
  * Nothing is fetched until it first plays, and never under reduced motion or Save-Data. `playing` turns true once
  * frames are on screen, so the film can fade in over its poster.
  */

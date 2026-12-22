@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "SHOP-123",
+  "summary": "Pick a glaze, add the mug, check out: the new flow",
+  "intro": {
+    "headline": "THE NEW CART, STEP BY STEP"
+  },
+  "outro": {
+    "headline": "REVIEW THE CART DRAWER",
+    "subtitle": "Focus moves into the drawer, then back"
+  },
+  "motion": {
+    "zoom": {
+      "follow": "cursor",
+      "easing": "spring",
+      "scale": 1.6
+    }
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "clipSeconds": 13.4,
+      "steps": [
+        {
+          "at": 0.5,
+          "text": "Pick a glaze: the mug changes with it"
+        },
+        {
+          "at": 4.4,
+          "text": "Add to cart is one obvious button"
+        },
+        {
+          "at": 7.2,
+          "text": "The cart opens in place"
+        },
+        {
+          "at": 9.8,
+          "text": "Checkout is one click away"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "raw/walk.mp4",
+          "cursor": "raw/walk.cursor.json",
+          "pane": {
+            "title": "Product page"
+          }
+        }
+      ],
+      "width": 1216,
+      "height": 444
+    }
+  ]
+}

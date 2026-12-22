@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Seo } from '@/presentation/components/Seo';
 import { ArrowRight, Github } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
-import { VideoPlayer } from '@/presentation/components/player/video-player';
 import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scroll';
 import { EvidenceCapabilities } from '@/presentation/components/evidence/evidence-capabilities-list';
 import { EvidenceTrust } from '@/presentation/components/evidence/evidence-trust';
@@ -26,17 +25,17 @@ const Hero = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
   return (
-    <header className="mx-auto max-w-4xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
+    <header className="mx-auto max-w-4xl px-4 pt-22 text-center sm:px-6 sm:pt-24">
       <p className="-mr-[0.3em] text-xs font-semibold uppercase tracking-[0.3em] text-brand-700 dark:text-brand-300">
         {t('hero.eyebrow')}
       </p>
-      <h1 className="mt-5 font-display text-[length:var(--text-display-section)] font-bold uppercase leading-[0.95] tracking-[-0.015em] text-balance [&:not(:lang(en))]:leading-[1.16]">
+      <h1 className="mt-4 font-display text-[length:var(--text-display-section)] font-bold uppercase leading-[0.95] tracking-[-0.015em] text-balance [&:not(:lang(en))]:leading-[1.16]">
         {t('hero.title')}
       </h1>
-      <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-gray-400 text-balance sm:text-xl">
+      <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-gray-400 text-balance sm:text-xl">
         {t('hero.tagline')}
       </p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button asChild size="lg" className="group rounded-full lift">
           <a href="#clips">
             {t('hero.watch')}
@@ -52,11 +51,13 @@ const Hero = () => {
 };
 
 /**
- * The two kinds of clip, side by side: the demo shop's change as a comparison (desktop, then phone), and LeClap's own
- * walkthrough of one capture. Each says in one line when to reach for it. Both are 16:9, so the box is reserved.
+ * The two kinds of clip, side by side: the demo shop's change as a comparison (desktop, then phone), and a
+ * walkthrough of its new cart. Each says in one line when to reach for it. Both are 16:9, so the box is reserved, and
+ * both loop muted while in view, like the film above: nothing covers the picture until a pointer asks for the controls.
  */
 const Clips = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
+  const { t: home } = useTranslation('home');
 
   return (
     <PillarSection
@@ -72,12 +73,14 @@ const Clips = () => {
                 className="[--reveal-step:0] lg:[--reveal-step:var(--column)]"
                 style={{ '--column': index } as CSSProperties}
               >
-                <VideoPlayer
-                  src={`/videos/home/evidence/${file}.mp4`}
-                  poster={`/videos/home/evidence/${file}.webp`}
+                <FilmPlayer
+                  still
+                  film={{
+                    mp4: `/videos/home/evidence/${file}.mp4`,
+                    poster: `/videos/home/evidence/${file}.webp`,
+                  }}
                   title={t(`clips.items.${id}.title`)}
-                  className="aspect-video w-full overflow-hidden rounded-2xl shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10"
-                  videoClassName="h-full w-full object-cover"
+                  labels={{ play: home('film.play'), pause: home('film.pause') }}
                 />
                 <div className="mt-6 text-center lg:text-left">
                   <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
@@ -172,11 +175,7 @@ const Film = () => {
   const film = filmAsset('agentic', i18n.resolvedLanguage, orientation);
 
   return (
-    <section
-      id="film"
-      aria-label={t('name')}
-      className="scroll-mt-20 mx-auto mt-14 w-full max-w-6xl px-4 sm:mt-20 sm:px-6"
-    >
+    <section id="film" aria-label={t('name')} className="scroll-mt-20 mx-auto mt-10 w-full max-w-6xl px-4 sm:px-6">
       {/* Keyed by the cut, so a language switch or a turned phone starts the new one fresh. */}
       <FilmPlayer
         key={film.mp4}

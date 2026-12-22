@@ -185,8 +185,8 @@ describe('the stage between beats', () => {
 });
 
 describe('runTime', () => {
-  it('plays run 1’s intro card in on the intro and holds it landed', () => {
-    expect(runTime(1, 0)).toBe(0);
+  it('plays run 1’s intro card in on the intro, never from its empty frame, and holds it landed', () => {
+    expect(runTime(1, 0)).toBeCloseTo(0.6, 6);
     expect(runTime(1, mid('intro'))).toBeCloseTo(1, 6);
   });
 

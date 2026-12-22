@@ -2,7 +2,8 @@
    .det as custom properties (use-determinism-stage.ts); a press at rest writes the same ones inline. This sheet
    turns them into transforms, opacity and a clip-path only, so every moving part stays on the compositor:
      --p        the stage's progress, 0..1 (absent at rest: everything finished)
-     --zoom     the push-in, from --ox/--oy: closer on the lower third, the speaker's face still in frame
+     --zoom     the push-in, from --ox/--oy: closer on the lower third, the speaker's face still in frame (a phone
+                comes closer, on the bars alone: --push)
      --bx --by --bw --bh   where the one bracket set sits, as fractions of the frame
      --run2     run 2's opacity over run 1
      --wipe     how far run 3 has wiped over run 2, 0..1
@@ -215,8 +216,20 @@
   position: absolute;
   inset: 0;
   container-type: size;
-  transform-origin: calc(var(--ox, 0) * 100%) calc(var(--oy, 1) * 100%);
-  transform: scale(var(--zoom, 1));
+  /* The push-in as drawn: everything inside the layer reads --push, so a phone can come closer than --zoom. */
+  --push: var(--zoom, 1);
+  --push-x: var(--ox, 0);
+  transform-origin: calc(var(--push-x) * 100%) calc(var(--oy, 1) * 100%);
+  transform: scale(var(--push));
+}
+
+/* On a phone the frame is 350 px wide, and the role is 8 px type at the desktop's push-in. There the bars get the
+   frame to themselves: 2.2 times instead of 1.3, from an origin that keeps the same margin on their left. */
+@media (max-width: 40rem) {
+  .det-zoom {
+    --push: calc(1 + (var(--zoom, 1) - 1) * 4);
+    --push-x: calc(var(--ox, 0) * 0.42);
+  }
 }
 
 /* Each render is its still under its video: the video paints nothing until the scroll scrubs it. */
@@ -251,7 +264,7 @@
   box-shadow: 0 0 12px var(--color-secondary-400);
   transform-origin: 0 0;
   translate: calc(var(--wipe, 0) * 30cqw - 1px) 0;
-  scale: calc(1 / var(--zoom, 1)) 1;
+  scale: calc(1 / var(--push)) 1;
   opacity: calc(min(var(--wipe, 0), 1 - var(--wipe, 0)) * 8);
 }
 
@@ -274,14 +287,14 @@
   height: 0.875rem;
   border: 0 solid var(--det-bracket);
   filter: drop-shadow(0 0 2px oklch(0 0 0 / 0.6));
-  scale: calc(1 / var(--zoom, 1));
+  scale: calc(1 / var(--push));
 }
 
 .det-brackets .det-corner {
-  --x0: calc(var(--bx, 0) * 100cqw - 2px / var(--zoom, 1));
-  --y0: calc(var(--by, 0) * 100cqh - 2px / var(--zoom, 1));
-  --x1: calc((var(--bx, 0) + var(--bw, 1)) * 100cqw + 2px / var(--zoom, 1));
-  --y1: calc((var(--by, 0) + var(--bh, 1)) * 100cqh + 2px / var(--zoom, 1));
+  --x0: calc(var(--bx, 0) * 100cqw - 2px / var(--push));
+  --y0: calc(var(--by, 0) * 100cqh - 2px / var(--push));
+  --x1: calc((var(--bx, 0) + var(--bw, 1)) * 100cqw + 2px / var(--push));
+  --y1: calc((var(--by, 0) + var(--bh, 1)) * 100cqh + 2px / var(--push));
 }
 
 .det-mark .det-corner {

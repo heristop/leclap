@@ -56,7 +56,7 @@ export const evidenceBlockWindow = (id: EvidenceBlockId): StageWindow => {
 };
 
 /** The recordings the highlights are measured on. */
-const CAPTURE = { width: 1280, height: 720 };
+const CAPTURE = { width: 2048, height: 1536 };
 /** A ring keeps this share of the frame clear of each edge, so it never runs into the card's rounded border. */
 const RING_MARGIN = 0.05;
 
@@ -69,7 +69,7 @@ const clampEdge = (start: number, end: number) => ({
 
 /**
  * A capture's changed area (content.json's `highlight`, in capture pixels) as a box on its thumbnail, in shares
- * of the frame. A highlight that reaches the frame's edge (the after capture's cart drawer sits 24 px from the
+ * of the frame. A highlight that reaches the frame's edge (the after capture's cart drawer sits 44 px from the
  * top) is pulled a margin inside it.
  */
 export const ringBox = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => {

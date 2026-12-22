@@ -236,10 +236,11 @@ describe('evidence page', () => {
 
     expect(headingTexts(html, 'h1')).toEqual([escapeHtml(evidence.hero.title)]);
     expect(html).toContain('/videos/home/evidence/shop-123-scrub.mp4');
-    expect(html.match(/<video\b/g)).toHaveLength(3);
+    // The film and the two clips are looping players: the static page carries their posters, and each loads its video
+    // once it nears the screen. Only the scrubbed clip is a <video> from the start.
+    expect(html.match(/<video\b/g)).toHaveLength(1);
 
-    for (const file of ['shop-123-desktop-phone', 'leclap-walkthrough']) {
-      expect(html).toContain(`/videos/home/evidence/${file}.mp4`);
+    for (const file of ['shop-123-desktop-phone', 'shop-123-walkthrough']) {
       expect(html).toContain(`/videos/home/evidence/${file}.webp`);
     }
 
@@ -258,7 +259,7 @@ describe('evidence page', () => {
       expect(html).toContain(`/videos/home/evidence/shop-123-capture-${side}.webp`);
     }
 
-    expect(html).toContain('e72009281ca3eb1244695f864c9f108ee8e5a9ee13ca841d137327308e5fe3f0');
+    expect(html).toContain('a194205dca8cf541d06b0262ebba4875993e2a5b0d318530b4623f18ed85047a');
     expect(html).toContain('before desc: 3 lines &gt; 2 allowed');
     expect(html).toContain(
       escapeHtml(evidence.trust.proof.validated.lines.replace('{{count}}', '2').replace('{{max}}', '2'))

@@ -58,9 +58,9 @@
       "recipe": "Pegar o modelo"
     },
     "film": {
-      "subtitle": "Cinquenta segundos do início ao fim: o agente implementa a mudança, reúne a evidência, o LeClap renderiza o clipe e o pull request o mostra.",
+      "subtitle": "Menos de um minuto do início ao fim: o agente implementa a mudança, reúne a evidência, o LeClap renderiza o clipe e o pull request o mostra.",
       "name": "LeClap para desenvolvimento agêntico: o filme",
-      "badge": "Desenvolvimento agêntico · 0:50"
+      "badge": "Desenvolvimento agêntico · 0:58"
     },
     "flow": {
       "eyebrow": "Um pull request",
@@ -123,13 +123,13 @@
           "kind": "Comparação",
           "title": "Desktop e celular em um só clipe",
           "when": "Use quando há um antes para mostrar.",
-          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. No quadro congelado, uma moldura marca a área alterada e um rótulo curto a nomeia. 18 segundos."
+          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. No quadro congelado, uma moldura marca a área alterada e um rótulo curto a nomeia. 19 segundos."
         },
         "walkthrough": {
           "kind": "Passo a passo",
           "title": "Uma captura, explicada passo a passo",
           "when": "Use quando não há nada para comparar: uma tela nova, ou um movimento que um lado a lado não mostra.",
-          "body": "Legendas cronometradas com contador, um zoom na área que cada passo nomeia e um cartão final opcional que resume a mudança em três pontos. Este é o LeClap explicando o próprio modo passo a passo. 29 segundos."
+          "body": "Legendas cronometradas com contador, um zoom na área que cada passo nomeia e um cartão final opcional que resume a mudança em três pontos. Este percorre o novo carrinho da loja de demonstração, com a câmera seguindo o cursor. 20 segundos."
         }
       }
     },

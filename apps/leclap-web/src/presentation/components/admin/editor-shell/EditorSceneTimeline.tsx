@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
 import { motion } from 'motion/react';
+import { haptic } from '@/lib/haptics';
+import { kineticMotion } from '@/presentation/components/kinetic/motion';
 import { useTranslation } from 'react-i18next';
 import { Copy, Move, Trash2 } from '@/presentation/components/icons';
 import { SceneCell } from '@/presentation/components/editor-shell';
@@ -57,8 +59,8 @@ const keyOf = (section: EditorSection): string => {
   return key;
 };
 
-// Snappy spring for the make-room reflow as cards slide aside.
-const REORDER_SPRING = { type: 'spring' as const, stiffness: 700, damping: 42 };
+// The make-room reflow as cards slide aside, and the carried card landing: the shared reorder spring.
+const REORDER_SPRING = kineticMotion.spring.reorder;
 
 // Ghost/skeleton placeholder marking the drop slot while a card is carried; matches a SceneCell's
 // footprint (poster + eyebrow + title) so the lane keeps its rhythm as cards spring around it.
@@ -235,7 +237,11 @@ export const EditorSceneTimeline = ({
   highlighted,
 }: EditorSceneTimelineProps) => {
   const { t } = useTranslation('admin');
-  const { containerRef, draggingIndex, itemPointerDown } = usePointerReorder(onReorder);
+  // The drop is the edit: the tick lands on the same frame the carried card takes its new slot.
+  const { containerRef, draggingIndex, itemPointerDown } = usePointerReorder((from, to) => {
+    haptic('selection');
+    onReorder(from, to);
+  });
   const canDelete = sections.length > 1;
   const pristine = Boolean(onBrowsePresets) && isPristineTimeline(sections);
 
@@ -330,6 +336,9 @@ const CellActions = ({ canDelete, onDuplicate, onDelete, t }: CellActionsProps) 
       type="button"
       aria-label={t('shell.duplicateScene')}
       title={t('shell.duplicateSceneTooltip')}
+      onPointerDown={() => {
+        haptic('selection');
+      }}
       onClick={onDuplicate}
       className="tap relative grid size-7 place-items-center rounded-md bg-black/55 text-white transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
     >
@@ -340,8 +349,11 @@ const CellActions = ({ canDelete, onDuplicate, onDelete, t }: CellActionsProps) 
       aria-label={t('shell.deleteScene')}
       title={t('shell.deleteSceneTooltip')}
       disabled={!canDelete}
+      onPointerDown={() => {
+        haptic('heavy');
+      }}
       onClick={onDelete}
-      className="tap relative grid size-7 place-items-center rounded-md bg-black/55 text-white transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-error)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error)]/60 disabled:pointer-events-none disabled:opacity-40"
+      className="tap relative grid size-7 place-items-center rounded-md bg-black/55 text-white transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-error)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error)]/60 disabled:pointer-events-none disabled:opacity-50"
     >
       <Trash2 className="size-3.5" />
     </button>

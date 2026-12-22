@@ -4,6 +4,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useReducedMotion } from 'motion/react';
+import { haptic } from '@/lib/haptics';
 import { userTemplateService } from '@/services/userTemplateService';
 import type { StoredTemplate } from '@/stores/userTemplateStore';
 import type { EditorState } from '../templateEditorModel';
@@ -98,6 +99,8 @@ export function useTemplatePersistence({ state, t, onSaved, onSaveAndCompile, on
 
   const refuse = (reason: SaveBlocker): void => {
     setAttempted(true);
+    // A refusal is fixable by the author (the titlebar names it in amber): a warning, not a failure.
+    haptic('warning');
 
     if (reason.kind === 'name') {
       nameRef.current?.focus();
@@ -118,9 +121,13 @@ export function useTemplatePersistence({ state, t, onSaved, onSaveAndCompile, on
     setAttempted(false);
 
     try {
-      return userTemplateService.save(toUserTemplate(state));
+      const saved = userTemplateService.save(toUserTemplate(state));
+      haptic('success');
+
+      return saved;
     } catch (saveError) {
       setFailure(saveError instanceof Error ? saveError.message : '');
+      haptic('error');
 
       return null;
     }

@@ -302,11 +302,11 @@ body {
   /* A checkbox tick drawing itself in (the glyph's path uses pathLength=1). */
   --animate-check-draw: check-draw 0.22s var(--ease-out-expo) both;
   /* A list row arriving in place (a new form field, an undo bar): a short rise and fade, no reflow. */
-  --animate-field-in: field-in 0.18s var(--ease-out-expo) both;
+  --animate-field-in: field-in var(--dur-fast) var(--ease-out-expo) both;
   /* The stacked shell's two surfaces enter from the side their tab sits on, so switching reads as
      travel across one room rather than two unrelated screens appearing in place. */
-  --animate-surface-in-left: surface-in-left 0.26s var(--ease-out-expo) both;
-  --animate-surface-in-right: surface-in-right 0.26s var(--ease-out-expo) both;
+  --animate-surface-in-left: surface-in-left var(--dur-base) var(--ease-out-expo) both;
+  --animate-surface-in-right: surface-in-right var(--dur-base) var(--ease-out-expo) both;
 
   /* Elevation — brand-tinted depth for the bold design system */
   --shadow-md: 0 8px 24px -8px oklch(0 0 0 / 0.35);
@@ -333,8 +333,10 @@ body {
      nested under a pillar step down to `display-xl`, their chapters to text-3xl/4xl. */
   --text-display-section: clamp(3rem, 1.6rem + 4.4vw, 4.5rem);
 
-  /* Kinetic Editorial — shared motion durations (seconds), aligned to the Expo motion vocabulary.
-     Mirrored for the JS primitives in components/kinetic/motion.ts. */
+  /* Kinetic Editorial — shared motion durations (seconds), the same names and values as the Expo
+     motion.duration tokens (apps/leclap-expo/src/styles/motion.ts, in ms). Mirrored for the JS
+     primitives in components/kinetic/motion.ts. */
+  --dur-instant: 0.12s;
   --dur-fast: 0.2s;
   --dur-base: 0.28s;
   --dur-slow: 0.38s;
@@ -931,13 +933,13 @@ body {
 /* A tool or scene change in the editor panel: a quick settle, short enough to read as a cut, not a show.
    A scene change slides in from the side the scene sits on (PanelFrame sets --swap-x / --swap-y). */
 @utility panel-swap {
-  animation: panel-swap 0.2s var(--ease-out-expo) both;
+  animation: panel-swap var(--dur-fast) var(--ease-out-expo) both;
 }
 
 /* The program monitor changing what it shows (another scene, play mode): a plain cross-fade in place. The
    monitor does not move, so its content does not travel either. */
 @utility monitor-swap {
-  animation: monitor-swap 0.18s var(--ease-smooth) both;
+  animation: monitor-swap var(--dur-fast) var(--ease-smooth) both;
 }
 
 /* Edge-fade mask on the horizontal scene strip: cut-off cells fade out toward both ends so the lane   */
@@ -1300,14 +1302,13 @@ body {
   }
 }
 
-/* Tactile press feedback — gives buttons/cards a native, springy "give". */
-/* The house press. Asymmetric on purpose: going DOWN is a fast, non-overshooting ease-out, because a
-   press is not a throw and a springy dip reads as wobble; coming BACK UP springs, because release is
-   the moment the surface pushes against you. Down is also the faster half — feedback has to feel
-   immediate, while the return can take its time. */
+/* The house press, the CSS twin of the `tap` spring (kineticMotion.spring.tap / Expo motion.spring.tap).
+   Going DOWN is fast because feedback has to feel immediate; coming BACK UP takes longer and settles on
+   an exponential ease-out with no overshoot, because a press is not a throw and a springy return reads
+   as wobble. No opacity dim while pressed: a dimmed control reads as disabled. */
 @utility tap {
   touch-action: manipulation;
-  transition: transform 0.24s var(--ease-spring);
+  transition: transform 0.24s var(--ease-out-expo);
 
   &:active {
     transform: scale(0.96);
@@ -1404,15 +1405,17 @@ body {
 }
 
 .sheet-overlay[data-state='open'] {
-  animation: sheet-fade-in 0.24s var(--ease-smooth) backwards;
+  animation: sheet-fade-in var(--dur-base) var(--ease-smooth) backwards;
 }
 
 .sheet-overlay[data-state='closed'] {
-  animation: sheet-fade-out 0.2s var(--ease-smooth) forwards;
+  animation: sheet-fade-out var(--dur-fast) var(--ease-smooth) forwards;
 }
 
+/* Both sides share one entrance (--dur-ring on --ease-out-expo, the CSS settle of spring.sheet) and one
+   exit (0.22s ease-in, about 0.6x the entrance), the same timings as the Expo Sheet. */
 .sheet-panel[data-side='right'][data-state='open'] {
-  animation: sheet-in-right 0.36s var(--ease-out-expo) backwards;
+  animation: sheet-in-right var(--dur-ring) var(--ease-out-expo) backwards;
 }
 
 .sheet-panel[data-side='right'][data-state='closed'] {
@@ -1421,7 +1424,7 @@ body {
 
 .sheet-panel[data-side='bottom'] {
   transform: translate3d(0, var(--sheet-drag, 0px), 0);
-  transition: transform 0.28s var(--ease-out-expo);
+  transition: transform var(--dur-base) var(--ease-out-expo);
 }
 
 .sheet-panel[data-side='bottom'][data-dragging] {
@@ -1429,20 +1432,22 @@ body {
 }
 
 .sheet-panel[data-side='bottom'][data-state='open'] {
-  animation: sheet-in-bottom 0.4s var(--ease-out-expo) backwards;
+  animation: sheet-in-bottom var(--dur-ring) var(--ease-out-expo) backwards;
 }
 
 .sheet-panel[data-side='bottom'][data-state='closed'] {
-  animation: sheet-out-bottom 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: sheet-out-bottom 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
+/* Reduced motion: the panel cross-fades in place. `[data-side]` brings these selectors to the same
+   specificity as the per-side rules above, and being declared later they win without !important. */
 @media (prefers-reduced-motion: reduce) {
-  .sheet-panel[data-state='open'] {
-    animation: sheet-fade-in 0.15s linear backwards !important;
+  .sheet-panel[data-side][data-state='open'] {
+    animation: sheet-fade-in 0.15s linear backwards;
   }
 
-  .sheet-panel[data-state='closed'] {
-    animation: sheet-fade-out 0.12s linear forwards !important;
+  .sheet-panel[data-side][data-state='closed'] {
+    animation: sheet-fade-out 0.12s linear forwards;
   }
 
   .sheet-panel[data-side='bottom'] {
@@ -1935,9 +1940,11 @@ body {
 /* Respect users who prefer less motion — disable looping/entrance FX. The delays go too: a staggered
    entrance keeps its `both` fill (hidden) for the whole delay, so without this, reduced-motion visitors
    would wait up to a second and a half for content that then pops in. `!important` also beats the inline
-   `animationDelay` styles that stagger those entrances. */
+   `animationDelay` styles that stagger those entrances. Sheet panels are left out: they carry their own
+   reduced-motion treatment (a 150 ms cross-fade in place, see `.sheet-panel`), which this reset would
+   otherwise flatten into a pop. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.sheet-panel),
   *::before,
   *::after {
     animation-duration: 0.001ms !important;

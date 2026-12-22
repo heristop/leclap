@@ -1,0 +1,72 @@
+appId: com.heristop.leclap
+---
+- stopApp
+- launchApp
+- tapOn:
+    text: "Close preview"
+    optional: true
+- tapOn:
+    id: "close-editor"
+    optional: true
+- tapOn: "Create a template"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: "Look"
+    direction: DOWN
+    timeout: 90000
+    visibilityPercentage: 50
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Look"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-1-disclosure-open
+- tapOn: "Look"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "section-0-collapse"
+    direction: UP
+    timeout: 90000
+    visibilityPercentage: 50
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "section-0-collapse"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-2-collapsed
+- tapOn:
+    id: "add-color"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-3-added
+- scrollUntilVisible:
+    element:
+      id: "open-transition"
+    direction: UP
+    timeout: 90000
+    visibilityPercentage: 50
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "open-transition"
+- takeScreenshot: ${OUT}-4-sheet-opening
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-5-sheet
+- tapOn: "Close"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-6-closed
+- tapOn:
+    id: "section-0-duplicate"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-7-duplicated
+- tapOn:
+    id: "section-0-down"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-8-moved
+- tapOn:
+    id: "section-0-remove"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}-9-removed

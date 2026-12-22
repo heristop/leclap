@@ -1,0 +1,63 @@
+{
+  "ticket": "PR #320",
+  "summary": "The Expo builder presses, sheets and scene list move like the web builder",
+  "intro": {
+    "headline": "Builder motion on iPhone"
+  },
+  "outro": {
+    "headline": "One motion contract",
+    "subtitle": "Press, sheet and scene list match the web builder"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "System slide"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Sheet spring"
+    }
+  },
+  "viewports": [
+    {
+      "name": "iPhone",
+      "orientation": "portrait",
+      "clipSeconds": 13,
+      "freeze": {
+        "at": 3.9
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-320/cap/phone-before.mp4",
+          "trim": 92.6,
+          "pane": {
+            "title": "Flat scene strip",
+            "desc": "30 pt cells, no active scene."
+          },
+          "highlight": {
+            "x": 40,
+            "y": 1390,
+            "w": 1126,
+            "h": 106
+          },
+          "callout": "No active cell"
+        },
+        {
+          "capture": "../../../build/pr-320/cap/phone-after.mp4",
+          "trim": 70.6,
+          "pane": {
+            "title": "Active scene marked",
+            "desc": "44 pt cells, brand bar on the active one."
+          },
+          "highlight": {
+            "x": 40,
+            "y": 1280,
+            "w": 1126,
+            "h": 150
+          },
+          "callout": "Active cell"
+        }
+      ]
+    }
+  ]
+}

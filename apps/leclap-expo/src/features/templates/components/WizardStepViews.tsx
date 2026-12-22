@@ -11,6 +11,7 @@ import Animated, {
   ReduceMotion,
 } from 'react-native-reanimated';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
+import { useMotionPreferences } from '@/src/hooks/use-motion-preferences';
 import { motion } from '@/src/styles/motion';
 import { carrySceneKeys, type SceneKeyed } from './scene-keys.logic';
 import type { TFunction } from 'i18next';
@@ -63,15 +64,18 @@ const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
 };
 
 // Scene cards glide to their new place on reorder, duplicate, add and remove (the web FLIP's reorder
-// spring); an added card fades in, a removed one fades out quickly. Reduce motion: no movement.
+// spring); an added card fades in, a removed one fades out quickly. Reduce motion: no movement, and no
+// layout animation at all. The transitions are chosen from the live preference, as in Sheet: a transition
+// left to ReduceMotion.System skipped under reduce motion leaves the cards at their old frames on iOS
+// (the timeline strip hidden under the first card, gaps after a remove).
 const { reorder } = motion.spring;
 const SCENE_LAYOUT = LinearTransition.springify()
   .stiffness(reorder.stiffness)
   .damping(reorder.damping)
   .mass(reorder.mass)
-  .reduceMotion(ReduceMotion.System);
-const SCENE_IN = FadeIn.duration(motion.duration.fast).reduceMotion(ReduceMotion.System);
-const SCENE_OUT = FadeOut.duration(motion.duration.instant).reduceMotion(ReduceMotion.System);
+  .reduceMotion(ReduceMotion.Never);
+const SCENE_IN = FadeIn.duration(motion.duration.fast).reduceMotion(ReduceMotion.Never);
+const SCENE_OUT = FadeOut.duration(motion.duration.instant).reduceMotion(ReduceMotion.Never);
 
 const isExperimental = (resolution: string): boolean =>
   (EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(resolution);
@@ -233,6 +237,8 @@ export const ScenesStep = (props: ScenesStepProps) => {
   const { state, t, onPatchSection, onLayers, onRemove, onDuplicate, onMove, onAdd, onOpenTransition, onEditOverlay } =
     props;
   const lastVisual = lastVisualIndex(state);
+  const { reducedMotion, appActive } = useMotionPreferences();
+  const still = reducedMotion || !appActive;
   // In-scope variable names insertable as `{{ name }}` tokens into titleCard/lowerThird text lines
   // (same set OverlayPositioner offers for text overlays).
   const variables = state.globalVariables.map((v) => v.name).filter((name) => name.trim() !== '');
@@ -251,9 +257,9 @@ export const ScenesStep = (props: ScenesStepProps) => {
         {state.sections.map((section, i) => (
           <Animated.View
             key={current.keys[i]}
-            layout={SCENE_LAYOUT}
-            entering={SCENE_IN}
-            exiting={SCENE_OUT}
+            layout={still ? undefined : SCENE_LAYOUT}
+            entering={still ? undefined : SCENE_IN}
+            exiting={still ? undefined : SCENE_OUT}
             onLayout={(e) => {
               props.onSectionLayout?.(i, e.nativeEvent.layout.y);
             }}

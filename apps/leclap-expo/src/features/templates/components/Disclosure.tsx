@@ -20,8 +20,9 @@ import { colors, spacing, typography } from '@/src/styles/theme';
 import { motion } from '@/src/styles/motion';
 
 const EASE_OUT_EXPO = Easing.bezier(0.16, 1, 0.3, 1);
-const BODY_IN = FadeIn.duration(motion.duration.fast).reduceMotion(ReduceMotion.System);
-const BODY_OUT = FadeOut.duration(motion.duration.instant).reduceMotion(ReduceMotion.System);
+// Chosen from the live preference like the scene cards' transitions: none at all under reduce motion.
+const BODY_IN = FadeIn.duration(motion.duration.fast).reduceMotion(ReduceMotion.Never);
+const BODY_OUT = FadeOut.duration(motion.duration.instant).reduceMotion(ReduceMotion.Never);
 
 interface DisclosureProps {
   title: string;
@@ -62,7 +63,11 @@ export const Disclosure = ({ title, icon, defaultOpen = false, children }: Discl
         </Animated.View>
       </PressableScale>
       {open ? (
-        <Animated.View entering={BODY_IN} exiting={BODY_OUT} style={styles.body}>
+        <Animated.View
+          entering={animate ? BODY_IN : undefined}
+          exiting={animate ? BODY_OUT : undefined}
+          style={styles.body}
+        >
           {children}
         </Animated.View>
       ) : null}

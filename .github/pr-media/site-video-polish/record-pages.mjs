@@ -147,12 +147,29 @@ const SHOTS = [
   ['evidence-top', '/evidence', async () => undefined],
   ['evidence-clips', '/evidence', async (page) => scrollTo(page, await topOf(page, '#clips', 90), 0)],
   ['home-case', '/', async (page) => scrollTo(page, await topOf(page, CASE, 260), 0)],
-  ['home-stage', '/', async (page) => scrollTo(page, await stageTop(page, 0.385), 0)],
+  [
+    'home-stage',
+    '/',
+    async (page) => {
+      // Scrolled, not jumped: the headless browser keeps painting the intro card after a jump.
+      await scrollTo(page, await stageTop(page, 0.2), 0);
+      await scrollTo(page, await stageTop(page, 0.385), 2200);
+      // The clip under the bars has been found: the speaker, not the intro card.
+      await page.waitForFunction(() => {
+        const clip = document.querySelector('.det-zoom video');
+
+        return clip && !clip.seeking && clip.currentTime > 3;
+      });
+    },
+  ],
 ];
+
+/** `SHOTS=home-stage` takes that pair alone. */
+const ONLY = SHOTS.find(([shot]) => shot === process.env.SHOTS)?.[0];
 
 async function shots(browser, side, viewport, colorScheme) {
   const context = await browser.newContext({ viewport, colorScheme, deviceScaleFactor: 1 });
-  for (const [name, at, go] of SHOTS) {
+  for (const [name, at, go] of SHOTS.filter(([shot]) => !ONLY || shot === ONLY)) {
     const page = await context.newPage();
     await page.goto(`${SIDES[side]}${at}`, { waitUntil: 'load' });
     await page.waitForTimeout(1500);

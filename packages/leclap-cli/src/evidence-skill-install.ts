@@ -26,7 +26,7 @@ export function updateSection({ saved, version, packageManager }: InstallTraits)
       updateCommand(packageManager ?? DEFAULT_PACKAGE_MANAGER),
       '```',
       '',
-      'Then run every command below with `npx leclap`: none repeats the version.',
+      'Then run every command below with `npx @leclap/cli`: none repeats the version.',
       '',
     ];
   }
@@ -63,7 +63,7 @@ export function installIntro(browsers: string, { saved, playwright }: InstallTra
     : 'Capture needs Playwright: `playwright-core` is a devDependency too.';
 
   return [
-    "`@leclap/cli` is a devDependency of this project: its version lives in `package.json`, where a dependency bot bumps it, and no command repeats it. Install the project's dependencies first, then run LeClap with `npx leclap`.",
+    "`@leclap/cli` is a devDependency of this project: its version lives in `package.json`, where a dependency bot bumps it, and no command repeats it. Install the project's dependencies first, then run LeClap with `npx @leclap/cli`.",
     capture,
     `Install Chromium once: ${chromium}`,
   ];

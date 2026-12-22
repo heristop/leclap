@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every command written for a project that has `@leclap/cli` installed is `npx @leclap/cli …` instead of `npx leclap …` (the evidence skill, the plain init README, `examples/evidence-ci` and the docs). npx still runs the project's own install, at the version `package.json` pins; the scoped name cannot be taken by anyone else, so without an install npx fetches this package and never an unrelated `leclap`.
 - Needs `ffmpeg-video-composer` 3.8.1, which no longer installs Expo and React Native with it.
 
 ## [0.12.0] - 2026-12-21

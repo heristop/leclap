@@ -36,6 +36,33 @@ describe.each(PUBLISHED)('%s shipped dependencies', (dir) => {
   });
 });
 
+// The engine is installed by every Node project that adds `@leclap/cli`. npm and pnpm install optionalDependencies
+// by default, so what only a host app needs (the browser's FFmpeg WASM, React Native's file system) must be an
+// optional peer: the host declares it. `ffmpeg-static` stays optional: it is the Node fallback plain starters use.
+describe('ffmpeg-video-composer dependency split', () => {
+  const pkg = readPkg('packages/ffmpeg-video-composer');
+  const HOST_ONLY = ['@ffmpeg/ffmpeg', '@ffmpeg/util', 'expo-file-system'];
+
+  it('keeps the browser and React Native packages out of optionalDependencies', () => {
+    expect(Object.keys(pkg.optionalDependencies ?? {})).toEqual(['ffmpeg-static']);
+  });
+
+  it.each(HOST_ONLY)('declares %s as an optional peer', (name) => {
+    expect(pkg.peerDependencies[name]).toBeTypeOf('string');
+    expect(pkg.peerDependenciesMeta[name]).toEqual({ optional: true });
+    expect(pkg.dependencies?.[name]).toBeUndefined();
+  });
+
+  it.each([
+    ['apps/leclap-web', ['@ffmpeg/ffmpeg', '@ffmpeg/util']],
+    ['apps/leclap-expo', ['expo-file-system']],
+  ])('has %s declare the peers its platform needs, in the range the engine accepts', (dir, names) => {
+    const host = readPkg(dir);
+
+    for (const name of names) expect(host.dependencies[name]).toBe(pkg.peerDependencies[name]);
+  });
+});
+
 // Every way the brand can be written, correct or not: `Leclap`, `leclap`, `LECLAP`, `leClap`,
 // `Le Clap`, `le-clap`. Matches are returned with their original casing so the spellings can be
 // compared, not merely counted.

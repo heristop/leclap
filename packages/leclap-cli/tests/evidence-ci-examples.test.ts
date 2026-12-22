@@ -17,7 +17,7 @@ describe('evidence CI examples', () => {
   it('attaches on GitLab with leclap attach, not a copied script', () => {
     const workflow = read('examples/evidence-ci/gitlab-ci.yml');
 
-    expect(workflow).toContain('npx leclap attach gitlab --url out/evidence.mp4');
+    expect(workflow).toContain('npx @leclap/cli attach gitlab --url out/evidence.mp4');
     expect(workflow).not.toContain('attach-gitlab.mjs');
   });
 
@@ -38,7 +38,7 @@ describe('evidence CI examples', () => {
       const workflow = read(file);
 
       expect(workflow).toMatch(/npm ci/);
-      expect(workflow).toMatch(/npx leclap validate evidence /);
+      expect(workflow).toMatch(/npx @leclap\/cli validate evidence /);
       expect(workflow).not.toMatch(/npx -y/);
     }
   });

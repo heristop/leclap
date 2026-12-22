@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-12-21
+
+### Fixed
+
+- `leclap init --evidence` on a pnpm repository writes `ffmpeg-static: false` under `allowBuilds` in the root `pnpm-workspace.yaml` when it adds `@leclap/cli` to the devDependencies (creating the file, appending the block, or inserting the entry first under an existing `allowBuilds`, every other line kept byte for byte; an entry already there is kept). pnpm 11 fails the install with `ERR_PNPM_IGNORED_BUILDS: ffmpeg-static` otherwise. It is `false` because the evidence skill already needs an FFmpeg with `libwebp` on `PATH`, so the 70 MB download would be wasted in every CI install. The output reports the change; npm, yarn and bun write nothing. pnpm 10 reads approvals from `onlyBuiltDependencies`, not `allowBuilds`: this is for pnpm 11 and later.
+
+### Changed
+
+- Every command written for a project that has `@leclap/cli` installed is `npx @leclap/cli …` instead of `npx leclap …` (the evidence skill, the plain init README, `examples/evidence-ci` and the docs). npx still runs the project's own install, at the version `package.json` pins; the scoped name cannot be taken by anyone else, so without an install npx fetches this package and never an unrelated `leclap`.
+- Needs `ffmpeg-video-composer` 3.8.1, which no longer installs Expo and React Native with it.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added

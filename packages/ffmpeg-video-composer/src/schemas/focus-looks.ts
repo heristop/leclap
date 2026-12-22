@@ -75,6 +75,9 @@ export const FOCUS_LOOK_PRESETS: Record<FocusLook, Preset> = {
   lift: { ...RING, lift: { scale: 1.02, shadow: 0.35 }, settle: 0.6 },
 };
 
+/** The highlight's stroke in px, when the focus names none. */
+export const DEFAULT_FOCUS_THICKNESS = 3;
+
 /** The look keys of a walkthrough focus (layout-walkthrough.schemas.ts), as it validates them. */
 export interface FocusLookKeys {
   look?: FocusLook;

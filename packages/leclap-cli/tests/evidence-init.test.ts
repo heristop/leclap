@@ -214,7 +214,7 @@ describe('init --evidence with a package.json', () => {
 
     expect(await run()).toBe(0);
     expect(JSON.parse(await read('package.json')).devDependencies['@leclap/cli']).toBe(VERSION);
-    expect(await read(SKILL)).toContain('npx leclap render evidence --content');
+    expect(await read(SKILL)).toContain('npx @leclap/cli render evidence --content');
     expect(out.join('\n')).toMatch(/Added .*@leclap\/cli.* to devDependencies/);
     expect(out.join('\n')).toContain('install it: pnpm install');
   });
@@ -231,9 +231,10 @@ describe('init --evidence with a package.json', () => {
   });
 
   it('never installs: only package.json, the skill and the example change', async () => {
+    await fs.writeFile(path.join(repo, 'package-lock.json'), '');
     await run();
 
-    expect(await tree(repo)).toEqual(['package.json', ...EXAMPLE, SKILL].sort());
+    expect(await tree(repo)).toEqual(['package-lock.json', 'package.json', ...EXAMPLE, SKILL].sort());
   });
 
   it('takes --no-save-dev: package.json untouched, pinned commands and unpkg schemas', async () => {
@@ -277,6 +278,73 @@ describe('init --evidence with a package.json', () => {
     expect(await run({}, { interactive: true, prompter: async () => CANCELLED })).toBe(130);
     expect(await read('package.json')).toBe(manifest);
     expect(await tree(repo)).toEqual(['package.json']);
+  });
+
+  describe('the pnpm build approval', () => {
+    const WORKSPACE = 'pnpm-workspace.yaml';
+
+    it('creates pnpm-workspace.yaml denying the ffmpeg-static build on pnpm, and says so', async () => {
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+
+      expect(await run()).toBe(0);
+      expect(await read(WORKSPACE)).toBe('allowBuilds:\n  ffmpeg-static: false\n');
+      expect(out.join('\n')).toMatch(/Wrote .*pnpm-workspace\.yaml/);
+      expect(out.join('\n')).toContain('ffmpeg-static: false');
+    });
+
+    it('edits an existing pnpm-workspace.yaml in place', async () => {
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+      await fs.writeFile(path.join(repo, WORKSPACE), '# mine\nallowBuilds:\n  esbuild: true\n');
+
+      expect(await run()).toBe(0);
+      expect(await read(WORKSPACE)).toBe('# mine\nallowBuilds:\n  ffmpeg-static: false\n  esbuild: true\n');
+      expect(out.join('\n')).toMatch(/Added .*ffmpeg-static.* to allowBuilds/);
+    });
+
+    it('keeps an existing ffmpeg-static entry and lists it as skipped', async () => {
+      const text = 'allowBuilds:\n  ffmpeg-static: true\n';
+
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+      await fs.writeFile(path.join(repo, WORKSPACE), text);
+
+      expect(await run()).toBe(0);
+      expect(await read(WORKSPACE)).toBe(text);
+      expect(out.join('\n')).toMatch(/Skipped ffmpeg-static: .*allowBuilds/);
+    });
+
+    it.each([['yarn.lock'], ['bun.lock'], ['package-lock.json']])(
+      'writes no workspace file on %s',
+      async (lockfile) => {
+        await fs.writeFile(path.join(repo, lockfile), '');
+        await run();
+
+        expect(await tree(repo)).not.toContain(WORKSPACE);
+      }
+    );
+
+    it('writes none with --no-save-dev', async () => {
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+      await run({ saveDev: false });
+
+      expect(await tree(repo)).not.toContain(WORKSPACE);
+    });
+
+    it('writes none when the user cancels', async () => {
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+
+      expect(await run({}, { interactive: true, prompter: async () => CANCELLED })).toBe(130);
+      expect(await tree(repo)).not.toContain(WORKSPACE);
+    });
+
+    it('exits 1 and writes nothing on an allowBuilds it cannot edit', async () => {
+      await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+      await fs.writeFile(path.join(repo, WORKSPACE), 'allowBuilds: { esbuild: true }\n');
+
+      expect(await run()).toBe(1);
+      expect(errors.join('\n')).toMatch(/allowBuilds/);
+      expect(await read('package.json')).toBe(manifest);
+      expect(await tree(repo)).toEqual(['package.json', 'pnpm-lock.yaml', WORKSPACE]);
+    });
   });
 });
 

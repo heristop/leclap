@@ -14,7 +14,12 @@ Template-driven video composition over FFmpeg. A single JSON _template_ describe
 pnpm add ffmpeg-video-composer                            # uses your system FFmpeg
 pnpm add ffmpeg-video-composer ffmpeg-static              # static binary fallback
 pnpm add ffmpeg-video-composer @ffmpeg/ffmpeg @ffmpeg/util  # browser (WASM)
+pnpm add ffmpeg-video-composer expo-file-system           # React Native
 ```
+
+`@ffmpeg/ffmpeg`, `@ffmpeg/util` and `expo-file-system` are optional peer dependencies: a Node project never installs them,
+so the engine does not pull Expo or React Native into it. A browser host adds `@ffmpeg/ffmpeg` and `@ffmpeg/util`; a React
+Native host adds `expo-file-system`. `ffmpeg-static` is the one optional dependency the package installs itself.
 
 ## Quick start
 
@@ -63,11 +68,11 @@ pnpm dlx @leclap/cli diagnose                  # check your FFmpeg setup
 
 ## Entry points
 
-| Import                              | Target       | Notes                                           |
-| ----------------------------------- | ------------ | ----------------------------------------------- |
-| `ffmpeg-video-composer`             | Node.js      | ESM + CJS, system/static FFmpeg                 |
-| `ffmpeg-video-composer/browser`     | Browser      | WASM via `@ffmpeg/ffmpeg` (install it yourself) |
-| `ffmpeg-video-composer/reactnative` | React Native | Pre-compiled JS; expects `expo-file-system`     |
+| Import                              | Target       | Notes                                                   |
+| ----------------------------------- | ------------ | ------------------------------------------------------- |
+| `ffmpeg-video-composer`             | Node.js      | ESM + CJS, system/static FFmpeg                         |
+| `ffmpeg-video-composer/browser`     | Browser      | WASM via `@ffmpeg/ffmpeg` and `@ffmpeg/util` (add both) |
+| `ffmpeg-video-composer/reactnative` | React Native | Pre-compiled JS; add `expo-file-system`                 |
 
 ## FFmpeg detection order
 

@@ -8,6 +8,7 @@ import { transcribeTargets, type TranscribeTarget } from '@/core/captions/transc
 import { editFingerprint, pinTranscript } from '@/core/captions/transcript-pin';
 import { mapTranscriptWords, type TranscriptEdit } from '@/core/captions/transcript-time';
 import type { Transcriber, Transcript } from '@/core/captions/transcript';
+import { isFiller } from '@/core/footage/fillers';
 import { meanConfidence } from '../services/transcript-advisories';
 import type { TranscriptRecord } from '../schemas/transcribe.schemas';
 
@@ -63,7 +64,9 @@ async function resolveOne<T extends LooseDescriptor>(descriptor: T, target: Tran
 
   const transcript = await deps.transcribe(file, { ...target.request, ...(deps.signal && { signal: deps.signal }) });
   const source = sections[target.sourceIndex];
-  const words = mapTranscriptWords(transcript.words, await deps.editOf(source));
+  // Captions never show a hesitation, whether the take cuts it or not (a language outside the five keeps all).
+  const spoken = transcript.words.filter((word) => !isFiller(word.text, transcript.language));
+  const words = mapTranscriptWords(spoken, await deps.editOf(source));
   // The compile path never reads the clock (a render must repeat byte for byte): a pin carries a time only
   // when the caller injects one, as `leclap transcribe` does.
   const at = deps.now?.();

@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { Transcript } from '@/core/captions/transcript';
 import type { TranscriptionService } from '../../director/transcribe-sections';
 import { refineWordTimes } from '@/core/captions/word-timing';
+import { fillerPrompt } from '@/core/footage/fillers';
 import { speechSpans } from '@/core/audio/speech-spans';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable, type WhisperBackend } from './whisper-detect';
@@ -30,6 +31,8 @@ export interface TranscribeDeps {
 export interface TranscribeMediaOptions {
   language?: string;
   model?: WhisperModelName;
+  /** Prompt whisper.cpp to write down this language's hesitations ("euh", "um") instead of dropping them. */
+  hesitations?: string;
   /** Download the model when missing (the explicit opt-in). */
   download?: boolean;
   /** FFmpeg binary (default `ffmpeg` on PATH). */
@@ -85,6 +88,7 @@ async function runBackend(
   }
 
   const modelName = dtwPreset(model, run.name);
+  const prompt = fillerPrompt(options.hesitations);
 
   return deps.runCli({
     binary: backend.binary,
@@ -92,6 +96,7 @@ async function runBackend(
     model,
     modelName,
     language: options.language,
+    ...(prompt === undefined ? {} : { prompt }),
     signal: options.signal,
   });
 }

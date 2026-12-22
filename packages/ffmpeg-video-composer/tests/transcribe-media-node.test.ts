@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { fileDigest, transcribeMediaFile, type TranscribeDeps } from '@/services/transcribe-node/transcribe-media-node';
+import { fillerPrompt } from '@/core/footage/fillers';
 import { whichOnPath } from '@/services/transcribe-node/whisper-detect';
 import { WHISPER_MODELS, whisperCacheDir } from '@/services/transcribe-node/whisper-models';
 
@@ -66,6 +67,27 @@ describe('transcribeMediaFile', () => {
     });
 
     expect(transcript).toMatchObject({ engine: 'ffmpeg-whisper', model: 'base', language: 'fr', coarse: true });
+  });
+
+  it('prompts whisper.cpp to keep the hesitations of a language when asked', async () => {
+    const deps = fakes();
+
+    await transcribeMediaFile('clip.mp4', { language: 'fr', hesitations: 'fr', deps });
+    await transcribeMediaFile('clip.mp4', { language: 'fr', deps });
+
+    expect(deps.runCli).toHaveBeenNthCalledWith(1, expect.objectContaining({ prompt: fillerPrompt('fr') }));
+    expect(vi.mocked(deps.runCli as TranscribeDeps['runCli']).mock.calls[1][0]).not.toHaveProperty('prompt');
+  });
+
+  it('never prompts the phrase-timed FFmpeg filter', async () => {
+    const runFilter = vi.fn(async () => ({ words: [] }));
+
+    await transcribeMediaFile('clip.mp4', {
+      hesitations: 'fr',
+      deps: fakes({ detect: async () => ({ kind: 'ffmpeg-filter', ffmpeg: 'ffmpeg' }), runFilter }),
+    });
+
+    expect(runFilter.mock.calls[0]).toEqual([expect.not.objectContaining({ prompt: expect.anything() })]);
   });
 
   it('reports a host without whisper.cpp before touching the model', async () => {

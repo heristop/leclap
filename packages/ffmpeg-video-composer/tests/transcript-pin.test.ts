@@ -192,6 +192,39 @@ describe('resolveTranscripts', () => {
     expect(pinned.sections[1].subtitles).toMatchObject({ karaoke: false });
   });
 
+  it('never pins a hesitation into the captions, and scores the words it keeps', async () => {
+    const words = [
+      { text: 'Alors,', start: 1.2, end: 1.5, confidence: 0.9 },
+      { text: 'Euuuh,', start: 1.6, end: 1.9, confidence: 0.2 },
+      { text: 'oui.', start: 2, end: 2.3, confidence: 0.7 },
+    ];
+    const { descriptor: pinned, pins } = await resolveTranscripts(
+      descriptor({ transcribe: { language: 'fr' } }),
+      deps({ language: 'fr-FR', words })
+    );
+
+    expect(pinned.sections[1].subtitles).toEqual({
+      words: [
+        { text: 'Alors,', start: 0.2, end: 0.5, confidence: 0.9 },
+        { text: 'oui.', start: 1, end: 1.3, confidence: 0.7 },
+      ],
+    });
+    expect(pins[0]).toMatchObject({ words: 2, record: { confidence: 0.8 } });
+  });
+
+  it('keeps every word of a language without a filler lexicon', async () => {
+    const words = [
+      { text: 'euh', start: 1.2, end: 1.5, confidence: 0.9 },
+      { text: 'um', start: 1.6, end: 1.9, confidence: 0.9 },
+    ];
+    const { descriptor: pinned } = await resolveTranscripts(
+      descriptor({ transcribe: {} }),
+      deps({ language: 'pt', words })
+    );
+
+    expect((pinned.sections[1].subtitles as { words: unknown[] }).words).toHaveLength(2);
+  });
+
   it('fails clearly when the clip cannot be found', async () => {
     const host = deps();
     host.sourceOf = async () => null;

@@ -97,6 +97,26 @@ describe('runWhisperCli', () => {
     const args = run.mock.calls[0][1];
 
     expect(args.slice(args.indexOf('-l'), args.indexOf('-l') + 2)).toEqual(['-l', 'auto']);
+    expect(args).not.toContain('--prompt');
+    expect(args).not.toContain('--carry-initial-prompt');
+  });
+
+  it('carries a prompt over every window when one is given', async () => {
+    const run = vi.fn(async (_binary: string, args: string[]) => {
+      fs.copyFileSync(FIXTURE, `${args[args.indexOf('-of') + 1]}.json`);
+
+      return { stdout: '', stderr: '' };
+    });
+
+    await runWhisperCli({ binary: 'whisper-cli', wav: 'in.wav', model: 'm.bin', prompt: 'Euh, alors, hum.', run });
+
+    const args = run.mock.calls[0][1];
+
+    expect(args.slice(args.indexOf('--prompt'), args.indexOf('--prompt') + 2)).toEqual([
+      '--prompt',
+      'Euh, alors, hum.',
+    ]);
+    expect(args).toContain('--carry-initial-prompt');
   });
 });
 

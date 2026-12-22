@@ -70,6 +70,8 @@ export interface CliRun {
   /** DTW alignment preset (the model's size); omitted for a custom model file. */
   modelName?: string;
   language?: string;
+  /** Initial prompt, carried over every 30 s window (e.g. a sentence of hesitations so Whisper keeps them). */
+  prompt?: string;
   threads?: number;
   run?: ProcessRunner;
   signal?: AbortSignal;
@@ -93,6 +95,8 @@ export async function runWhisperCli(options: CliRun): Promise<RawTranscript> {
     '-np',
     // DTW token alignment needs flash attention off.
     ...(options.modelName ? ['-dtw', options.modelName, '-nfa'] : []),
+    // Without --carry-initial-prompt the prompt only conditions the first window.
+    ...(options.prompt ? ['--prompt', options.prompt, '--carry-initial-prompt'] : []),
   ];
 
   try {

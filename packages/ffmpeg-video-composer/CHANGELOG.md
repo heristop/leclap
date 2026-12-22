@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Spoken hesitations ("euh", "um", "äh") can be found in a transcript, in five languages (en, fr, es, de, it): `findFillers`, `isFiller`, `fillerPrompt` and `FILLER_LEXICON`, exported by every entry. Stretched spellings match ("Euuuh…", "emm"); discourse markers ("du coup", "like") are never fillers unless listed; a word under the confidence floor (0.4) is listed apart. A language outside the five finds nothing. `transcribeMediaFile` takes `hesitations: "<language>"` to prompt whisper.cpp to write them down (`--prompt … --carry-initial-prompt`); the FFmpeg `whisper` filter takes no prompt. Nothing is cut yet: this is the measuring step before `trimSilence` cuts them.
+
+### Changed
+
+- Pinned captions never show a hesitation: `subtitles.transcribe` drops the filler words of the transcript's language before mapping and pinning them, and the pin's confidence is the mean of the words kept. A language outside the five pins every word, as before.
+
 ## [3.8.1] - 2026-12-21
 
 ### Fixed

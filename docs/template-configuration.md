@@ -1061,7 +1061,7 @@ Pinning replaces `transcribe` with `words` and records how they were made in `me
 } } } }
 ```
 
-Word times are recognised in clip seconds and mapped to section seconds through the source section's edits, in the order the lowering applies them: `clip` range (or the kept windows of `keep` / `trimSilence`), `speedRamp`, `freeze` holds, then `speed`; words outside the kept footage are dropped, and words past `duration` are cut.
+Word times are recognised in clip seconds and mapped to section seconds through the source section's edits, in the order the lowering applies them: `clip` range (or the kept windows of `keep` / `trimSilence`), `speedRamp`, `freeze` holds, then `speed`; words outside the kept footage are dropped, and words past `duration` are cut. Spoken hesitations ("euh", "um", "äh") never reach the captions: when the transcript's language is `en`, `fr`, `es`, `de` or `it`, its filler words are dropped before pinning (they stay in the audio).
 
 **Where it runs.** Audio never leaves the device; there is no cloud speech API.
 

@@ -30,11 +30,11 @@ const Captures = () => {
             <img
               src={`/videos/home/evidence/shop-123-capture-${side}.webp`}
               alt={t(`real.${side}Alt`)}
-              width={480}
-              height={270}
+              width={640}
+              height={480}
               loading="lazy"
               decoding="async"
-              className="tr-develop aspect-video w-full object-cover"
+              className="tr-develop aspect-4/3 w-full object-cover"
               style={step(index)}
             />
           </div>
@@ -147,7 +147,7 @@ const Digests = () => {
   );
 };
 
-/** The render, frame by frame, against the model's meter: the frames run to 369 and the tokens stay at zero. */
+/** The render, frame by frame, against the model's meter: the frames run to 402 and the tokens stay at zero. */
 const Meter = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage.trust.proof' });
   const { frames, tokens } = TRUST_PROOF.render;
@@ -193,7 +193,7 @@ const TRUST: readonly TrustId[] = ['real', 'validated', 'deterministic', 'tokens
 /**
  * Why a reviewer can rely on the clip, each claim with its proof beside it: the two recordings and their hashes,
  * the description measured against its box and the longer draft refused, the manifest's digest beside the file's,
- * and a render meter whose frames run to 369 while the model tokens stay at zero. Every value is real
+ * and a render meter whose frames run to 402 while the model tokens stay at zero. Every value is real
  * (evidence-trust.logic.ts records where each comes from). Each instrument plays as its card rises, scrubbed by the
  * scroll both ways (evidence-trust.css), and stands finished at rest, in the prerender and under reduced motion.
  */

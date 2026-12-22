@@ -58,9 +58,9 @@
       "recipe": "Obtener la plantilla"
     },
     "film": {
-      "subtitle": "Cincuenta segundos de principio a fin: el agente implementa el cambio, reúne la evidencia, LeClap renderiza el clip y la pull request lo muestra.",
+      "subtitle": "Menos de un minuto de principio a fin: el agente implementa el cambio, reúne la evidencia, LeClap renderiza el clip y la pull request lo muestra.",
       "name": "LeClap para el desarrollo agéntico: la película",
-      "badge": "Desarrollo agéntico · 0:50"
+      "badge": "Desarrollo agéntico · 0:58"
     },
     "flow": {
       "eyebrow": "Una pull request",
@@ -123,13 +123,13 @@
           "kind": "Comparación",
           "title": "Escritorio y móvil en un solo clip",
           "when": "Úsalo cuando hay un antes que mostrar.",
-          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. En la imagen congelada, un marco señala la zona cambiada y una etiqueta corta la nombra. 18 segundos."
+          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. En la imagen congelada, un marco señala la zona cambiada y una etiqueta corta la nombra. 19 segundos."
         },
         "walkthrough": {
           "kind": "Recorrido",
           "title": "Una captura, explicada paso a paso",
           "when": "Úsalo cuando no hay nada que comparar: una pantalla nueva, o un movimiento que un lado a lado no muestra.",
-          "body": "Subtítulos temporizados con contador, un zoom a la zona que nombra cada paso y una tarjeta final opcional que resume el cambio en tres puntos. Este es LeClap explicando su propio modo recorrido. 29 segundos."
+          "body": "Subtítulos temporizados con contador, un zoom a la zona que nombra cada paso y una tarjeta final opcional que resume el cambio en tres puntos. Este recorre el nuevo carrito de la tienda de demostración, con la cámara siguiendo el cursor. 20 segundos."
         }
       }
     },

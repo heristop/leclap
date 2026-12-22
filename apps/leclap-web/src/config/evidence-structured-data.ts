@@ -7,8 +7,8 @@ import { filmAsset } from '../presentation/components/home/films.ts';
 import { SITE_URL } from './site.ts';
 import type { JsonLdBlock } from './structured-data.ts';
 
-/** The film's facts: first published with the commit that added it (46e194cb4), 50 seconds long. */
-export const EVIDENCE_FILM = { uploadDate: '2026-09-28T08:26:46+02:00', seconds: 50 } as const;
+/** The film's facts: first published with the commit that added it (46e194cb4), 58 seconds long. */
+export const EVIDENCE_FILM = { uploadDate: '2026-09-28T08:26:46+02:00', seconds: 58 } as const;
 
 export type EvidenceStep = { name: string; text: string; command: string };
 

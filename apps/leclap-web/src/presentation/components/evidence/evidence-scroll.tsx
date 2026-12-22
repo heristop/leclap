@@ -20,9 +20,9 @@ import './evidence-scroll.css';
 // One pull request, filled in by the scroll: the diff, both captures, the template the agent writes, LeClap's
 // render and the clip playing in the description. It is the repo's runnable demo, the shop page in
 // examples/agentic-pr-video where Add to cart becomes a button (SHOP-123): the diff lines are that page's real
-// markup, the content.json is the evidence skill's content.example.json trimmed to the keys it shows, and the
-// captures and the clip come from .github/pr-media/evidence-video-v3, rendered by build.py. At rest (the
-// prerender, no JavaScript, reduced motion) every piece stands finished and the clip keeps its controls.
+// markup, and .github/pr-media/site-video-polish holds the rest: its scroll.content.json, trimmed here to the keys it
+// shows, and make-media.sh, which records the captures and renders the clip. At rest (the prerender, no JavaScript,
+// reduced motion) every piece stands finished and the clip keeps its controls.
 
 const EXAMPLE_URL = 'https://github.com/heristop/leclap/tree/main/examples/agentic-pr-video';
 
@@ -35,26 +35,28 @@ const DIFF = [
 const CONTENT = `{
   "ticket": "SHOP-123",
   "summary": "Add to cart becomes a primary button that opens the cart",
-  "clipSeconds": 3.1,
-  "freeze": { "at": 1.7, "hold": 2.4 },
   "intro": { "headline": "MAKE ADD TO CART OBVIOUS" },
-  "sides": [
-    { "side": "before", "trim": 1.2,
-      "highlight": { "x": 1140, "y": 18, "w": 84, "h": 32 } },
-    { "side": "after", "trim": 0.1,
-      "highlight": { "x": 906, "y": 24, "w": 348, "h": 292 } }
-  ]
+  "viewports": [{
+    "clipSeconds": 4,
+    "freeze": { "at": 2.6 }, "hold": 2.6,
+    "sides": [
+      { "capture": "raw/before.mp4",
+        "highlight": { "x": 1776, "y": 36, "w": 220, "h": 84 } },
+      { "capture": "raw/after.mp4",
+        "highlight": { "x": 1212, "y": 44, "w": 802, "h": 772 } }
+    ]
+  }]
 }`;
 
 const CONTENT_LINES = CONTENT.split('\n').length;
 
-/** The clip's length in seconds (leclap-shop-123-evidence.mp4) and its parts, as build.py joins them. */
-const CLIP_LENGTH = 12.33;
+/** The clip's length in seconds (shop-123-scrub.mp4) and its parts: title card, both runs, freeze, closing card. */
+const CLIP_LENGTH = 13.4;
 const SEGMENTS = [
-  { id: 'slate', share: 0.26 },
-  { id: 'compare', share: 0.2 },
-  { id: 'freeze', share: 0.26 },
-  { id: 'card', share: 0.28 },
+  { id: 'slate', share: 0.3 },
+  { id: 'compare', share: 0.19 },
+  { id: 'freeze', share: 0.28 },
+  { id: 'card', share: 0.23 },
 ] as const;
 
 /** Each part's share of the render stage, laid end to end. */
@@ -68,10 +70,10 @@ const SEGMENT_WINDOWS: readonly StageWindow[] = SEGMENTS.map((_, index) => {
 // The render as it ships since #217: the clip, its looping preview and the description block, in one run.
 const COMMAND = 'leclap render evidence-house --content content.json --preview --pr-block github';
 
-/** The changed area of each capture, from content.json's `highlight` (capture pixels, a 1280×720 recording). */
+/** The changed area of each capture, from content.json's `highlight` (capture pixels, a 2048×1536 recording). */
 const HIGHLIGHT = {
-  before: { x: 1140, y: 18, w: 84, h: 32 },
-  after: { x: 906, y: 24, w: 348, h: 292 },
+  before: { x: 1776, y: 36, w: 220, h: 84 },
+  after: { x: 1212, y: 44, w: 802, h: 772 },
 } as const;
 
 /** The custom properties that hand an element its scroll window. */
@@ -163,14 +165,14 @@ const Captures = () => {
           className={cn('ev m-0', side === 'before' ? 'ev-capture-before' : 'ev-capture-after')}
           style={win(evidencePart('capture', 0.25 + index * 0.2, 0.75 + index * 0.2))}
         >
-          <div className="relative aspect-video overflow-hidden rounded-lg bg-player-ink ring-1 ring-player-fg/15">
+          <div className="relative aspect-4/3 overflow-hidden rounded-lg bg-player-ink ring-1 ring-player-fg/15">
             <img
               // The recordings' frames at their freeze moment (the trust section's stills): the after one shows
               // the cart drawer fully open, where content.json's highlight, and so the ring, sits.
               src={`/videos/home/evidence/shop-123-capture-${side}.webp`}
               alt={t(`flow.pr.${side}Alt`)}
-              width={480}
-              height={270}
+              width={640}
+              height={480}
               loading="lazy"
               decoding="async"
               className="absolute inset-0 size-full object-cover"

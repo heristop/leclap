@@ -19,9 +19,9 @@ export const filmLang = (language: string | undefined): FilmLang => (language?.s
 const CUT_SUFFIX: Record<PromoOrientation, string> = { landscape: '', portrait: '-portrait' };
 
 /**
- * The file each film ships under. The home page's showcase is the short cut: the 78-second film without its
- * agentic-development part (54 to 70 s), which /evidence already tells at length; it was cut from the full exports
- * at those two scene changes (both bar lines), its captions shifted to match.
+ * The file each film ships under. The home page's showcase is the web cut (`render-film.ts --film
+ * showcase --web-cut`): the film without its agentic-development part, which /evidence already tells at length, its
+ * captions shifted to match.
  */
 const FILE: Record<FilmId, string> = { showcase: 'showcase-short', agentic: 'agentic' };
 

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "name": "LeClap 3.3 launch teaser",
-    "description": "A 6-second vertical launch teaser for LeClap 3.3, logo at the end."
+    "name": "LeClap launch teaser",
+    "description": "A 6-second vertical launch teaser for LeClap, logo at the end."
   },
   "global": {
     "orientation": "portrait",
@@ -40,7 +40,7 @@
         {
           "id": "kicker",
           "text": {
-            "en": "LECLAP 3.3"
+            "en": "LECLAP"
           },
           "preset": "fade",
           "font": "oswald",

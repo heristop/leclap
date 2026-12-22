@@ -73,7 +73,7 @@ describe('buildEvidenceStructuredData', () => {
       inLanguage: 'fr',
       thumbnailUrl: 'https://leclap.dev/videos/films/leclap-agentic.fr.webp',
       contentUrl: 'https://leclap.dev/videos/films/leclap-agentic.fr.mp4',
-      duration: 'PT50S',
+      duration: 'PT58S',
       uploadDate: EVIDENCE_FILM.uploadDate,
     });
   });

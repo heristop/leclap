@@ -208,7 +208,7 @@ const CARD_LINK =
 const CARD = 'use-case w-[84%] shrink-0 snap-center sm:w-auto';
 
 // What people build with it: one card per job the showcase already renders, each showing that render and
-// opening it. One leads: the agent's own job, set large with its whole film and the section's one written call to
+// opening it. One leads: the agent's own job, set large with its film and the section's one written call to
 // action. The seven others support it at one size, and the whole card is their link: seven identical calls to
 // action in a grid read as noise, and the title taking the brand colour on hover already says it opens. The last
 // cell is the way on to the showcase.

@@ -58,9 +58,9 @@
       "recipe": "Get the template"
     },
     "film": {
-      "subtitle": "Fifty seconds, start to finish: the agent implements the change, collects the evidence, LeClap renders the clip, and the pull request shows it.",
+      "subtitle": "Under a minute, start to finish: the agent implements the change, collects the evidence, LeClap renders the clip, and the pull request shows it.",
       "name": "LeClap for agentic development: the film",
-      "badge": "Agentic development · 0:50"
+      "badge": "Agentic development · 0:58"
     },
     "flow": {
       "eyebrow": "One pull request",
@@ -123,13 +123,13 @@
           "kind": "Compare",
           "title": "Desktop and phone in one clip",
           "when": "Use it when there is a before to show.",
-          "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. On the freeze, a ring marks the changed area and a short callout names it. 18 seconds."
+          "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. On the freeze, a ring marks the changed area and a short callout names it. 19 seconds."
         },
         "walkthrough": {
           "kind": "Walkthrough",
           "title": "One capture, explained step by step",
           "when": "Use it when there is nothing to compare: a new screen, or motion a side-by-side cannot show.",
-          "body": "Timed captions with a counter, a zoom on the area each step names, and an optional closing card that sums up the change in three points. This one is LeClap explaining its own walkthrough mode. 29 seconds."
+          "body": "Timed captions with a counter, a zoom on the area each step names, and an optional closing card that sums up the change in three points. This one walks through the demo shop's new cart, the camera following the cursor. 20 seconds."
         }
       }
     },

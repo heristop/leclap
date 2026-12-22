@@ -47,7 +47,7 @@ describe('the trust proof', () => {
   });
 
   it('renders every frame with no model call', () => {
-    expect(TRUST_PROOF.render.frames).toBe(369);
+    expect(TRUST_PROOF.render.frames).toBe(402);
     expect(TRUST_PROOF.render.tokens).toBe(0);
   });
 });

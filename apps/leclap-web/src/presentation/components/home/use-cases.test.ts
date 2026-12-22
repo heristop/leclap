@@ -34,7 +34,7 @@ describe('use cases', () => {
       expect(posters.length, id).toBeGreaterThan(0);
 
       for (const { src } of posters) {
-        expect(src, id).toMatch(/^\/(videos\/showcase|images\/concept)\/[\w-]+\.webp$/);
+        expect(src, id).toMatch(/^\/(videos\/showcase|videos\/home\/evidence|images\/concept)\/[\w-]+\.webp$/);
         expect(existsSync(join(publicDir, src)), src).toBe(true);
       }
     }
@@ -77,11 +77,12 @@ describe('the lead use case', () => {
     expect(USE_CASES.filter(({ film }) => film).map(({ id }) => id)).toEqual(['evidence']);
   });
 
-  it("plays the sample's own render, already on disk", () => {
-    const [{ film, sample }] = USE_CASES;
+  it('plays a short loop that opens on its poster, on disk and light enough for the landing', () => {
+    const [{ film = '', posters }] = USE_CASES;
 
-    expect(film).toBe(`/videos/showcase/${sample}.mp4`);
-    expect(existsSync(join(publicDir, film ?? '')), film).toBe(true);
+    expect(film.replace(/\.mp4$/, '.webp')).toBe(posters[0].src);
+    expect(existsSync(join(publicDir, film)), film).toBe(true);
+    expect(statSync(join(publicDir, film)).size, film).toBeLessThan(400_000);
   });
 });
 

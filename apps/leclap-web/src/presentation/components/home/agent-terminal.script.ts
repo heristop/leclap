@@ -1,6 +1,7 @@
-// The session the agent terminal plays, recorded rather than written: `pnpm dlx @leclap/cli@0.7.0 init hello` and
+// The session the agent terminal plays, recorded rather than written: `pnpm dlx @leclap/cli init hello` and
 // `pnpm install` in an empty folder, then an agent client on the project's .mcp.json driving the published
-// @leclap/mcp 0.8.0 over stdio. The tool names, findings, timings, render id and file size are that run's own
+// @leclap/mcp over stdio. The tool names, findings, timings, render id and file size are that run's own; version
+// numbers are left out, so the session does not age with each release.
 // The preview template at /videos/home/agent-teaser.json includes a later copy edit to clarify token use.
 // Commands and tool output stay in English in every language; the prompt and agent narration are translated.
 import type { ScriptLine } from './agent-terminal.logic';
@@ -29,7 +30,7 @@ export const agentScript = (words: AgentWords): ScriptLine[] => [
   { kind: 'command', text: AGENT_COMMANDS[0] },
   { kind: 'output', text: '✓ Created hello', tone: 'ok' },
   { kind: 'command', text: AGENT_COMMANDS[1] },
-  { kind: 'output', text: '+ @leclap/cli 0.7.0', tone: 'muted' },
+  { kind: 'output', text: '+ @leclap/cli', tone: 'muted' },
   { kind: 'output', text: '◆ leclap connected · .mcp.json · 15 tools', tone: 'brand' },
   { kind: 'prompt', text: words.prompt },
   { kind: 'note', text: words.schema },

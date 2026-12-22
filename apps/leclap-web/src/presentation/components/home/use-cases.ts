@@ -21,8 +21,8 @@ export interface UseCase {
    */
   preview?: string;
   /**
-   * The lead card plays the sample's whole render instead of a loop: it is shown large enough that the loop's
-   * 416 px would go soft, and the render is already on disk for the showcase. Fetched only once it plays.
+   * The lead card plays a film instead of a preview: it is shown large enough that a preview's 416 px would go
+   * soft. Fetched only once it plays.
    */
   film?: string;
   /** A page of the site that tells this use case in full; the card opens it instead of the sample. */
@@ -38,8 +38,10 @@ export const USE_CASES: readonly UseCase[] = [
   {
     id: 'evidence',
     sample: 'pr-evidence',
-    posters: poster('pr-evidence'),
-    film: '/videos/showcase/pr-evidence.mp4',
+    // Seven seconds of the demo shop's change, both sides then the freeze, looped: the sample's own film spends most of
+    // its length on title cards. Made by .github/pr-media/site-video-polish/make-media.sh.
+    posters: [{ src: '/videos/home/evidence/shop-123-loop.webp', shape: 'landscape' }],
+    film: '/videos/home/evidence/shop-123-loop.mp4',
     page: '/evidence',
   },
   { id: 'promo', sample: 'web-app-promo', posters: poster('web-app-promo'), preview: preview('web-app-promo') },

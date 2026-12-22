@@ -23,7 +23,7 @@ describe('evidence clips', () => {
   it('ships the compare render and the walkthrough render, with no pull request attached', () => {
     expect(EVIDENCE_CLIPS.map(({ id, file }) => ({ id, file }))).toEqual([
       { id: 'phone', file: 'shop-123-desktop-phone' },
-      { id: 'walkthrough', file: 'leclap-walkthrough' },
+      { id: 'walkthrough', file: 'shop-123-walkthrough' },
     ]);
     expect(EVIDENCE_CLIPS.map(({ kind }) => kind)).toEqual(['compare', 'walkthrough']);
 

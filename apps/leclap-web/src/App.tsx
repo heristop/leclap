@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import type { ComponentType } from 'react';
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -8,60 +8,29 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { RootLayout } from '@/presentation/components/RootLayout';
-import { Home } from '@/presentation/pages/Home';
 import { RouteError } from '@/presentation/components/RouteError';
 import { LOCALE_PREFIXES } from '@/lib/language';
 import { NOT_FOUND_HANDLE } from '@/hooks/use-not-found';
 
-// Home stays in the entry chunk — it's the landing page and LCP-critical, so a lazy round-trip would
-// only add a fallback flash. Every other route is code-split into its own chunk so the heavy surfaces
-// (the editor, the builder, the admin, and the FFmpeg WASM they pull in) never weigh down first paint.
-// `lazyPage` adapts our named page exports to the default export React.lazy expects.
-const lazyPage = (factory: () => Promise<Record<string, unknown>>, name: string) =>
-  lazy(() => factory().then((module) => ({ default: module[name] as React.ComponentType })));
+// Every page, the landing included, is its own chunk, loaded through the route's `lazy`: the router fetches it
+// before it renders the route, so the first render is the page itself (main.tsx waits for it) and a navigation
+// keeps the current page on screen until the next one is in, instead of a blank main while a chunk loads. The
+// prerendered HTML names each marketing page's chunk and styles in its <head> (scripts/seo-prerender.ts), so the
+// fetch starts with the entry's. `page` adapts our named page exports to the route's `Component`.
+const page = (factory: () => Promise<Record<string, unknown>>, name: string) => async () => ({
+  Component: (await factory())[name] as ComponentType,
+});
 
-const ShowcaseSample = lazy(() =>
-  import('@/presentation/pages/ShowcaseSample').then((module) => ({ default: module.ShowcaseSample }))
-);
-const Showcase = lazyPage(() => import('@/presentation/pages/Showcase'), 'Showcase');
-const StudioHome = lazyPage(() => import('@/presentation/pages/StudioHome'), 'StudioHome');
-const Builder = lazyPage(() => import('@/presentation/pages/Builder'), 'Builder');
-const StudioTemplateBuilderPage = lazyPage(
-  () => import('@/presentation/pages/StudioTemplateBuilderPage'),
-  'StudioTemplateBuilderPage'
-);
-const Admin = lazyPage(() => import('@/presentation/pages/Admin'), 'Admin');
-const TemplateEditorPage = lazyPage(() => import('@/presentation/pages/TemplateEditorPage'), 'TemplateEditorPage');
-const PartialsPage = lazyPage(() => import('@/presentation/pages/PartialsPage'), 'PartialsPage');
-const Design = lazyPage(() => import('@/presentation/pages/Design'), 'Design');
-const About = lazyPage(() => import('@/presentation/pages/static-pages'), 'About');
-const CompareRemotion = lazyPage(() => import('@/presentation/pages/compare-remotion'), 'CompareRemotion');
-const Evidence = lazyPage(() => import('@/presentation/pages/evidence'), 'Evidence');
-const Legal = lazyPage(() => import('@/presentation/pages/static-pages'), 'Legal');
-const Privacy = lazyPage(() => import('@/presentation/pages/static-pages'), 'Privacy');
-const NotFound = lazyPage(() => import('@/presentation/pages/NotFound'), 'NotFound');
+const home = () => import('@/presentation/pages/Home');
+const staticPages = () => import('@/presentation/pages/static-pages');
+const doc = () => import('@/presentation/pages/doc');
+const references = () => import('@/presentation/pages/doc/References');
 
-const DocLayout = lazyPage(() => import('@/presentation/pages/doc'), 'DocLayout');
-const DocOverview = lazyPage(() => import('@/presentation/pages/doc'), 'DocOverview');
-const DocSections = lazyPage(() => import('@/presentation/pages/doc'), 'DocSections');
-const DocTransitions = lazyPage(() => import('@/presentation/pages/doc'), 'DocTransitions');
-const DocLooks = lazyPage(() => import('@/presentation/pages/doc'), 'DocLooks');
-const DocGrade = lazyPage(() => import('@/presentation/pages/doc'), 'DocGrade');
-const DocMotion = lazyPage(() => import('@/presentation/pages/doc'), 'DocMotion');
-const DocAudio = lazyPage(() => import('@/presentation/pages/doc'), 'DocAudio');
-const DocCaptions = lazyPage(() => import('@/presentation/pages/doc'), 'DocCaptions');
-const DocAnimations = lazyPage(() => import('@/presentation/pages/doc'), 'DocAnimations');
-const DocFilters = lazyPage(() => import('@/presentation/pages/doc'), 'DocFilters');
-const DocExamples = lazyPage(() => import('@/presentation/pages/doc'), 'DocExamples');
-const DocSchema = lazyPage(() => import('@/presentation/pages/doc'), 'DocSchema');
-const DocCli = lazyPage(() => import('@/presentation/pages/doc'), 'DocCli');
-const DocMcp = lazyPage(() => import('@/presentation/pages/doc'), 'DocMcp');
-const DocWebMcp = lazyPage(() => import('@/presentation/pages/doc'), 'DocWebMcp');
-const DocReference = lazyPage(() => import('@/presentation/pages/doc/References'), 'DocReference');
-const DocEffects = lazyPage(() => import('@/presentation/pages/doc/References'), 'DocEffects');
-const DocEngine = lazyPage(() => import('@/presentation/pages/doc/References'), 'DocEngine');
-const DocAgents = lazyPage(() => import('@/presentation/pages/doc/References'), 'DocAgents');
-const DocCreativeDirection = lazyPage(() => import('@/presentation/pages/doc/References'), 'DocCreativeDirection');
+const showcaseSample = (sampleId: string) => async () => {
+  const { ShowcaseSample } = await import('@/presentation/pages/ShowcaseSample');
+
+  return { element: <ShowcaseSample sampleId={sampleId} /> };
+};
 
 const DocsAlias = () => {
   const location = useLocation();
@@ -88,60 +57,94 @@ function detectBasename(): string | undefined {
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<RootLayout />} errorElement={<RouteError />}>
-      <Route path="/" element={<Home />} />
-      <Route path="/showcase" element={<Showcase />} />
-      <Route path="/showcase/type-impact" element={<ShowcaseSample sampleId="type-impact" />} />
-      <Route path="/showcase/html-motion" element={<ShowcaseSample sampleId="html-motion" />} />
-      <Route path="/showcase/pr-evidence" element={<ShowcaseSample sampleId="pr-evidence" />} />
-      <Route path="/studio" element={<StudioHome />} />
-      <Route path="/studio/new" element={<Builder />} />
-      <Route path="/studio/builder" element={<StudioTemplateBuilderPage />} />
+      <Route path="/" lazy={page(home, 'Home')} />
+      <Route path="/showcase" lazy={page(() => import('@/presentation/pages/Showcase'), 'Showcase')} />
+      <Route path="/showcase/type-impact" lazy={showcaseSample('type-impact')} />
+      <Route path="/showcase/html-motion" lazy={showcaseSample('html-motion')} />
+      <Route path="/showcase/pr-evidence" lazy={showcaseSample('pr-evidence')} />
+      <Route path="/studio" lazy={page(() => import('@/presentation/pages/StudioHome'), 'StudioHome')} />
+      <Route path="/studio/new" lazy={page(() => import('@/presentation/pages/Builder'), 'Builder')} />
+      <Route
+        path="/studio/builder"
+        lazy={page(() => import('@/presentation/pages/StudioTemplateBuilderPage'), 'StudioTemplateBuilderPage')}
+      />
       {/* Legacy path kept so existing bookmarks/links keep working. */}
       <Route path="/builder" element={<Navigate to="/studio/new" replace />} />
       {/* Retired page: the saved projects live on the studio home now; old links land on them. */}
       <Route path="/projects" element={<Navigate to="/studio#projects" replace />} />
-      <Route path="/templates" element={<Admin />} />
-      <Route path="/templates/new" element={<TemplateEditorPage />} />
-      <Route path="/templates/:id/edit" element={<TemplateEditorPage />} />
-      <Route path="/partials" element={<PartialsPage />} />
+      <Route path="/templates" lazy={page(() => import('@/presentation/pages/Admin'), 'Admin')} />
+      <Route
+        path="/templates/new"
+        lazy={page(() => import('@/presentation/pages/TemplateEditorPage'), 'TemplateEditorPage')}
+      />
+      <Route
+        path="/templates/:id/edit"
+        lazy={page(() => import('@/presentation/pages/TemplateEditorPage'), 'TemplateEditorPage')}
+      />
+      <Route path="/partials" lazy={page(() => import('@/presentation/pages/PartialsPage'), 'PartialsPage')} />
       {/* Legacy path kept so existing bookmarks/links keep working. */}
       <Route path="/admin" element={<Navigate to="/templates" replace />} />
-      <Route path="/design" element={<Design />} />
+      <Route path="/design" lazy={page(() => import('@/presentation/pages/Design'), 'Design')} />
       <Route path="/docs/*" element={<DocsAlias />} />
-      <Route path="/doc" element={<DocLayout />}>
-        <Route index element={<DocOverview />} />
-        <Route path="sections" element={<DocSections />} />
-        <Route path="transitions" element={<DocTransitions />} />
-        <Route path="looks" element={<DocLooks />} />
-        <Route path="grade" element={<DocGrade />} />
-        <Route path="motion" element={<DocMotion />} />
-        <Route path="audio" element={<DocAudio />} />
-        <Route path="captions" element={<DocCaptions />} />
-        <Route path="animations" element={<DocAnimations />} />
-        <Route path="filters" element={<DocFilters />} />
-        <Route path="examples" element={<DocExamples />} />
-        <Route path="schema" element={<DocSchema />} />
-        <Route path="cli" element={<DocCli />} />
-        <Route path="mcp" element={<DocMcp />} />
-        <Route path="webmcp" element={<DocWebMcp />} />
-        <Route path="reference" element={<DocReference />} />
-        <Route path="effects" element={<DocEffects />} />
-        <Route path="engine" element={<DocEngine />} />
-        <Route path="agents" element={<DocAgents />} />
-        <Route path="creative-direction" element={<DocCreativeDirection />} />
+      <Route path="/doc" lazy={page(doc, 'DocLayout')}>
+        <Route index lazy={page(doc, 'DocOverview')} />
+        <Route path="sections" lazy={page(doc, 'DocSections')} />
+        <Route path="transitions" lazy={page(doc, 'DocTransitions')} />
+        <Route path="looks" lazy={page(doc, 'DocLooks')} />
+        <Route path="grade" lazy={page(doc, 'DocGrade')} />
+        <Route path="motion" lazy={page(doc, 'DocMotion')} />
+        <Route path="audio" lazy={page(doc, 'DocAudio')} />
+        <Route path="captions" lazy={page(doc, 'DocCaptions')} />
+        <Route path="animations" lazy={page(doc, 'DocAnimations')} />
+        <Route path="filters" lazy={page(doc, 'DocFilters')} />
+        <Route path="examples" lazy={page(doc, 'DocExamples')} />
+        <Route path="schema" lazy={page(doc, 'DocSchema')} />
+        <Route path="cli" lazy={page(doc, 'DocCli')} />
+        <Route path="mcp" lazy={page(doc, 'DocMcp')} />
+        <Route path="webmcp" lazy={page(doc, 'DocWebMcp')} />
+        <Route path="reference" lazy={page(references, 'DocReference')} />
+        <Route path="effects" lazy={page(references, 'DocEffects')} />
+        <Route path="engine" lazy={page(references, 'DocEngine')} />
+        <Route path="agents" lazy={page(references, 'DocAgents')} />
+        <Route path="creative-direction" lazy={page(references, 'DocCreativeDirection')} />
       </Route>
-      <Route path="/about" element={<About />} />
-      <Route path="/compare/remotion" element={<CompareRemotion />} />
-      <Route path="/evidence" element={<Evidence />} />
+      <Route path="/about" lazy={page(staticPages, 'About')} />
+      <Route
+        path="/compare/remotion"
+        lazy={page(() => import('@/presentation/pages/compare-remotion'), 'CompareRemotion')}
+      />
+      <Route path="/evidence" lazy={page(() => import('@/presentation/pages/evidence'), 'Evidence')} />
       {/* Retired page: its story is the home page's agentic section now; old links land there. */}
       <Route path="/use-cases/agentic-development" element={<Navigate to="/#agentic" replace />} />
-      <Route path="/legal" element={<Legal />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="*" element={<NotFound />} handle={NOT_FOUND_HANDLE} />
+      <Route path="/legal" lazy={page(staticPages, 'Legal')} />
+      <Route path="/privacy" lazy={page(staticPages, 'Privacy')} />
+      <Route
+        path="*"
+        lazy={page(() => import('@/presentation/pages/NotFound'), 'NotFound')}
+        handle={NOT_FOUND_HANDLE}
+      />
     </Route>
   ),
   { basename: detectBasename() }
 );
+
+// The first location's page module, in before the first render: main.tsx mounts once this settles, so the client
+// takes the prerendered page over with the page itself rather than with an empty <main> that fills in a moment later
+// (the footer jumping up, then down). A chunk that fails to load settles it too, on the route's error element.
+export const routerReady = new Promise<void>((resolve) => {
+  if (router.state.initialized) {
+    resolve();
+
+    return;
+  }
+
+  const unsubscribe = router.subscribe((state) => {
+    if (!state.initialized) return;
+
+    unsubscribe();
+    resolve();
+  });
+});
 
 function App() {
   return <RouterProvider router={router} />;

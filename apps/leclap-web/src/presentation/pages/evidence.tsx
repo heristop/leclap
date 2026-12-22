@@ -9,6 +9,7 @@ import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scro
 import { EvidenceCapabilities } from '@/presentation/components/evidence/evidence-capabilities-list';
 import { EvidenceTrust } from '@/presentation/components/evidence/evidence-trust';
 import { EVIDENCE_CLIPS } from '@/presentation/components/evidence/evidence-clips';
+import { EvidenceStartSteps } from '@/presentation/components/evidence/evidence-start-steps';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
 import { filmAsset, filmLang } from '@/presentation/components/home/films';
 import { PillarSection } from '@/presentation/components/home/pillar-section';
@@ -129,6 +130,21 @@ const Trust = () => {
   );
 };
 
+/** What an evidence video is, in one self-contained answer (the section's subtitle), then the four steps to make one. */
+const Start = () => {
+  const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage.start' });
+
+  return (
+    <PillarSection
+      id="start"
+      eyebrow={t('eyebrow')}
+      title={t('title')}
+      subtitle={t('subtitle')}
+      intro={<EvidenceStartSteps />}
+    />
+  );
+};
+
 const Cta = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -198,7 +214,7 @@ const Film = () => {
 // /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it with the film
 // under it, one pull request fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by
 // panel on a phone), the two kinds of clip follow (a comparison and a walkthrough), then what the cursor, the sound, the redaction and the brand add, then why the clip can be trusted,
-// each claim beside its proof, and how to start. Every block stands finished at rest, in the prerender and under
+// each claim beside its proof, what an evidence video is and the four steps to make one, and how to start. Every block stands finished at rest, in the prerender and under
 // reduced motion. overflow-x-clip, not overflow-hidden, so the pinned stage still sticks.
 export const Evidence = () => {
   // Its own translator: the page copy's is scoped to `evidencePage`, which would turn these keys into
@@ -209,7 +225,12 @@ export const Evidence = () => {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-[calc(100vh-4rem)] overflow-x-clip bg-background text-foreground">
-        <Seo title={seo('evidence.title')} description={seo('evidence.description')} path="/evidence" />
+        <Seo
+          title={seo('evidence.title')}
+          description={seo('evidence.description')}
+          imageAlt={seo('evidence.imageAlt')}
+          path="/evidence"
+        />
         <Hero />
         <Film />
         <PillarSection
@@ -222,6 +243,7 @@ export const Evidence = () => {
         <Clips />
         <Capabilities />
         <Trust />
+        <Start />
         <Cta />
       </div>
     </MotionConfig>

@@ -4,13 +4,12 @@ import pc from 'picocolors';
 import { compile, type CompileReporter, type RenderManifest } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
 import { LiveRenderer, finishSuccess, makeReporter } from '../render-progress.js';
-import { CONFIG_ARG } from '../project-template.js';
-import { CONTENT_ARG, bindChecked, previewFlagFromArgs } from '../render-args.js';
+import { bindChecked, previewFlagFromArgs } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
 import { renderWatch } from '../render-watch.js';
 import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render-options.js';
 import { ensureBuildDir, finalizeOutput } from '../render-manifest.js';
-import { fail, hint } from '../ui.js';
+import { hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
 import {
   advisoryJson,
@@ -22,27 +21,13 @@ import {
   validationAdvisories,
   lengthsChecked,
 } from '../render-fit.js';
-import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
+import { settleRenderWhisper } from '../render-whisper.js';
+import { SOURCE_ARGS, TEMPLATE_ARG, emitError, templateRef } from '../render-input.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
 import { FORMAT_ARGS, multiFormatRun, runFormats } from '../render-formats.js';
 import { posterFlagOr } from '../poster.js';
 import { failureJson, prBlockFor, printSidecars, settleOutput, sidecarJson } from '../render-sidecars.js';
-
-// Fail with a machine-readable `{ok:false,error}` on stdout in --json mode (so a consumer parsing
-// stdout still gets the documented shape), or a coloured human error on stderr otherwise. Exits 1.
-function emitError(message: string, json: boolean): never {
-  if (json) process.stdout.write(`${JSON.stringify({ ok: false, error: message })}\n`);
-
-  if (!json) console.error(fail(message));
-
-  return process.exit(1);
-}
-
-// The template the positional names; a miss is a clean error + exit.
-function templateRef(ref: string, json: boolean): Promise<TemplateRef> {
-  return resolveTemplateRef(ref, process.cwd()).catch((error: unknown) => emitError(errorMessage(error), json));
-}
 
 // Load the template, compile, and place the output. Throws on failure,
 // with the engine's own cause (e.g. which section failed) when it reported one.
@@ -86,12 +71,11 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 export const render = defineCommand({
   meta: { name: 'render', description: 'Compile a video from a template JSON' },
   args: {
-    template: { type: 'positional', description: TEMPLATE_ARG_DESCRIPTION, required: true },
+    ...TEMPLATE_ARG,
     output: { type: 'string', alias: 'o', description: 'Copy the rendered video to this path' },
     field: { type: 'string', description: 'Set a template variable: --field key=value (repeatable)' },
     set: { type: 'string', description: 'Set a declared field (global.fields): --set name=value (repeatable)' },
-    ...CONTENT_ARG,
-    ...CONFIG_ARG,
+    ...SOURCE_ARGS,
     video: { type: 'string', description: 'Map a project_video section to a file: --video section=path (repeatable)' },
     locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
     orientation: { type: 'string', description: 'Override the format: landscape, portrait, square, feed, classic…' },
@@ -174,6 +158,8 @@ export const render = defineCommand({
     );
 
     await ensureBuildDir(opts.projectConfig.buildDir);
+
+    await settleRenderWhisper(opts).catch((error: unknown) => emitError(errorMessage(error), json));
 
     // --formats: one render per format, each to <output>-<format>.mp4 (render-formats.ts).
     if (args.formats) return runFormats(args.formats, multiFormatRun(opts, compileOnce));

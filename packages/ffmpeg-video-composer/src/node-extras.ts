@@ -114,6 +114,11 @@ export {
   type WhisperGap,
   type WhisperNeed,
 } from './services/transcribe-node/whisper-gap';
+export {
+  whisperNeeds,
+  type TemplateWhisperNeed,
+  type WhisperNeedsOptions,
+} from './services/transcribe-node/whisper-needs';
 export type { TranscriptPin } from './director/transcription';
 export type { FillerRecord } from './schemas/transcribe.schemas';
 export type { TrimSilence } from './core/types';

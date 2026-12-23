@@ -189,7 +189,7 @@ export function nodeTranscriptionService(ffmpeg?: () => string | undefined): Tra
     missing: async ({ model }) => {
       const gap = await findWhisperGap({ model, words: true }, { ffmpeg: ffmpeg?.() });
 
-      return gap && `${gap.what}: hesitations kept, silences cut as asked. ${gap.how}`;
+      return gap && `${gap.what}: hesitations kept. ${gap.how}`;
     },
     pcm: (file) =>
       decodeMonoPcm(file, {

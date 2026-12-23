@@ -146,10 +146,11 @@ describe('formatAutotrim', () => {
     expect(spoken.join('\n')).not.toContain('silence');
   });
 
-  it('names the language it detected, with its confidence', () => {
+  it('names what heard the hesitations, and the language it detected with its confidence', () => {
     const record = {
       from: 'take',
       engine: 'whisper.cpp',
+      model: 'small',
       language: 'fr',
       languageConfidence: 0.976,
       digest: 'sha256:a',
@@ -163,7 +164,8 @@ describe('formatAutotrim', () => {
       out
     );
 
-    expect(lines[0]).toContain('language detected: fr (confidence 0.98)');
+    expect(lines[0]).toContain('hesitations heard by Whisper small');
+    expect(lines[1]).toContain('language detected: fr (confidence 0.98)');
   });
 
   it('says so when there is nothing to cut', () => {

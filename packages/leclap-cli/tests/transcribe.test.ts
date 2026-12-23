@@ -6,6 +6,9 @@ const transcribeMediaFileMock = vi.fn();
 const transcribeTemplateMock = vi.fn();
 const findFillersMock = vi.fn();
 const detectMock = vi.fn();
+const gapMock = vi.fn();
+const needsMock = vi.fn();
+const autotrimMock = vi.fn();
 const files = new Map<string, string>();
 
 vi.mock('ffmpeg-video-composer', () => ({
@@ -16,7 +19,14 @@ vi.mock('ffmpeg-video-composer', () => ({
   FILLER_LANGUAGES: ['en', 'fr'],
   fillerLanguage: (tag: string) => (['en', 'fr'].includes(tag.slice(0, 2)) ? tag.slice(0, 2) : null),
   detectSpokenLanguage: (...args: unknown[]) => detectMock(...args),
+  findWhisperGap: (...args: unknown[]) => gapMock(...args),
+  whisperNeeds: (...args: unknown[]) => needsMock(...args),
   findFillers: (...args: unknown[]) => findFillersMock(...args),
+}));
+
+vi.mock('../src/autotrim.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  autotrimVideo: (...args: unknown[]) => autotrimMock(...args),
 }));
 
 vi.mock('node:fs/promises', () => ({
@@ -69,6 +79,9 @@ beforeEach(() => {
   transcribeTemplateMock.mockReset();
   findFillersMock.mockReset();
   detectMock.mockReset();
+  gapMock.mockReset().mockResolvedValue(null);
+  needsMock.mockReset().mockReturnValue([]);
+  autotrimMock.mockReset().mockResolvedValue({ lines: ['trimmed'] });
   process.exitCode = undefined;
   delete process.env.LECLAP_WHISPER_DOWNLOAD;
 });
@@ -346,5 +359,62 @@ describe('formatPins', () => {
     expect(plain(formatPins([PIN]).join('\n'))).toContain(
       'talk: pinned 2 words (whisper.cpp base, en, confidence 0.85)'
     );
+  });
+});
+
+describe('transcribe without Whisper', () => {
+  const gap = {
+    code: 'transcriber_unavailable',
+    part: 'program',
+    model: 'small',
+    megabytes: 488,
+    what: 'Whisper not found',
+    how: 'Install whisper.cpp.',
+  };
+
+  async function run(args: Record<string, unknown>): Promise<void> {
+    gapMock.mockResolvedValue(gap);
+    await transcribe.run?.({ args, rawArgs: [] } as never);
+  }
+
+  it('cuts the silences, keeps the hesitations, and says so', async () => {
+    await run({ input: 'talk.mp4', autotrim: true, fillers: 'auto' });
+
+    expect(autotrimMock).toHaveBeenCalledWith(expect.objectContaining({ hesitations: false, keepPauses: false }));
+    expect(plain(stderr.join('\n'))).toContain('Whisper not found: silences cut, hesitations kept');
+    expect(plain(stderr.join('\n'))).toContain('Install whisper.cpp.');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('writes no video when there is nothing left to cut', async () => {
+    await run({ input: 'talk.mp4', autotrim: true, fillers: 'auto', keepPauses: true });
+
+    expect(autotrimMock).not.toHaveBeenCalled();
+    expect(plain(stderr.join('\n'))).toContain('Whisper not found: nothing to cut.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('never looks for Whisper when only the silences go', async () => {
+    await run({ input: 'talk.mp4', autotrim: true });
+
+    expect(gapMock).not.toHaveBeenCalled();
+    expect(autotrimMock).toHaveBeenCalled();
+  });
+
+  it.each([{ fillers: 'auto' }, {}, { json: true }])('fails before any slow work with %o', async (flags) => {
+    await run({ input: 'talk.mp4', ...flags });
+
+    expect(transcribeMediaFileMock).not.toHaveBeenCalled();
+    expect(plain(stderr.join('\n'))).toContain('transcriber_unavailable: Whisper not found. Install whisper.cpp.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('pins no template by halves', async () => {
+    files.set('talk.json', '{"sections":[]}');
+    needsMock.mockReturnValue([{ model: 'small', words: true, optional: true }]);
+    await run({ input: 'talk.json' });
+
+    expect(transcribeTemplateMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   });
 });

@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const runFullDiagnosticsMock = vi.fn();
 const probeCapabilitiesMock = vi.fn();
 const detectMock = vi.fn();
+const backendMock = vi.fn();
+const gapMock = vi.fn();
+const modelsMock = vi.fn();
 
 vi.mock('ffmpeg-video-composer', () => ({
   FFmpegAvailability: { SYSTEM: 'system', STATIC: 'static', WASM: 'wasm', NONE: 'none' },
@@ -12,6 +15,9 @@ vi.mock('ffmpeg-video-composer', () => ({
     detect: () => detectMock(),
   },
   probeCapabilities: (...args: unknown[]) => probeCapabilitiesMock(...args),
+  detectWhisperBackend: () => backendMock(),
+  findWhisperGap: () => gapMock(),
+  cachedModels: () => modelsMock(),
 }));
 
 // A probe report: drawtext broken on this build, everything else renders.
@@ -54,6 +60,10 @@ describe('diagnose command', () => {
     vi.clearAllMocks();
     detectMock.mockResolvedValue({ availability: 'system', version: '6.1', path: 'system' });
     probeCapabilitiesMock.mockResolvedValue(capabilityReport);
+    backendMock.mockResolvedValue({ kind: 'whisper-cli', binary: '/opt/homebrew/bin/whisper-cli' });
+    gapMock.mockResolvedValue(null);
+    modelsMock.mockReturnValue(['base', 'small']);
+    vi.stubEnv('LECLAP_WHISPER_MODEL', undefined);
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number): never => {
@@ -65,6 +75,7 @@ describe('diagnose command', () => {
     logSpy.mockRestore();
     writeSpy.mockRestore();
     exitSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 
   async function output(report: ReturnType<typeof reportWith>): Promise<string> {
@@ -102,6 +113,25 @@ describe('diagnose command', () => {
     });
 
     expect(await output(report)).toContain('Ready to render.');
+  });
+
+  it('lists Whisper and its models', async () => {
+    const out = await output(staticOnly(true));
+
+    expect(out).toMatch(/whisper\s+✓ whisper-cli.*✓ base.*✓ small/);
+    expect(out).not.toContain('Optional, for captions');
+  });
+
+  it('says how to get Whisper, as an option, and is ready to render without it', async () => {
+    backendMock.mockResolvedValue(null);
+    modelsMock.mockReturnValue([]);
+    gapMock.mockResolvedValue({ how: 'Install whisper.cpp.' });
+
+    const out = await output(staticOnly(true));
+
+    expect(out).toMatch(/whisper\s+✗ not found.*✗ no model/);
+    expect(out).toContain('Optional, for captions from speech and hesitation cuts: Install whisper.cpp.');
+    expect(out).toContain('Ready to render.');
   });
 
   it('summarizes the probed features and suggests the fixes', async () => {

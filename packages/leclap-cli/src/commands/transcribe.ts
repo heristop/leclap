@@ -9,6 +9,7 @@ import {
   transcribeMediaFile,
   transcribeTemplate,
   transcriptSrt,
+  whisperNeeds,
   type Filler,
   type FillerRecord,
   type Transcript,
@@ -19,7 +20,9 @@ import { fail, heading, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { collectRepeated, parseKeyValues } from '../render-args.js';
 import { DETECT_LANGUAGE } from '../args.js';
-import { autotrimVideo, parseAutotrim } from '../autotrim.js';
+import { parseAutotrim } from '../autotrim.js';
+import { runAutotrim } from '../autotrim-run.js';
+import { inOrder, requireWhisper } from '../whisper-setup.js';
 
 // `leclap transcribe <template|media>`: speech → word-timed captions with whisper.cpp, locally.
 // - A template: every `subtitles.transcribe` request is transcribed from its section's clip and pinned
@@ -199,6 +202,13 @@ async function transcribeMedia(
   model: WhisperModelName | undefined,
   named: string | undefined
 ): Promise<void> {
+  const listing = named !== undefined;
+
+  await requireWhisper({
+    need: { model: model ?? (listing ? 'small' : 'base'), words: listing },
+    machine: flags.json === true || flags.srt === true,
+  });
+
   const hesitations = await hesitationLanguage(flags, model, named);
   const transcript = await transcribeMediaFile(flags.input, mediaOptions(flags, model, hesitations));
   const srt = transcriptSrt(transcript.words);
@@ -247,6 +257,13 @@ async function transcribeTemplateFile(flags: Flags, model: WhisperModelName | un
   const userVideoPaths = Object.fromEntries(
     Object.entries(videos).map(([name, file]) => [name, path.resolve(cwd, file)])
   );
+  const sections = flags.section?.split(',').map((name) => name.trim());
+
+  // Pinning is all this command does: without Whisper it stops, where a render goes on and keeps the hesitations.
+  await inOrder(whisperNeeds(descriptor, { force: flags.force, model, sections }), (need) =>
+    requireWhisper({ need, machine: flags.json })
+  );
+
   const result = await transcribeTemplate(descriptor, templateTranscribeConfig({ flags, model, cwd, userVideoPaths }));
 
   if (flags.json) {
@@ -288,7 +305,7 @@ export const transcribe = defineCommand({
     },
     fillers: {
       type: 'string',
-      description: `Media: list the hesitations (euh, um…), in the language spoken or the one given: ${FILLER_LANGUAGES.join(', ')} (nothing is cut, unless --autotrim)`,
+      description: `Media: list the hesitations (euh, um…), in the language spoken or the one given: ${FILLER_LANGUAGES.join(', ')} (nothing is cut, unless --autotrim). Needs Whisper; without it --autotrim cuts the silences only`,
     },
     autotrim: {
       type: 'boolean',
@@ -345,16 +362,12 @@ export const transcribe = defineCommand({
       }
 
       if (cuts) {
-        process.stdout.write(wordmark());
-
-        const { lines } = await autotrimVideo({
+        await runAutotrim({
           input: flags.input,
           ...cuts,
           ...(model && { model }),
           ...(flags.out && { out: flags.out }),
         });
-
-        console.log(lines.join('\n'));
 
         return;
       }

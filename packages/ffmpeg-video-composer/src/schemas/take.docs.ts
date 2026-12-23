@@ -30,7 +30,8 @@ export const TAKE_DOCS: Record<string, Record<string, string>> = {
       'hints where they are; each cut is recomputed on the audio (the voiced sound next to the hint, never ' +
       'into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and ' +
       'never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins ' +
-      'the cuts in meta.resolved.fillers so a render repeats them without running Whisper.',
+      'the cuts in meta.resolved.fillers so a render repeats them without running Whisper. Without whisper.cpp or ' +
+      'its model the hesitations stay in and the render says so (fillers_unavailable); the silences are still cut.',
     '1': 'Trim both edges and internal pauses with the default settings.',
     '':
       'Cut silence out of a recorded take (Node: one silencedetect pass per clip). The section gets shorter, so ' +

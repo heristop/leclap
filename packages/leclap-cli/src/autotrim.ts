@@ -140,11 +140,15 @@ function cutLines(cuts: ReadonlyArray<[number, number]>): string[] {
   return cuts.map(([from, to]) => `  ${from.toFixed(2)} → ${to.toFixed(2)} s`);
 }
 
-/** The language the hesitations were looked for in, when it was detected. */
+/** What heard the hesitations, and in which language when it was detected. */
 function languageLine(record: TakeTrim['record']): string[] {
-  if (record?.languageConfidence === undefined) return [];
+  if (!record) return [];
 
-  return [step(`language detected: ${record.language} (confidence ${record.languageConfidence.toFixed(2)})`)];
+  const heard = step(`hesitations heard by Whisper${record.model ? ` ${record.model}` : ''}`);
+
+  if (record.languageConfidence === undefined) return [heard];
+
+  return [heard, step(`language detected: ${record.language} (confidence ${record.languageConfidence.toFixed(2)})`)];
 }
 
 /** How many joins blend the picture, and over how many frames. */

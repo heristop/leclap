@@ -14,7 +14,9 @@ import { AutotrimDemoPlayer } from './autotrim-demo-player';
 import { AUTOTRIM_DEMO } from './autotrim-demo';
 import { AutotrimLanguages } from './autotrim-sections';
 import { AUTOTRIM_LANGUAGES, type AutotrimLanguage } from './autotrim-content';
-import { parseTake } from './take-strip.logic';
+import { AUTOTRIM_JOINS_URL, AUTOTRIM_TAKE } from './autotrim-take';
+import { TakeStrip } from './take-strip';
+import { trimmedTime } from './take.logic';
 
 beforeAll(async () => {
   await i18n.init({
@@ -77,6 +79,47 @@ describe('AutotrimDemoPlayer', () => {
   });
 });
 
+describe('TakeStrip', () => {
+  const html = () =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <TakeStrip />
+      </I18nextProvider>
+    );
+
+  it('offers every cut of the take by name, and loads no sound', () => {
+    const page = html();
+
+    for (const [index, { word }] of AUTOTRIM_TAKE.cuts.entries()) {
+      expect(page).toContain(`aria-label="Cut ${index + 1} of ${AUTOTRIM_TAKE.cuts.length}, “${word}” at `);
+    }
+
+    expect(page).toContain('aria-label="Play cut 1 as filmed"');
+    expect(page).toContain('aria-label="Play cut 1 autotrimmed"');
+    expect(page).not.toContain(AUTOTRIM_JOINS_URL);
+    expect(page).not.toContain('{{');
+  });
+
+  it('credits the interview it draws and plays', () => {
+    const [credit] = AUTOTRIM_DEMO.credits;
+
+    expect(html()).toContain(`href="${credit.url}"`);
+    expect(html()).toContain(`href="${credit.licenseUrl}"`);
+  });
+
+  it('draws and plays the same take: the levels and the extracts are as long as its cuts say', () => {
+    const { cuts, duration, joins, levels, rate } = AUTOTRIM_TAKE;
+
+    expect(levels.before).toHaveLength(Math.round(duration * rate));
+    expect(levels.after).toHaveLength(Math.round(trimmedTime(duration, cuts) * rate));
+    expect(joins).toHaveLength(cuts.length);
+
+    for (const [index, { before, after }] of joins.entries()) {
+      expect(before.duration - after.duration).toBeCloseTo(cuts[index].to - cuts[index].from, 2);
+    }
+  });
+});
+
 describe('AutotrimLanguages', () => {
   const list = (languages?: readonly AutotrimLanguage[]) =>
     renderToStaticMarkup(
@@ -108,17 +151,13 @@ describe('AutotrimLanguages', () => {
 });
 
 describe('autotrim copy', () => {
-  it('carries every English key in every language, with a take to cut and the SEO entry', () => {
+  it('carries every English key in every language, with the SEO entry', () => {
     const english = keys(autotrim);
 
     for (const lng of LOCALE_CODES) {
       const copy = locale(lng, 'showcase.json').autotrimPage;
 
       expect(keys(copy), lng).toEqual(english);
-      expect(
-        parseTake(copy.strip.line).filter((segment) => segment.filler),
-        lng
-      ).toHaveLength(2);
       expect(locale(lng, 'seo.json').autotrim, lng).toEqual({
         title: expect.any(String),
         description: expect.any(String),

@@ -310,7 +310,6 @@
       "use": "Lancez-le sur une vidéo"
     },
     "strip": {
-      "line": "Alors, [euh,] la prise est, [heu,] terminée.",
       "toggle": "Afficher la prise",
       "before": "Telle que filmée",
       "after": "Après autotrim",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} hésitations dans la prise",
       "statusAfter_one": "{{count}} hésitation coupée, image et son",
       "statusAfter_other": "{{count}} hésitations coupées, image et son",
-      "legendFiller": "Hésitation",
-      "legendJoin": "Raccord : un fondu de 10 ms",
-      "illustration": "Une illustration, dessinée d’après les lettres, pas une prise mesurée."
+      "hint": "Choisissez une coupe : elle se joue telle que filmée, puis après autotrim.",
+      "error": "Le son n’a pas pu être chargé. Appuyez de nouveau pour réessayer.",
+      "cut": "Coupe {{index}} sur {{count}}, « {{word}} » à {{time}} : l’écouter avant et après",
+      "playBefore": "Écouter la coupe {{index}} telle que filmée",
+      "playAfter": "Écouter la coupe {{index}} après autotrim",
+      "source": "Le son mesuré d’une vraie interview, en anglais, et les coupes qu’autotrim y a faites."
     },
     "demo": {
       "title": "Écoutez les coupes",

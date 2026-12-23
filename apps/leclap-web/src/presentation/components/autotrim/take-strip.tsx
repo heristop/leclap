@@ -1,18 +1,36 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { subscribe } from '@/lib/ticker';
 import { useScrollDriver } from '@/presentation/components/home/use-scroll-driver';
 import { SegmentedControl } from '@/presentation/components/ui';
-import { FOLD_RANGE, foldProgress, parseTake, spokenText, waveform } from './take-strip.logic';
+import { AUTOTRIM_DEMO } from './autotrim-demo';
+import { AUTOTRIM_TAKE } from './autotrim-take';
+import { ClipCredits } from './clip-credits';
+import { JoinBench } from './join-bench';
+import { FOLD_RANGE, foldProgress } from './take-strip.logic';
+import { keptParts, levelPath, spokenWords } from './take.logic';
 import './take-strip.css';
 
-const barCount = (weight: number): number => Math.max(6, Math.round(weight * 2.5));
+const { cuts, duration, levels, rate, words } = AUTOTRIM_TAKE;
+/** The whole take shows one bar for this many levels, the loudest of them. */
+const POOL = 3;
+const OVERVIEW = Array.from({ length: Math.ceil(levels.before.length / POOL) }, (_, index) =>
+  Math.max(...levels.before.slice(index * POOL, (index + 1) * POOL))
+);
+const PARTS = keptParts(cuts, duration);
+const SPOKEN = spokenWords(words, cuts);
+
+const heard = (trimmed: boolean): string =>
+  SPOKEN.filter(({ cut }) => !trimmed || cut === undefined)
+    .map(({ text }) => text)
+    .join(' ');
 
 /** Until the visitor picks a side, the scroll folds the take; after, their choice holds. */
 type Mode = 'scroll' | 'chosen';
 
 /**
+ * A real interview and the cuts autotrim made in it, to scale, over a bench where each join can be heard.
  * `--fold` (0 as filmed, 1 autotrimmed) draws the whole strip, driven by the scroll until the visitor picks a side.
  * The frame loop reads the same window even where a CSS timeline drives the fold: React needs it for the toggle and
  * the spoken line, and a CSS timeline cannot tell it.
@@ -22,9 +40,8 @@ export const TakeStrip = () => {
   const driver = useScrollDriver();
   const ref = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<Mode>('scroll');
-  const [cut, setCut] = useState(false);
-  const segments = parseTake(t('line'));
-  const cuts = segments.filter((segment) => segment.filler).length;
+  const [trimmed, setTrimmed] = useState(false);
+  const [selected, setSelected] = useState(0);
   const scrubbing = driver !== null && mode === 'scroll';
 
   useEffect(() => {
@@ -37,7 +54,7 @@ export const TakeStrip = () => {
 
       if (driver === 'js') element.style.setProperty('--fold-scroll', fold.toFixed(4));
 
-      setCut(fold >= 0.5);
+      setTrimmed(fold >= 0.5);
     });
 
     return () => {
@@ -48,27 +65,27 @@ export const TakeStrip = () => {
 
   const choose = (value: string) => {
     setMode('chosen');
-    setCut(value === 'after');
+    setTrimmed(value === 'after');
   };
 
   const scrubStyle = driver === 'css' ? { animationRange: FOLD_RANGE } : {};
-  const style = (scrubbing ? scrubStyle : { '--fold': cut ? 1 : 0 }) as CSSProperties;
+  const style = (scrubbing ? scrubStyle : { '--fold': trimmed ? 1 : 0 }) as CSSProperties;
 
   return (
     <figure
       ref={ref}
-      data-cut={cut}
+      data-cut={trimmed}
       data-scrub={scrubbing ? driver : undefined}
       style={style}
       className="take-strip relative mx-auto w-full max-w-4xl overflow-hidden rounded-3xl bg-player-ink p-4 text-player-fg shadow-lg shadow-brand-900/15 ring-1 ring-foreground/10 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-player-fg/70">
-          {t(cut ? 'statusAfter' : 'statusBefore', { count: cuts })}
+          {t(trimmed ? 'statusAfter' : 'statusBefore', { count: cuts.length })}
         </p>
         <SegmentedControl
           ariaLabel={t('toggle')}
-          value={cut ? 'after' : 'before'}
+          value={trimmed ? 'after' : 'before'}
           onChange={choose}
           options={[
             { value: 'before', label: t('before') },
@@ -85,69 +102,51 @@ export const TakeStrip = () => {
         />
       </div>
 
-      <div aria-hidden="true" className="mt-6 flex h-32 sm:mt-8 sm:h-40">
-        {segments.map((segment, index) => (
+      <div aria-hidden="true" className="mt-6 flex h-24 sm:h-28">
+        {PARTS.map(({ from, to, cut }, index) => (
           <div
-            key={`${index}-${segment.text}`}
-            data-filler={segment.filler}
-            data-join={index > 0 && segments[index - 1].filler}
-            className="take-strip-segment relative flex min-w-0 basis-0 flex-col overflow-hidden"
-            style={{ '--weight': segment.weight } as CSSProperties}
+            key={from}
+            data-filler={cut !== undefined}
+            data-selected={cut === selected}
+            data-join={PARTS[index - 1]?.cut !== undefined}
+            className="take-strip-segment relative min-w-0 basis-0 overflow-hidden"
+            style={{ '--weight': (to - from).toFixed(2) } as CSSProperties}
           >
-            <span
-              className={cn(
-                'truncate px-1 font-display text-xs font-semibold uppercase tracking-[0.08em] sm:text-sm',
-                segment.filler ? 'text-secondary-300' : 'text-player-fg/85'
-              )}
-            >
-              {segment.text}
-            </span>
             <svg
-              viewBox={`0 0 ${barCount(segment.weight) * 2} 100`}
+              viewBox={`${from} 0 ${(to - from).toFixed(2)} 100`}
               preserveAspectRatio="none"
-              className={cn('mt-2 w-full flex-1', segment.filler ? 'text-secondary-400' : 'text-player-fg/55')}
+              className={cn('size-full', cut === undefined ? 'text-player-fg/60' : 'text-secondary-400')}
             >
-              {waveform(segment.text, barCount(segment.weight)).map((height, bar) => (
-                <rect
-                  key={bar}
-                  x={bar * 2 + 0.5}
-                  y={50 - height * 50}
-                  width={1}
-                  height={height * 100}
-                  rx={0.5}
-                  fill="currentColor"
-                />
-              ))}
+              <path d={levelPath(OVERVIEW, rate / POOL, from, to)} fill="currentColor" />
             </svg>
           </div>
         ))}
       </div>
 
-      <figcaption className="mt-6 border-t border-player-fg/10 pt-5 sm:mt-8">
-        <p aria-hidden="true" className="text-lg leading-snug text-player-fg sm:text-xl">
-          {segments.map((segment, index) => (
-            <span
-              key={`${index}-${segment.text}`}
-              className={cn(segment.filler && 'take-strip-word text-secondary-300')}
-            >
-              {segment.text}{' '}
-            </span>
-          ))}
-        </p>
-        <p aria-live={mode === 'chosen' ? 'polite' : 'off'} className="sr-only">
-          {t(cut ? 'after' : 'before')}: {spokenText(segments, cut)}
-        </p>
-        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-player-fg/70">
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-3 w-3 rounded-sm bg-secondary-400" />
-            {t('legendFiller')}
-          </li>
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-brand-300" />
-            {t('legendJoin')}
-          </li>
-          <li className="text-player-fg/55">{t('illustration')}</li>
-        </ul>
+      <p
+        aria-hidden="true"
+        lang="en"
+        className="mt-5 text-base leading-relaxed text-player-fg/90 text-pretty sm:text-lg"
+      >
+        {SPOKEN.map(({ text, cut }) =>
+          cut === undefined ? (
+            `${text} `
+          ) : (
+            <Fragment key={cut}>
+              <span className="take-strip-word text-secondary-300">{text}</span>{' '}
+            </Fragment>
+          )
+        )}
+      </p>
+      <p aria-live={mode === 'chosen' ? 'polite' : 'off'} className="sr-only">
+        {t(trimmed ? 'after' : 'before')}: <span lang="en">{heard(trimmed)}</span>
+      </p>
+
+      <JoinBench selected={selected} onSelect={setSelected} />
+
+      <figcaption className="mt-6 border-t border-player-fg/10 pt-4 text-sm leading-relaxed text-player-fg/70">
+        <p>{t('source')}</p>
+        <ClipCredits credits={AUTOTRIM_DEMO.credits} />
       </figcaption>
     </figure>
   );

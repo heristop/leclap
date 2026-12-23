@@ -310,7 +310,6 @@
       "use": "Use em um vídeo"
     },
     "strip": {
-      "line": "So, [um,] the take is, [uh,] finished.",
       "toggle": "Mostrar a tomada",
       "before": "Como foi gravado",
       "after": "Com autotrim",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} hesitações na tomada",
       "statusAfter_one": "{{count}} hesitação cortada, imagem e som",
       "statusAfter_other": "{{count}} hesitações cortadas, imagem e som",
-      "legendFiller": "Hesitação",
-      "legendJoin": "Emenda: um crossfade de 10 ms",
-      "illustration": "Uma ilustração em inglês, desenhada pelas letras, não uma tomada medida."
+      "hint": "Escolha um corte: ele toca como foi gravado e depois com autotrim.",
+      "error": "Não foi possível carregar o som. Pressione de novo para tentar outra vez.",
+      "cut": "Corte {{index}} de {{count}}, “{{word}}” em {{time}}: ouça antes e depois",
+      "playBefore": "Tocar o corte {{index}} como foi gravado",
+      "playAfter": "Tocar o corte {{index}} com autotrim",
+      "source": "O som medido de uma entrevista real, em inglês, e os cortes que o autotrim fez nele."
     },
     "demo": {
       "title": "Ouça os cortes",

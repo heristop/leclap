@@ -310,7 +310,6 @@
       "use": "Pruébalo con un vídeo"
     },
     "strip": {
-      "line": "Bueno, [eh,] la toma está, [em,] lista.",
       "toggle": "Mostrar la toma",
       "before": "Tal como se grabó",
       "after": "Con autotrim",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} vacilaciones en la toma",
       "statusAfter_one": "{{count}} vacilación cortada, imagen y sonido",
       "statusAfter_other": "{{count}} vacilaciones cortadas, imagen y sonido",
-      "legendFiller": "Vacilación",
-      "legendJoin": "Empalme: un fundido de 10 ms",
-      "illustration": "Una ilustración dibujada según las letras, no una toma medida."
+      "hint": "Elige un corte: suena tal como se grabó y luego con autotrim.",
+      "error": "No se pudo cargar el sonido. Pulsa otra vez para reintentarlo.",
+      "cut": "Corte {{index}} de {{count}}, «{{word}}» en {{time}}: escúchalo antes y después",
+      "playBefore": "Reproducir el corte {{index}} tal como se grabó",
+      "playAfter": "Reproducir el corte {{index}} con autotrim",
+      "source": "El sonido medido de una entrevista real, en inglés, y los cortes que autotrim hizo en él."
     },
     "demo": {
       "title": "Escucha los cortes",

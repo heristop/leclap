@@ -310,7 +310,6 @@
       "use": "Provalo su un video"
     },
     "strip": {
-      "line": "Allora, [ehm,] la ripresa è, [eh,] finita.",
       "toggle": "Mostra la ripresa",
       "before": "Come girata",
       "after": "Con autotrim",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} esitazioni nella ripresa",
       "statusAfter_one": "{{count}} esitazione tagliata, immagine e suono",
       "statusAfter_other": "{{count}} esitazioni tagliate, immagine e suono",
-      "legendFiller": "Esitazione",
-      "legendJoin": "Giunzione: una dissolvenza di 10 ms",
-      "illustration": "Un’illustrazione disegnata sulle lettere, non una ripresa misurata."
+      "hint": "Scegli un taglio: si sente come girato, poi con autotrim.",
+      "error": "Impossibile caricare l’audio. Premi di nuovo per riprovare.",
+      "cut": "Taglio {{index}} di {{count}}, «{{word}}» a {{time}}: ascoltalo prima e dopo",
+      "playBefore": "Riproduci il taglio {{index}} come girato",
+      "playAfter": "Riproduci il taglio {{index}} con autotrim",
+      "source": "L’audio misurato di una vera intervista, in inglese, e i tagli fatti da autotrim."
     },
     "demo": {
       "title": "Ascolta i tagli",

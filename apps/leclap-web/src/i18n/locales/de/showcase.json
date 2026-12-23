@@ -310,7 +310,6 @@
       "use": "Auf ein Video anwenden"
     },
     "strip": {
-      "line": "Also, [äh,] die Aufnahme ist, [ähm,] fertig.",
       "toggle": "Aufnahme zeigen",
       "before": "Wie gedreht",
       "after": "Nach Autotrim",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} Verzögerungslaute in der Aufnahme",
       "statusAfter_one": "{{count}} Verzögerungslaut geschnitten, Bild und Ton",
       "statusAfter_other": "{{count}} Verzögerungslaute geschnitten, Bild und Ton",
-      "legendFiller": "Verzögerungslaut",
-      "legendJoin": "Übergang: 10 ms Überblendung",
-      "illustration": "Eine Illustration nach Buchstaben gezeichnet, keine gemessene Aufnahme."
+      "hint": "Wählen Sie einen Schnitt: erst wie gedreht, dann nach Autotrim.",
+      "error": "Der Ton konnte nicht geladen werden. Drücken Sie erneut, um es noch einmal zu versuchen.",
+      "cut": "Schnitt {{index}} von {{count}}, „{{word}}“ bei {{time}}: vorher und nachher anhören",
+      "playBefore": "Schnitt {{index}} wie gedreht abspielen",
+      "playAfter": "Schnitt {{index}} nach Autotrim abspielen",
+      "source": "Der gemessene Ton eines echten Interviews auf Englisch und die Schnitte, die Autotrim darin gesetzt hat."
     },
     "demo": {
       "title": "Die Schnitte hören",

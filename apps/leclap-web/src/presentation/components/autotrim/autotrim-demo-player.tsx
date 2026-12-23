@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
 import type { AutotrimDemo } from './autotrim-demo';
-
-const LINK =
-  'rounded underline decoration-foreground/25 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+import { ClipCredits } from './clip-credits';
 
 /** Played on request and aloud: hearing the cuts is the point. The lines under it are what CC BY asks for. */
 export const AutotrimDemoPlayer = ({ demo }: { demo: AutotrimDemo }) => {
@@ -20,21 +18,7 @@ export const AutotrimDemoPlayer = ({ demo }: { demo: AutotrimDemo }) => {
         labels={{ play: home('film.play'), pause: home('film.pause') }}
       />
       <div className="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground text-pretty">
-        <ul className="space-y-1">
-          {demo.credits.map((credit) => (
-            <li key={credit.url}>
-              <span className="font-medium text-foreground">{t('credits')}</span>{' '}
-              <a href={credit.url} className={LINK}>
-                {credit.title}
-              </a>{' '}
-              · {credit.author} ·{' '}
-              <a href={credit.licenseUrl} rel="license" className={LINK}>
-                {credit.license}
-              </a>{' '}
-              · Wikimedia Commons
-            </li>
-          ))}
-        </ul>
+        <ClipCredits credits={demo.credits} />
         <p className="mt-1">{t('changes')}</p>
         <p className="mt-1">{t('disclaimer')}</p>
       </div>

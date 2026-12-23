@@ -35,22 +35,21 @@
   flex-grow: var(--weight);
 }
 
+/* Cut parts close up; a wash behind the bars marks them, stronger on the one being listened to. */
 .take-strip-segment[data-filler='true'] {
   flex-grow: calc(var(--weight) * (1 - var(--fold)));
   opacity: calc(1 - var(--fold));
-  filter: blur(calc(var(--fold) * 6px));
-  background: color-mix(in oklch, var(--color-secondary-500) 14%, transparent);
-  border-radius: 0.5rem;
+  background: color-mix(in oklch, var(--color-secondary-500) 22%, transparent);
 }
 
-/* The hesitation's word leaves the line under the strip with it. */
+.take-strip-segment[data-selected='true'] {
+  background: color-mix(in oklch, var(--color-secondary-500) 45%, transparent);
+}
+
+/* The hesitation's word is struck out in place, so the lines under the strip never reflow. */
 .take-strip-word {
-  display: inline-block;
-  max-width: calc((1 - var(--fold)) * 4em);
-  overflow: hidden;
-  white-space: pre;
-  vertical-align: bottom;
-  opacity: calc(1 - var(--fold) * 1.6);
+  opacity: calc(1 - var(--fold) * 0.45);
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / calc(var(--fold) * 100%) 2px;
 }
 
 /* The seam: a hairline on the left edge of a word that follows a hesitation, drawn up once the fold is mostly done. */
@@ -58,7 +57,7 @@
   content: '';
   position: absolute;
   left: 0;
-  top: 1.75rem;
+  top: 0;
   bottom: 0;
   width: 2px;
   border-radius: 9999px;
@@ -67,8 +66,27 @@
   opacity: clamp(0, (var(--fold) - 0.6) * 5, 1);
 }
 
+/* Crosses the lane in the time the extract lasts. */
+@keyframes join-playhead {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.join-playhead {
+  position: absolute;
+  inset: 0;
+  border-left: 2px solid var(--color-player-fg);
+  animation: join-playhead var(--clip) linear both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .take-strip:not([data-scrub]) {
     transition: none;
+  }
+
+  /* The lane's own pressed state says it is playing. */
+  .join-playhead {
+    display: none;
   }
 }

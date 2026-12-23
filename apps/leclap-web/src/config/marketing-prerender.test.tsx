@@ -319,12 +319,12 @@ describe('evidence page', () => {
 describe('autotrim page', () => {
   const autotrim = showcase.autotrimPage;
 
-  // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML. The take's
-  // line reaches it parsed (no brackets).
+  // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML. The strip's
+  // error shows only once its sound has failed to load.
   it('renders every string of the English bundle', () => {
     const html = pages.en['/autotrim'];
     const rendered = html.replace(/<[^>]+>/g, '');
-    const { line, ...strip } = autotrim.strip;
+    const { error, ...strip } = autotrim.strip;
     // The legend of the context-dependent sounds shows once the engine lists some.
     const legend = AUTOTRIM_LANGUAGES.some(({ inContext }) => inContext.length > 0)
       ? ''
@@ -335,8 +335,7 @@ describe('autotrim page', () => {
       expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
     }
 
-    expect(line).toContain('[');
-    expect(rendered).not.toContain('[um');
+    expect(rendered).not.toContain(escapeHtml(error));
   });
 
   it('opens on its claim and the take as filmed, then the demo, the passes, the numbers, the use and the limits', () => {
@@ -344,7 +343,7 @@ describe('autotrim page', () => {
 
     expect(headingTexts(html, 'h1')).toEqual([escapeHtml(autotrim.hero.title)]);
     expect(html).toContain('data-cut="false"');
-    expect(html).toContain(escapeHtml('So, um, the take is, uh, finished.').split(' ')[0]);
+    expect(html).toContain('We grew up believing');
 
     const order = ['id="demo"', 'id="how"', 'id="quality"', 'id="use"', 'id="limits"', 'id="autotrim-cta"'].map(
       (anchor) => html.indexOf(anchor)

@@ -310,7 +310,6 @@
       "use": "Run it on a video"
     },
     "strip": {
-      "line": "So, [um,] the take is, [uh,] finished.",
       "toggle": "Show the take",
       "before": "As filmed",
       "after": "Autotrimmed",
@@ -318,9 +317,12 @@
       "statusBefore_other": "{{count}} hesitations in the take",
       "statusAfter_one": "{{count}} hesitation cut, picture and sound",
       "statusAfter_other": "{{count}} hesitations cut, picture and sound",
-      "legendFiller": "Hesitation",
-      "legendJoin": "Join: a 10 ms crossfade",
-      "illustration": "An illustration, drawn to the letters, not a measured take."
+      "hint": "Pick a cut: it plays as filmed, then autotrimmed.",
+      "error": "The sound did not load. Press again to retry.",
+      "cut": "Cut {{index}} of {{count}}, “{{word}}” at {{time}}: hear it before and after",
+      "playBefore": "Play cut {{index}} as filmed",
+      "playAfter": "Play cut {{index}} autotrimmed",
+      "source": "The measured sound of a real interview, and the cuts autotrim made in it."
     },
     "demo": {
       "title": "Hear the cuts",

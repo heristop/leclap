@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FILLER_LANGUAGES, FILLER_TABLE, fillerLanguage } from '@/core/footage/filler-lexicon';
+import { FILLER_LANGUAGES, fillerLanguage } from '@/core/footage/filler-languages';
+import { FILLER_TABLE } from '@/core/footage/filler-lexicon';
 import { FILLER_LEXICON, fillerPrompt, findFillers, isFiller, normalizeFiller } from '@/core/footage/fillers';
 
 function word(text: string, start: number, confidence?: number) {
@@ -117,15 +118,15 @@ describe('isFiller', () => {
 describe('fillerPrompt', () => {
   it.each(FILLER_LANGUAGES)('is a %s sentence that holds every hesitation of the language', (language) => {
     const prompt = fillerPrompt(language) as string;
-    const tokens = prompt.split(/\s+/).map(normalizeFiller);
+    const tokens = prompt.split(/[\s、，。]+/).map(normalizeFiller);
 
-    expect(prompt.length).toBeGreaterThan(20);
+    expect(prompt.length).toBeGreaterThan(15);
     for (const filler of FILLER_LEXICON[language]) expect(tokens, filler).toContain(normalizeFiller(filler));
   });
 
   it('takes a language tag, and has nothing for another language', () => {
     expect(fillerPrompt('fr-FR')).toBe(fillerPrompt('fr'));
-    expect(fillerPrompt('ja')).toBeUndefined();
+    expect(fillerPrompt('ko')).toBeUndefined();
     expect(fillerPrompt(undefined)).toBeUndefined();
   });
 });
@@ -176,7 +177,7 @@ describe('findFillers', () => {
 
   it('finds nothing without a language or with one that has no lexicon', () => {
     expect(findFillers(take, {})).toEqual({ fillers: [], skipped: [] });
-    expect(findFillers(take, { language: 'ja' })).toEqual({ fillers: [], skipped: [] });
+    expect(findFillers(take, { language: 'ko' })).toEqual({ fillers: [], skipped: [] });
   });
 });
 

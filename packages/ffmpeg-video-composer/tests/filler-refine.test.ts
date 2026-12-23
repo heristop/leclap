@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FRAME_SECONDS,
-  frameLevels,
-  planFillerCuts,
-  refineFillerCut,
-  REFINE_DEFAULTS,
-} from '@/core/footage/filler-refine';
+import { planFillerCuts, refineFillerCut } from '@/core/footage/filler-refine';
+import { REAL_JOINS } from './fixtures/real-joins';
+import type { FramePitch } from '@/core/footage/frame-pitch';
+import { FRAME_SECONDS } from '@/core/footage/frame-seconds';
+import { REFINE_DEFAULTS } from '@/core/footage/refine-params';
+import { frameLevels } from '@/core/footage/sound-levels';
 
 // One level per 10 ms frame: `quiet` dB everywhere, `loud` dB inside each [from, to] stretch.
 function levels(seconds: number, voiced: Array<[number, number, number?]>, quiet = -70): number[] {
@@ -82,21 +81,23 @@ describe('refineFillerCut', () => {
   });
 
   it('never cuts into a louder word when the hesitation is soft and the words around it have no timing', () => {
-    // A word at -20 dB from 1.3 to 1.7, a soft "uh" at -45 dB from 1.7 to 2.3, a word at -20 dB from 2.3 to 2.7.
+    // A word at -20 dB from 1.2 to 1.6, a soft "uh" at -36 dB from 1.6 to 2.4, a word at -20 dB from 2.4 to 2.8.
     // The words carry no length (Whisper small does this), so the room reaches into both words.
     const cut = refineFillerCut(
       { start: 2, end: 2 },
       levels(4, [
-        [1.3, 1.7, -20],
-        [1.7, 2.3, -45],
-        [2.3, 2.7, -20],
+        [1.2, 1.6, -20],
+        [1.6, 2.4, -36],
+        [2.4, 2.8, -20],
       ]),
       { from: 1.0, to: 3.0 },
       REFINE_DEFAULTS
     );
 
-    near(cut?.[0], 1.7);
-    near(cut?.[1], 2.3);
+    expect(cut?.[0]).toBeCloseTo(1.6, 1);
+    expect(cut?.[0]).toBeGreaterThanOrEqual(1.6);
+    expect(cut?.[1]).toBeCloseTo(2.4, 1);
+    expect(cut?.[1]).toBeLessThanOrEqual(2.4);
   });
 
   it('drops a hint with no voiced stretch near it', () => {
@@ -276,22 +277,26 @@ describe('planFillerCuts', () => {
   });
 });
 
-describe('refineFillerCut on a hint that came early', () => {
+describe('planFillerCuts on a hint that came early', () => {
   it('takes the hesitation, not the tail of the word before it', () => {
     // A word at -20 dB until 0.6, a dip, the "um" 0.8 to 1.05 at -22 dB. Whisper put the hint on the dip (0.62-0.78).
-    const cut = refineFillerCut(
-      { start: 0.62, end: 0.78 },
-      levels(3, [
+    const [cut] = planFillerCuts({
+      hints: [{ start: 0.62, end: 0.78 }],
+      real: [
+        { text: 'and', start: 0.1, end: 0.1 },
+        { text: 'then', start: 1.4, end: 1.9 },
+      ],
+      levels: levels(3, [
         [0.1, 0.6, -20],
         [0.8, 1.05, -22],
         [1.4, 1.9, -20],
       ]),
-      { from: 0.13, to: 1.37 },
-      REFINE_DEFAULTS
-    );
+      duration: 3,
+      params: REFINE_DEFAULTS,
+    }).cuts;
 
-    near(cut?.[0], 0.8);
-    near(cut?.[1], 1.05);
+    near(cut[0], 0.8);
+    near(cut[1], 1.05);
   });
 });
 
@@ -324,6 +329,20 @@ describe('refineFillerCut on a sound the context makes a hesitation', () => {
     near(cut?.[1], 1.4);
   });
 
+  it('takes both bursts of a sound that holds a silent stop, and not the end of the word before', () => {
+    // "えっと" 1-1.12 and 1.36-1.5, the word before it ends in a burst at 0.7-0.8.
+    const take = levels(3, [
+      [0.2, 0.8],
+      [1, 1.12],
+      [1.36, 1.5],
+    ]);
+    const hint = { start: 1.34, end: 1.5 };
+    const cut = refineFillerCut({ ...hint, bursts: true }, take, { from: 0.63, to: 3 }, REFINE_DEFAULTS);
+
+    near(cut?.[0], 1);
+    near(cut?.[1], 1.5);
+  });
+
   it('takes the whole "ah, ah, ah" of an interrupted word, which Whisper hides under the repeat', () => {
     // "from" 0.2-0.6, three bursts, then the "from" Whisper starts on the last of them.
     const take = levels(3, [
@@ -346,5 +365,114 @@ describe('refineFillerCut on a sound the context makes a hesitation', () => {
     expect(plan.cuts).toHaveLength(1);
     near(plan.cuts[0][0], 1);
     near(plan.cuts[0][1], 1.51);
+  });
+});
+
+describe('planFillerCuts on the joins of a real interview', () => {
+  it.each(REAL_JOINS.map((join) => [join.name, join] as const))(
+    'cuts %s',
+    (_name, { words, hint, cut, levels: take }) => {
+      const plan = planFillerCuts({
+        hints: [words[hint]],
+        real: words.filter((_word, index) => index !== hint),
+        levels: take,
+        duration: take.length * FRAME_SECONDS,
+        params: REFINE_DEFAULTS,
+      });
+
+      expect(plan.cuts).toHaveLength(1);
+      near(plan.cuts[0][0], cut[0]);
+      near(plan.cuts[0][1], cut[1]);
+    }
+  );
+});
+
+describe('planFillerCuts next to a word', () => {
+  const plan = (take: number[], hint: [number, number], real: Array<[string, number, number]>, pitch?: FramePitch) =>
+    planFillerCuts({
+      hints: [{ start: hint[0], end: hint[1] }],
+      real: real.map(([text, start, end]) => ({ text, start, end })),
+      levels: take,
+      duration: take.length * FRAME_SECONDS,
+      params: REFINE_DEFAULTS,
+      ...(pitch && { pitch }),
+    }).cuts;
+
+  it('leaves the second half of a word with a stop in it alone: "doc|tor"', () => {
+    // "doctor" 0.5-0.62 and 0.68-0.86, timed too short, then a hint over silence.
+    const take = levels(2.5, [
+      [0.5, 0.62],
+      [0.68, 0.86],
+      [1.6, 2.2],
+    ]);
+
+    expect(
+      plan(
+        take,
+        [0.95, 1.1],
+        [
+          ['doctor', 0.5, 0.6],
+          ['said', 1.6, 2.2],
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('never cuts a pause or a breath: a sound far under the speech of the clip', () => {
+    const take = levels(3, [
+      [0.3, 1],
+      [1.4, 1.7, -45],
+      [2.1, 2.8],
+    ]);
+
+    expect(
+      plan(
+        take,
+        [1.4, 1.7],
+        [
+          ['well', 0.3, 1],
+          ['then', 2.1, 2.8],
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('takes the voiced sound, not the hiss that ends the word before it', () => {
+    const take = levels(3, [
+      [0.3, 0.9],
+      [1, 1.12, -28],
+      [1.3, 1.6],
+      [2.1, 2.8],
+    ]);
+    const real: Array<[string, number, number]> = [
+      ['was', 0.3, 0.9],
+      ['then', 2.1, 2.8],
+    ];
+    const hissing: FramePitch = (frame) => (frame >= 100 && frame < 112 ? 0 : 120);
+    const [cut] = plan(take, [1, 1.05], real, hissing);
+
+    near(cut[0], 1.3);
+    near(cut[1], 1.6);
+  });
+
+  it('leaves a sound that may be a word where it is when it does not stand apart', () => {
+    const take = levels(3, [
+      [0.3, 1],
+      [1, 1.3, -24],
+      [2.1, 2.8],
+    ]);
+
+    expect(
+      planFillerCuts({
+        hints: [{ start: 1.05, end: 1.3, context: true }],
+        real: [
+          { text: 'from', start: 0.3, end: 1 },
+          { text: 'then', start: 2.1, end: 2.8 },
+        ],
+        levels: take,
+        duration: 3,
+        params: REFINE_DEFAULTS,
+      }).cuts
+    ).toEqual([]);
   });
 });

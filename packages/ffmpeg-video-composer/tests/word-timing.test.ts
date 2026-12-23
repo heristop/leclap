@@ -44,6 +44,31 @@ describe('parseWhisperJson', () => {
     });
   });
 
+  it('reads Japanese and Chinese by clause too, and leaves their words as they were', () => {
+    const token = (text: string, from: number, to: number) => ({ text, offsets: { from, to }, p: 0.9, t_dtw: to / 10 });
+    // "談" comes in two tokens, each holding half of the character.
+    const tokens = [
+      token('今', 0, 200),
+      token('\uFFFD', 200, 300),
+      token('\uFFFD', 300, 400),
+      token('、', 400, 500),
+      token('えー', 800, 1000),
+      token('と', 1000, 1100),
+      token('、', 1100, 1200),
+      token('はい', 1500, 1800),
+      token('。', 1800, 1900),
+    ];
+    const read = (language: string) => parseWhisperJson({ result: { language }, transcription: [{ tokens }] });
+
+    expect(read('ja').clauses?.map((clause) => [clause.text, clause.from, clause.dtw])).toEqual([
+      ['今\uFFFD\uFFFD、', 0, 0.4],
+      ['えーと、', 0.8, 1.1],
+      ['はい。', 1.5, 1.8],
+    ]);
+    expect(read('ja').words.map((word) => word.text)).toEqual(['今\uFFFD\uFFFD、えーと、はい。']);
+    expect(read('fr')).not.toHaveProperty('clauses');
+  });
+
   it('rejects output that is not a whisper.cpp transcript', () => {
     expect(() => parseWhisperJson({ nope: true })).toThrow(/whisper/);
   });

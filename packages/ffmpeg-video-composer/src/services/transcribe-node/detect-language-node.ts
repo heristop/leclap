@@ -11,7 +11,7 @@ import {
   SURE_LANGUAGE,
   type DetectedLanguage,
 } from '@/core/footage/detection-window';
-import { frameLevels } from '@/core/footage/filler-refine';
+import { frameLevels } from '@/core/footage/sound-levels';
 import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable } from './whisper-detect';

@@ -6,7 +6,8 @@
 
 import type { TranscriptWord } from '../captions/transcript-time';
 import { isContextFiller, type ContextRules } from './filler-context';
-import { FILLER_LANGUAGES, FILLER_TABLE, fillerLanguage, type FillerLanguage } from './filler-lexicon';
+import { FILLER_LANGUAGES, fillerLanguage, type FillerLanguage } from './filler-languages';
+import { FILLER_TABLE, type LanguageFillers } from './filler-lexicon';
 
 export { fillerLanguage };
 
@@ -30,7 +31,7 @@ export function normalizeFiller(word: string): string {
   const letters = word
     .toLowerCase()
     .replace(/[’`]/g, "'")
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '')
     .replace(/(\p{L})-(?=\1)/gu, '$1');
   const collapsed = letters.replace(/(\p{L})\1+/gu, '$1');
 
@@ -69,6 +70,8 @@ export interface Filler {
   confidence?: number;
   /** Set for a sound that is a hesitation by its context only ("from, ah, from"). */
   context?: true;
+  /** Set in a language whose hesitations may hold a silent stop. */
+  bursts?: true;
   /** The same word heard before and after such a sound. */
   repeated?: readonly [{ start: number; end: number }, { start: number; end: number }];
 }
@@ -117,7 +120,13 @@ interface Lookup {
 
 // A sound asked back ("Hmm?") is a reply, not a hesitation.
 function isAsked(text: string): boolean {
-  return /\?[\s"'»”’)\]]*$/.test(text);
+  return /[?？][\s"'»”’)\]]*$/.test(text);
+}
+
+function isQuoted(lang: FillerLanguage, next: string | undefined): boolean {
+  const { quotedBefore }: LanguageFillers = FILLER_TABLE[lang];
+
+  return next !== undefined && (quotedBefore?.test(next.trimStart()) ?? false);
 }
 
 function inContext({ words, keys, lang }: Lookup, index: number): boolean {
@@ -148,6 +157,8 @@ function matchAt(lookup: Lookup, index: number): { length: number; context: bool
 
   if (entry) return { length: entry.length, context: false };
 
+  if (isQuoted(lang, words.at(index + 1)?.text)) return { length: 0, context: false };
+
   if (NORMALIZED[lang].has(keys[index]) && !isAsked(words[index].text)) return { length: 1, context: false };
 
   const context = inContext(lookup, index);
@@ -167,7 +178,12 @@ function fillerAt(lookup: Lookup, index: number): { span: readonly TranscriptWor
 
   if (length === 0) return { span, filler: null };
 
-  return { span, filler: { ...fillerOf(span), ...(context && contextOf(lookup, index)) } };
+  const { bursts }: LanguageFillers = FILLER_TABLE[lookup.lang];
+
+  return {
+    span,
+    filler: { ...fillerOf(span), ...(bursts && { bursts }), ...(context && contextOf(lookup, index)) },
+  };
 }
 
 /**

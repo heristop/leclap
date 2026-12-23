@@ -18,6 +18,8 @@ export type ProcessRunner = (
 export interface RawTranscript {
   language?: string;
   words: RawWord[];
+  /** By clause, in a language written without spaces. */
+  clauses?: RawWord[];
 }
 
 const RUN_TIMEOUT_MS = 30 * 60_000;

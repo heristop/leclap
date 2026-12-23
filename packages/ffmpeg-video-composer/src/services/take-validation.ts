@@ -15,7 +15,7 @@
 import { LUT_LOOK_PRESETS, RETRO_LOOK_PRESETS } from '../schemas/effects.schemas';
 import type { Section, TemplateDescriptor } from '../schemas/template.schemas';
 import { knownDuration } from '@/core/timing/timeline';
-import { FILLER_LANGUAGE_LIST, fillerLanguage } from '@/core/footage/filler-lexicon';
+import { FILLER_LANGUAGE_LIST, fillerLanguage } from '@/core/footage/filler-languages';
 import type { ValidationError } from './validation/types';
 
 // The retro looks scale every component by strength (editor/presets/retro-looks.ts).

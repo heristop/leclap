@@ -3,7 +3,8 @@
 // heard; `apart` and `repeat` sounds are also real reactions ("Ah, I see"), cut on context only (filler-context.ts).
 // Every `sure` entry must be a non-word in its language: German "er", Catalan "em" and Portuguese "é" are left out, and
 // the Spanish tag "¿eh?", the Portuguese "hã?" and the Russian name of the letter M ("эм") need the context.
-// A language whose words Whisper does not split with spaces (ja, ko, zh) cannot be listed: a cut needs word times.
+
+import type { FillerLanguage } from './filler-languages';
 
 export interface LanguageFillers {
   sure: readonly string[];
@@ -15,6 +16,10 @@ export interface LanguageFillers {
    * A sentence that uses the hesitations: as a Whisper prompt, it shows the model a transcript that writes them down.
    */
   prompt: string;
+  /** What follows a sound that is quoted, not hesitated: "ええと言いました" is "said yes". */
+  quotedBefore?: RegExp;
+  /** The sounds may hold a silent stop ("えっと"): the bursts under one hint are one hesitation. */
+  bursts?: true;
 }
 
 export const FILLER_TABLE = {
@@ -120,22 +125,4 @@ export const FILLER_TABLE = {
     repeat: [],
     prompt: 'Ем, отже, е-е, я думаю, що це, хм, еее, ммм, гарна ідея.',
   },
-} as const satisfies Record<string, LanguageFillers>;
-
-export type FillerLanguage = keyof typeof FILLER_TABLE;
-
-export const FILLER_LANGUAGES = Object.keys(FILLER_TABLE) as FillerLanguage[];
-
-/** The languages, for a message: "en, fr, … or uk". */
-export const FILLER_LANGUAGE_LIST = `${FILLER_LANGUAGES.slice(0, -1).join(', ')} or ${FILLER_LANGUAGES.at(-1)}`;
-
-// Whisper says `no` or `nn` for Norwegian.
-const ALIASES: Readonly<Record<string, FillerLanguage>> = { no: 'nb', nn: 'nb' };
-
-/** The filler language of a BCP-47 tag ("fr-FR" → "fr"), or null for one without a lexicon. */
-export function fillerLanguage(language: string | undefined): FillerLanguage | null {
-  const primary = (language ?? '').split(/[-_]/)[0]?.toLowerCase() ?? '';
-  const code = Object.hasOwn(ALIASES, primary) ? ALIASES[primary] : primary;
-
-  return Object.hasOwn(FILLER_TABLE, code) ? (code as FillerLanguage) : null;
-}
+} satisfies Record<FillerLanguage, LanguageFillers>;

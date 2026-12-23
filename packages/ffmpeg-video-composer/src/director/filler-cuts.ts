@@ -8,17 +8,15 @@
 import type { Transcriber, Transcript } from '@/core/captions/transcript';
 import { fingerprintOf } from '@/core/captions/edit-fingerprint';
 import { MIN_LANGUAGE_CONFIDENCE, type DetectedLanguage } from '@/core/footage/detection-window';
-import { FILLER_LANGUAGE_LIST, fillerLanguage, type FillerLanguage } from '@/core/footage/filler-lexicon';
-import { speechSpans } from '@/core/footage/speech-spans';
-import { splitFillers } from '@/core/footage/fillers';
-import { frameLevels, planFillerCuts, REFINE_DEFAULTS } from '@/core/footage/filler-refine';
+import { FILLER_LANGUAGE_LIST, fillerLanguage, type FillerLanguage } from '@/core/footage/filler-languages';
+import { REFINE_DEFAULTS } from '@/core/footage/refine-params';
 import type { FillerCuts, FillerParams } from '@/core/footage/keep-ranges';
 import type { FillerRecord } from '../schemas/transcribe.schemas';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import type { TranscriptionService } from './transcribe-sections';
 
 /** Bump when the refinement changes what it cuts: every older pin turns stale. */
-export const FILLER_ALGORITHM = 7;
+export const FILLER_ALGORITHM = 8;
 
 export interface FillerContext {
   /** The host's transcription service (resolved on first use), null when the host has none. */
@@ -222,24 +220,14 @@ async function findCuts(
     return null;
   }
 
-  const { fillers, real } = splitFillers(transcript.words, { language, words: params.words });
-  const { samples, sampleRate } = await service.pcm(file);
-  const levels = frameLevels(samples, sampleRate);
-  const plan = planFillerCuts({
-    hints: fillers,
-    real,
-    levels,
-    duration,
-    params: { ...REFINE_DEFAULTS, margin: params.margin },
-  });
+  const { planTake } = await import('@/core/footage/filler-plan');
+  const { dropped, ...plan } = planTake(await service.pcm(file), transcript, { language, duration, params });
 
   return {
     engine: transcript.engine,
     ...(transcript.model === undefined ? {} : { model: transcript.model }),
-    cuts: plan.cuts,
-    protect: plan.protect,
-    speech: speechSpans(real, levels),
-    ...(plan.dropped.length > 0 ? { dropped: plan.dropped.length } : {}),
+    ...plan,
+    ...(dropped > 0 && { dropped }),
   };
 }
 

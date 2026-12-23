@@ -2,7 +2,7 @@
 // microphone can sit under the silence threshold and still say something. Pure.
 
 import type { KeepRange } from '../types';
-import { FRAME_SECONDS } from './filler-refine';
+import { FRAME_SECONDS } from './frame-seconds';
 import type { SilenceSpan } from './keep-ranges';
 
 // Audible is this far over the room tone, and never under what a codec leaves of digital silence.

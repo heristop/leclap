@@ -201,7 +201,10 @@ async function transcribeMedia(
   const hesitations = await hesitationLanguage(flags, model, named);
   const transcript = await transcribeMediaFile(flags.input, mediaOptions(flags, model, hesitations));
   const srt = transcriptSrt(transcript.words);
-  const found = hesitations === undefined ? undefined : findFillers(transcript.words, { language: hesitations });
+  const found =
+    hesitations === undefined
+      ? undefined
+      : findFillers(transcript.clauses ?? transcript.words, { language: hesitations });
 
   if (flags.srt) {
     process.stdout.write(srt);

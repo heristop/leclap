@@ -8,6 +8,8 @@ export type { TranscriptWord } from './transcript-time';
 
 export interface Transcript {
   words: TranscriptWord[];
+  /** Japanese and Chinese, when hesitations were asked for: the speech by clause, `words` being whole phrases there. */
+  clauses?: TranscriptWord[];
   /** Language spoken, as requested or detected (BCP-47 / ISO 639-1). */
   language?: string;
   /** Recogniser id: whisper.cpp, ffmpeg-whisper, ios-speech, android-speech… */

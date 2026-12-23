@@ -7,9 +7,9 @@ export interface ContextRules {
   repeat: ReadonlySet<string>;
 }
 
-const SENTENCE_END = /[.?!][\s"'»”’)\]]*$/;
+const SENTENCE_END = /[.?!।。！？][\s"'»”’)\]]*$/;
 const SUSPENDED = /(?:\.{2,}|…)$/;
-const SET_OFF = /(?:[,;–—-]|\.{2,}|…)$/;
+const SET_OFF = /(?:[,;、，；–—-]|\.{2,}|…)$/;
 
 function endsSentence(text: string): boolean {
   return !SUSPENDED.test(text) && SENTENCE_END.test(text);

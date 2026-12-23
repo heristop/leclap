@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Transcript } from '@/core/captions/transcript';
 import type { TranscriptionService } from '../../director/transcribe-sections';
-import { refineWordTimes } from '@/core/captions/word-timing';
+import { anchorWordTimes, refineWordTimes } from '@/core/captions/word-timing';
 import { fillerPrompt } from '@/core/footage/fillers';
 import { speechSpans } from '@/core/audio/speech-spans';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
@@ -103,6 +103,18 @@ async function runBackend(
   });
 }
 
+function timed(
+  raw: RawTranscript,
+  spans: ReadonlyArray<readonly [number, number]>,
+  options: TranscribeMediaOptions
+): Pick<Transcript, 'words' | 'clauses'> {
+  const words = refineWordTimes(raw.words, spans);
+
+  if (options.hesitations === undefined || !raw.clauses) return { words };
+
+  return { words, clauses: anchorWordTimes(raw.clauses, spans) };
+}
+
 /** Word-timed transcript of a media file's speech, times in the file's own seconds. */
 export async function transcribeMediaFile(file: string, options: TranscribeMediaOptions = {}): Promise<Transcript> {
   const deps = defaults(options);
@@ -124,7 +136,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
 
     const raw = await runBackend(backend, deps, { wav, model, name, options });
     const { samples, sampleRate } = await deps.decode(wav);
-    const words = refineWordTimes(raw.words, speechSpans(samples, sampleRate));
+    const spans = speechSpans(samples, sampleRate);
     const language = raw.language ?? options.language;
     const coarse = backend.kind === 'ffmpeg-filter';
 
@@ -133,7 +145,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
       model: name,
       ...(language === undefined ? {} : { language }),
       ...(coarse ? { coarse } : {}),
-      words,
+      ...timed(raw, spans, options),
     };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

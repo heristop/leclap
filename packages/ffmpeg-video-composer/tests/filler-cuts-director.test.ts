@@ -120,12 +120,13 @@ describe('resolveFillerCuts', () => {
   });
 
   it('never takes a real word Whisper timed inside the hesitation for a part of it', async () => {
-    // Whisper gives short words no length and drops them on the hint's end: "et" is still a word to stop at.
+    // Whisper gives short words no length and drops them on the hint's end: with "et" somewhere in the only sound
+    // there, nothing tells the word from the hesitation, and the sound stays.
     const words = [...WORDS.slice(0, 2), { text: 'et', start: 1.1, end: 1.1, confidence: 0.7 }, WORDS[2]];
     const { full } = service({ transcribe: async () => ({ words, language: 'fr', engine: 'whisper.cpp' }) });
     const result = await resolveFillerCuts(context(full).ctx, section, '/take.mp4', 3, params);
 
-    expect(result?.cuts.cuts).toEqual([[0.9, 1.07]]);
+    expect(result?.cuts.cuts).toEqual([]);
   });
 
   it('reuses a valid pin without running Whisper', async () => {
@@ -301,7 +302,7 @@ describe('resolveFillerCuts without a language', () => {
   it.each([
     ['an unsure detection', { language: 'fr', confidence: 0.3 }, 'fillers_language_unsure'],
     ['no speech to name', null, 'fillers_language_unsure'],
-    ['a language without a lexicon', { language: 'ja', confidence: 0.99 }, 'fillers_language_unsupported'],
+    ['a language without a lexicon', { language: 'ko', confidence: 0.99 }, 'fillers_language_unsupported'],
   ])('cuts no hesitation on %s, and says why', async (_case, detected, code) => {
     const { result, transcribe, warn, record } = await resolve(detected);
 

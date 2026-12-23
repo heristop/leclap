@@ -2,7 +2,7 @@
 // render's own function (director/trim-keep.ts) over the length the render probes, so the report is the cut.
 
 import type { FFMpegInfos, KeepRange, TrimSilence } from '@/core/types';
-import { frameLevels } from '@/core/footage/filler-refine';
+import { frameLevels } from '@/core/footage/sound-levels';
 import { keptDuration } from '@/core/footage/keep-ranges';
 import { silenceThreshold } from '@/core/footage/silence-threshold';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';

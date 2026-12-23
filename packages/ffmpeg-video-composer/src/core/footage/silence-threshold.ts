@@ -1,6 +1,6 @@
 // The silence threshold of one recording, read from its own levels: a fixed one takes the quiet speech of a low
 // recording for silence, and hears no silence at all over a loud room. Pure, over the 10 ms levels of
-// filler-refine.ts (frameLevels).
+// sound-levels.ts (frameLevels).
 
 /** Seconds of speech sit this many dB or less under the clip's loud speech; a pause sits further down. */
 const UNDER_SPEECH = 16;

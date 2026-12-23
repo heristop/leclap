@@ -160,10 +160,29 @@ export function refineFillerCut(
   // The hint's own level, within 120 ms of it: a frame far above it is a louder word the room reaches into.
   const core = peakOf(levels, frameOf(hint.start - 0.12), frameOf(hint.end + 0.12) + 1);
   const ceiling = core + params.ceilingDb;
-  const runs = voicedRuns(levels, [from, to], { threshold, ceiling }, frameOf(params.bridge)).filter(
-    ([first, end]) => end > near[0] && first < near[1]
+  const limits = { threshold, ceiling };
+  // A run the room cuts short while speech as loud as the run goes on past it is a neighbouring word: only a
+  // last resort.
+  const clipped = (run: readonly [number, number]): boolean => {
+    const loud = peakOf(levels, run[0], run[1]) - params.dipDb;
+
+    return (
+      (run[0] <= from && from > 0 && levels[from - 1] >= loud) || (run[1] >= to && (levels[to] ?? -Infinity) >= loud)
+    );
+  };
+  const runs = voicedRuns(levels, [from, to], limits, frameOf(params.bridge)).filter(
+    (run) => run[1] > near[0] && run[0] < near[1]
   );
-  const run = runs.sort((a, b) => distanceTo(a, middle) - distanceTo(b, middle) || b[1] - b[0] - (a[1] - a[0])).at(0);
+  // Standing runs first, then the nearest to the hint: a hint that came early lands on the "um" and not on the tail
+  // of the word before it.
+  const run = runs
+    .sort(
+      (a, b) =>
+        Number(clipped(a)) - Number(clipped(b)) ||
+        distanceTo(a, middle) - distanceTo(b, middle) ||
+        b[1] - b[0] - (a[1] - a[0])
+    )
+    .at(0);
 
   if (!run) return null;
 

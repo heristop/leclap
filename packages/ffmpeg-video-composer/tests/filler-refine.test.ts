@@ -53,9 +53,8 @@ describe('refineFillerCut', () => {
     near(cut?.[1], 1.4);
   });
 
-  it('stops at the neighbouring real words, whatever the energy does', () => {
-    // Voiced from 0.5 to 2.0 with a dip on the left only (a quiet 0.1 s before): a word, the hesitation, a word.
-    // The words end at 0.9 and start at 1.5.
+  it('still cuts a stretch the room cuts short when nothing else is near: the nearest voiced stretch', () => {
+    // Voiced from 0.95 to 2.0 after a dip; the next word starts at 1.5, so the room ends at 1.47 mid-voice.
     const cut = refineFillerCut(
       { start: 1, end: 1.4 },
       levels(3, [
@@ -84,7 +83,7 @@ describe('refineFillerCut', () => {
 
   it('never cuts into a louder word when the hesitation is soft and the words around it have no timing', () => {
     // A word at -20 dB from 1.3 to 1.7, a soft "uh" at -45 dB from 1.7 to 2.3, a word at -20 dB from 2.3 to 2.7.
-    // The words carry no length (Whisper small does this), so the room runs from 1.33 to 2.27: into both words.
+    // The words carry no length (Whisper small does this), so the room reaches into both words.
     const cut = refineFillerCut(
       { start: 2, end: 2 },
       levels(4, [
@@ -92,12 +91,12 @@ describe('refineFillerCut', () => {
         [1.7, 2.3, -45],
         [2.3, 2.7, -20],
       ]),
-      { from: 1.33, to: 2.27 },
+      { from: 1.0, to: 3.0 },
       REFINE_DEFAULTS
     );
 
     near(cut?.[0], 1.7);
-    near(cut?.[1], 2.27);
+    near(cut?.[1], 2.3);
   });
 
   it('drops a hint with no voiced stretch near it', () => {
@@ -274,5 +273,24 @@ describe('planFillerCuts', () => {
     });
 
     expect(plan.cuts[0][0]).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('refineFillerCut on a hint that came early', () => {
+  it('takes the hesitation, not the tail of the word before it', () => {
+    // A word at -20 dB until 0.6, a dip, the "um" 0.8 to 1.05 at -22 dB. Whisper put the hint on the dip (0.62-0.78).
+    const cut = refineFillerCut(
+      { start: 0.62, end: 0.78 },
+      levels(3, [
+        [0.1, 0.6, -20],
+        [0.8, 1.05, -22],
+        [1.4, 1.9, -20],
+      ]),
+      { from: 0.13, to: 1.37 },
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 0.8);
+    near(cut?.[1], 1.05);
   });
 });

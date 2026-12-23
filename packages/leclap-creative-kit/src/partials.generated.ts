@@ -196,6 +196,14 @@ export const APP_PARTIALS: TemplatePartial[] = [
       signatureSize: 14,
       card: '$color.surface',
       hairline: '#323337',
+      backdrop: null,
+      cardCameraOf: { $first: [{ $when: '!backdrop', value: '{{ cardCamera }}' }, { value: null }] },
+      ground: {
+        $first: [
+          { $when: 'backdrop', type: 'image_background', color: null, fill: 'transparent' },
+          { type: 'color_background', color: '{{ surface }}', fill: '{{ surface }}' },
+        ],
+      },
       surface: '$color.bg',
       ink: '$color.fg',
       inkSubtle: '$color.muted',
@@ -289,7 +297,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         document:
           '.hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}{{ legendTune.css }}',
         slate:
-          '.sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }',
+          '.sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ ground.fill }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }',
       },
       fallbackStack: { $when: 'fallbackFont', css: ', "{{ fallbackFont }}"' },
       kindItem: { $when: 'kind', html: '<span class="kind">{{ kind }}</span>' },
@@ -333,7 +341,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       wordmarkItem: { $when: 'wordmark', html: '<span class="brand">{{ wordmark }}</span>' },
       headKindItem: { $when: ['kind', 'kindLine'], html: '<span class="kind">{{ kind }}</span>' },
       introGlowLayer: {
-        $when: 'glow',
+        $when: ['glow', '!backdrop'],
         name: 'glow',
         type: 'html',
         width: '{{ frameSize.0 }}',
@@ -343,7 +351,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         options: { position: '0:0' },
       },
       outroGlowLayer: {
-        $when: 'glow',
+        $when: ['glow', '!backdrop'],
         name: 'glow',
         type: 'html',
         width: '{{ frameSize.0 }}',
@@ -1026,6 +1034,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
       headerAlign: 'center',
       headerJustify: 'space-between',
       headerGap: 0,
+      backdrop: null,
+      ground: {
+        $first: [
+          { $when: 'backdrop', type: 'image_background', color: null, fill: 'transparent' },
+          { type: 'color_background', color: '{{ surface }}', fill: '{{ surface }}' },
+        ],
+      },
       surface: '$color.bg',
       ink: '$color.fg',
       inkSubtle: '$color.muted',
@@ -1285,6 +1300,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         type: 'walkthrough',
         source: '{{ beforeSource }}',
         trim: '{{ beforeTrim }}',
+        size: '{{ beforeSize }}',
         redact: '{{ beforeRedact }}',
         redactBlock: '{{ redactBlock }}',
         geometry: {
@@ -1407,6 +1423,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         type: 'walkthrough',
         source: '{{ afterSource }}',
         trim: '{{ afterTrim }}',
+        size: '{{ afterSize }}',
         redact: '{{ afterRedact }}',
         redactBlock: '{{ redactBlock }}',
         geometry: {
@@ -1988,6 +2005,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       landscapeCaptures: {},
       portrait: {
         orientation: 'portrait',
+        passWidth: 656,
         passColumnPosition: '32:868',
         passColumnSize: [656, 380],
         passColumnBottom: 440,
@@ -2130,6 +2148,14 @@ export const APP_PARTIALS: TemplatePartial[] = [
       metaWeight: 400,
       card: '$color.surface',
       hairline: '#323337',
+      backdrop: null,
+      cardCameraOf: { $first: [{ $when: '!backdrop', value: '{{ cardCamera }}' }, { value: null }] },
+      ground: {
+        $first: [
+          { $when: 'backdrop', type: 'image_background', color: null, fill: 'transparent' },
+          { type: 'color_background', color: '{{ surface }}', fill: '{{ surface }}' },
+        ],
+      },
       surface: '$color.bg',
       ink: '$color.fg',
       inkSubtle: '$color.muted',
@@ -2438,6 +2464,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { $when: 'focusOn', on: true },
           { $when: 'cursorOn', on: true },
           { $when: 'screenRadius', on: true },
+          { $when: 'backdrop', on: true },
         ],
       },
       stepFocus: [
@@ -2624,6 +2651,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
       headerAlign: 'center',
       headerJustify: 'space-between',
       headerGap: 0,
+      backdrop: null,
+      ground: {
+        $first: [
+          { $when: 'backdrop', type: 'image_background', color: null, fill: 'transparent' },
+          { type: 'color_background', color: '{{ surface }}', fill: '{{ surface }}' },
+        ],
+      },
       surface: '$color.bg',
       ink: '$color.fg',
       inkSubtle: '$color.muted',

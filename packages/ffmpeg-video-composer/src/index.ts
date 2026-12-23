@@ -386,3 +386,9 @@ export {
 export { kineticCatalog, KINETIC_PRESET_DEFAULTS } from './core/kinetic/presets';
 export * from './node-extras';
 export { layoutKinetic, measureBundled } from './core/kinetic/layout';
+export {
+  backdropContrast,
+  evidenceBackdrop,
+  type BackdropFinding,
+  type EvidenceBackdrop,
+} from './services/evidence-backdrop';

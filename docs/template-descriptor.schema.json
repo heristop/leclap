@@ -36426,7 +36426,7 @@
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                 },
                 "radius": {
-                  "description": "Corner radius of the screen in px, 0 to 64 (default 0: square). The capture itself is rounded, so no letterbox is drawn round it; its dim, focus marks, zoom and cursor are cut by the same corners. Without alphamerge in the FFmpeg build the pane stays square, with a [walkthrough_radius_unavailable] warning.",
+                  "description": "Corner radius of the screen in px, 0 to 64 (default 0: square). The capture itself is rounded, so no letterbox is drawn round it (with a capture of unknown size, the pane is rounded instead); its dim, focus marks, zoom and cursor are cut by the same corners. Without alphamerge in the FFmpeg build it stays square, with a [walkthrough_radius_unavailable] warning.",
                   "type": "number",
                   "minimum": 0,
                   "maximum": 64

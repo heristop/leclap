@@ -435,6 +435,10 @@
         {
           "$when": "screenRadius",
           "on": true
+        },
+        {
+          "$when": "backdrop",
+          "on": true
         }
       ]
     },
@@ -805,6 +809,22 @@
     "headerAlign": "center",
     "headerJustify": "space-between",
     "headerGap": 0,
+    "backdrop": null,
+    "ground": {
+      "$first": [
+        {
+          "$when": "backdrop",
+          "type": "image_background",
+          "color": null,
+          "fill": "transparent"
+        },
+        {
+          "type": "color_background",
+          "color": "{{ surface }}",
+          "fill": "{{ surface }}"
+        }
+      ]
+    },
     "surface": "$color.bg",
     "ink": "$color.fg",
     "inkSubtle": "$color.muted",
@@ -1758,9 +1778,10 @@
     {
       "$when": "layoutOn",
       "name": "{{ sectionName }}",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "duration": "{{ clipSeconds }}",
         "muteSection": "{{ muteSection }}"
       },

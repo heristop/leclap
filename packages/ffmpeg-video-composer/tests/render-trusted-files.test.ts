@@ -34,4 +34,26 @@ describe('trustBoundFiles', () => {
     trustBoundFiles(adapter, {});
     await expect(adapter.fetch(capture)).rejects.toThrow(/outside the staged media/);
   });
+
+  // What AssetManager calls for a section's `pictureUrl`, the picture behind an evidence video included.
+  it('refuses a picture that leads out of the assets directory, however it is written', async () => {
+    const adapter = new FilesystemNodeAdapter();
+    const secret = path.join(outside, 'secret.png');
+
+    await fs.writeFile(secret, 'secret');
+    await fs.symlink(secret, path.join(assets, 'link.png'));
+    await fs.writeFile(path.join(assets, 'dusk.png'), 'picture');
+    adapter.setAssetsDir(assets);
+    trustBoundFiles(adapter, {});
+
+    for (const url of [`../${path.basename(outside)}/secret.png`, secret, 'link.png']) {
+      await expect(adapter.fetch(url), url).rejects.toThrow(/outside the staged media|not found in the assets dir/);
+      expect(await adapter.resolveLocalAsset(url), url).toBeNull();
+    }
+
+    const dest = await adapter.fetch('dusk.png');
+
+    expect(await fs.readFile(dest, 'utf-8')).toBe('picture');
+    await fs.unlink(dest);
+  });
 });

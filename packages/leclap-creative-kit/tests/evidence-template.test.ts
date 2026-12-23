@@ -2264,3 +2264,50 @@ describe('evidence template: wide and dense screens', () => {
     expect(expanded(viewportsOf({ reveal: 'side-by-side' }))).toEqual(expanded(viewportsOf({})));
   });
 });
+
+describe('evidence template: an image behind every section', () => {
+  const viewports = [
+    { ...CONTENT.viewports[0], reveal: 'sequence' },
+    { ...CONTENT.viewports[0], name: 'still' },
+    { name: 'tour', mode: 'walkthrough', steps: [{ at: 1, text: 'It opens' }], sides: [{ capture: 'after.mp4' }] },
+  ];
+  const content = with_({ viewports, synthesis: { points: ['One', 'Two'] } });
+  const project = (theme: Bag): Bag => ({ evidence: { theme } });
+  const SHELLS = ['evidence', 'evidence-dark', 'evidence-house'] as const;
+
+  it.each(SHELLS)('draws every section on the same picture (%s)', (id) => {
+    const out = expanded(content, project({ backdrop: 'pictures/dusk.png' }), id);
+
+    expect(out.sections.length).toBeGreaterThan(5);
+
+    for (const entry of out.sections) {
+      expect(entry, entry.name).toMatchObject({
+        type: 'image_background',
+        options: { pictureUrl: 'pictures/dusk.png' },
+      });
+      expect(entry.options, entry.name).not.toHaveProperty('backgroundColor');
+      // A camera on one section would move the picture the next one shows still.
+      expect(entry, entry.name).not.toHaveProperty('camera');
+      expect(entry.inputs.map((input: Bag) => input.name)).not.toContain('glow');
+    }
+
+    expect(new TemplateValidator().validateTemplate(out).errors ?? []).toEqual([]);
+  });
+
+  it.each(SHELLS)('changes nothing when it is null (%s)', (id) => {
+    const plain = expanded(content, undefined, id);
+
+    expect(expanded(content, project({ backdrop: null }), id)).toEqual(plain);
+    expect(JSON.stringify(plain.sections)).not.toContain('image_background');
+  });
+
+  it.each(['kinetic', 'flat', 'document', 'slate'])('keeps %s cards on the picture', (style) => {
+    const out = expanded(content, { evidence: { theme: { backdrop: 'pictures/dusk.png' }, cards: { style } } });
+    const cards = out.sections.filter((entry: Bag) => /^evidence_(intro|outro)$/.test(entry.name));
+
+    expect(cards.map((entry: Bag) => entry.type)).toEqual(['image_background', 'image_background']);
+    expect(JSON.stringify(cards)).not.toContain(
+      'width: 1280px; height: 720px; padding: 56px 76px; background-color: #'
+    );
+  });
+});

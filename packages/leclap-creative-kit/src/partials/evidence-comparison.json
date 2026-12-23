@@ -634,6 +634,22 @@
     "headerAlign": "center",
     "headerJustify": "space-between",
     "headerGap": 0,
+    "backdrop": null,
+    "ground": {
+      "$first": [
+        {
+          "$when": "backdrop",
+          "type": "image_background",
+          "color": null,
+          "fill": "transparent"
+        },
+        {
+          "type": "color_background",
+          "color": "{{ surface }}",
+          "fill": "{{ surface }}"
+        }
+      ]
+    },
     "surface": "$color.bg",
     "ink": "$color.fg",
     "inkSubtle": "$color.muted",
@@ -1104,6 +1120,7 @@
       "type": "walkthrough",
       "source": "{{ beforeSource }}",
       "trim": "{{ beforeTrim }}",
+      "size": "{{ beforeSize }}",
       "redact": "{{ beforeRedact }}",
       "redactBlock": "{{ redactBlock }}",
       "geometry": {
@@ -1244,6 +1261,7 @@
       "type": "walkthrough",
       "source": "{{ afterSource }}",
       "trim": "{{ afterTrim }}",
+      "size": "{{ afterSize }}",
       "redact": "{{ afterRedact }}",
       "redactBlock": "{{ redactBlock }}",
       "geometry": {
@@ -2076,6 +2094,7 @@
     "landscapeCaptures": {},
     "portrait": {
       "orientation": "portrait",
+      "passWidth": 656,
       "passColumnPosition": "32:868",
       "passColumnSize": [656, 380],
       "passColumnBottom": 440,
@@ -2167,9 +2186,10 @@
     {
       "$when": "sequence",
       "name": "{{ sectionName }}_before",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "duration": "{{ duration }}",
         "muteSection": "{{ muteSection }}"
       },
@@ -2195,9 +2215,10 @@
     {
       "$when": "sequence",
       "name": "{{ sectionName }}_after",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "duration": "{{ duration }}",
         "muteSection": "{{ muteSection }}"
       },
@@ -2220,9 +2241,10 @@
     {
       "$when": "!sequence",
       "name": "{{ sectionName }}",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "muteSection": "{{ muteSection }}"
       },
       "cues": {},
@@ -2359,9 +2381,10 @@
     {
       "$when": "closeUp",
       "name": "{{ sectionName }}_close_up",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "muteSection": "{{ muteSection }}"
       },
       "cues": {},

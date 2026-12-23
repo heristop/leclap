@@ -23,6 +23,7 @@ vi.mock('ffmpeg-video-composer', () => ({
   compile: (...args: unknown[]) => compileMock(...args),
   nodeLabelFit: (...args: unknown[]) => nodeLabelFitMock(...args),
   nodeGlyphWarnings: async () => [],
+  evidenceBackdrop: () => null,
   nodeGeometryWarnings: async () => [],
   TemplateValidator: class {
     validateTemplate() {

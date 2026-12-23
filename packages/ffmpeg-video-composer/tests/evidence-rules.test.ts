@@ -799,3 +799,30 @@ describe('evidence rules: where validation reports a viewport finding', () => {
     );
   });
 });
+
+describe('evidence rules: a backdrop and the transition', () => {
+  const found = (transition: unknown, theme: object = { backdrop: 'pictures/dusk.png' }) =>
+    evidenceScopeRule({ theme, transition }, {}, template, {}).filter(
+      ({ code }) => code === 'evidence_backdrop_transition'
+    );
+
+  it.each(['fade', 'dissolve', 'wipeleft', 'circleopen', 'iris', 'cut'])('says nothing about %s', (type) => {
+    expect(found({ type, duration: 0.4 })).toEqual([]);
+  });
+
+  it.each(['slideleft', 'fadeblack', 'fadewhite', 'zoomin', 'pixelize'])(
+    'names %s, which moves or flashes it',
+    (type) => {
+      const [finding, ...rest] = found({ type, duration: 0.4 });
+
+      expect(rest).toEqual([]);
+      expect(finding).toMatchObject({ path: 'transition.type', severity: 'warn' });
+      expect(finding.message).toContain(`"${type}"`);
+    }
+  );
+
+  it('says nothing without a backdrop', () => {
+    expect(found({ type: 'slideleft' }, {})).toEqual([]);
+    expect(found({ type: 'slideleft' }, { backdrop: null })).toEqual([]);
+  });
+});

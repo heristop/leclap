@@ -7,4 +7,5 @@ The evidence video plays an excerpt (1:18 to 1:58) of:
 - Source: https://commons.wikimedia.org/wiki/File:David_Korten,_The_Green_Interview.webm
 
 Changes made: the excerpt, with the guest then the interviewer on camera, is shown twice, as spoken, then with seven spoken
-hesitations ("uh", "um") cut out by `trimSilence.fillers`. It is re-encoded, and captions and "cut" marks are added. The raw footage is not committed, only the rendered evidence video.
+hesitations ("uh", "um") cut out by `trimSilence.fillers`. It is re-encoded, and captions, a cut timeline and "CUT" marks are added.
+The people shown are not affiliated with LeClap. The raw footage is not committed, only the rendered evidence video.

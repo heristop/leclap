@@ -8,6 +8,7 @@ import {
   transcribeTemplate,
   transcriptSrt,
   type Filler,
+  type FillerRecord,
   type Transcript,
   type TranscriptPin,
   type WhisperModelName,
@@ -92,6 +93,20 @@ export function formatPins(pins: readonly TranscriptPin[]): string[] {
     const confidence = record.confidence === undefined ? '' : `, confidence ${record.confidence}`;
 
     return success(`${section}: pinned ${words} word${words === 1 ? '' : 's'} (${how}${confidence})`);
+  });
+}
+
+/** One line per section whose hesitation cuts were found and pinned. Pure. */
+export function formatFillerPins(records: Record<string, FillerRecord>): string[] {
+  return Object.entries(records).map(([section, record]) => {
+    const count = record.cuts.length;
+    const seconds = record.cuts.reduce((sum, [from, to]) => sum + (to - from), 0);
+    const how = [[record.engine, record.model].filter(Boolean).join(' '), record.language].filter(Boolean).join(', ');
+    const left = record.dropped ? `, ${record.dropped} hint${record.dropped === 1 ? '' : 's'} left alone` : '';
+
+    return success(
+      `${section}: ${count} filler${count === 1 ? '' : 's'} cut (${seconds.toFixed(1)} s${left}; ${how}), pinned in meta.resolved.fillers`
+    );
   });
 }
 
@@ -199,16 +214,17 @@ async function transcribeTemplateFile(flags: Flags, model: WhisperModelName | un
   }
 
   const target = flags.out ?? flags.input;
-  const lines = [heading(flags.input), ...formatPins(result.pins)];
+  const pinned = result.pins.length + Object.keys(result.fillers).length;
+  const lines = [heading(flags.input), ...formatPins(result.pins), ...formatFillerPins(result.fillers)];
 
   for (const warning of result.stale) lines.push(fail(`${warning.code}: ${warning.message}`), hint(warning.hint ?? ''));
 
-  if (result.pins.length > 0) await fs.writeFile(target, `${JSON.stringify(result.descriptor, null, 2)}\n`);
+  for (const warning of result.fillerWarnings) lines.push(fail(warning));
+
+  if (pinned > 0) await fs.writeFile(target, `${JSON.stringify(result.descriptor, null, 2)}\n`);
 
   lines.push(
-    result.pins.length > 0
-      ? step(`wrote ${target}`)
-      : step('nothing to transcribe (use --force to redo pinned sections)')
+    pinned > 0 ? step(`wrote ${target}`) : step('nothing to transcribe (use --force to redo pinned sections)')
   );
   process.stdout.write(wordmark());
   console.log(lines.join('\n'));
@@ -240,7 +256,11 @@ export const transcribe = defineCommand({
       description: 'Download the whisper model if missing (once, checksum-verified)',
       default: false,
     },
-    force: { type: 'boolean', description: 'Re-transcribe sections that are already pinned', default: false },
+    force: {
+      type: 'boolean',
+      description: 'Re-transcribe sections that are already pinned, and look for their hesitations again',
+      default: false,
+    },
     out: { type: 'string', description: 'Write the pinned template here instead of in place' },
     assets: { type: 'string', description: 'Assets dir for videoUrl clips (default ./assets)' },
     video: { type: 'string', description: 'Bind a clip: --video section=path (repeatable)' },

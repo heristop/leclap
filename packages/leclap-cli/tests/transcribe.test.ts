@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatFillers, formatPins, transcribe } from '../src/commands/transcribe';
+import { formatFillerPins, formatFillers, formatPins, transcribe } from '../src/commands/transcribe';
 
 const transcribeMediaFileMock = vi.fn();
 const transcribeTemplateMock = vi.fn();
@@ -206,7 +206,13 @@ describe('leclap transcribe <template>', () => {
 
   it('pins the template in place, with the clip bindings and section filter', async () => {
     files.set('/work/promo.json', JSON.stringify(template));
-    transcribeTemplateMock.mockResolvedValue({ descriptor: pinned, pins: [PIN], stale: [] });
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: pinned,
+      pins: [PIN],
+      stale: [],
+      fillers: {},
+      fillerWarnings: [],
+    });
 
     await run({
       input: '/work/promo.json',
@@ -231,7 +237,13 @@ describe('leclap transcribe <template>', () => {
 
   it('writes to --out, or prints with --json', async () => {
     files.set('/work/promo.json', JSON.stringify(template));
-    transcribeTemplateMock.mockResolvedValue({ descriptor: pinned, pins: [PIN], stale: [] });
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: pinned,
+      pins: [PIN],
+      stale: [],
+      fillers: {},
+      fillerWarnings: [],
+    });
 
     await run({ input: '/work/promo.json', out: '/work/pinned.json' });
     expect(JSON.parse(files.get('/work/pinned.json') as string)).toEqual(pinned);
@@ -246,6 +258,8 @@ describe('leclap transcribe <template>', () => {
     transcribeTemplateMock.mockResolvedValue({
       descriptor: pinned,
       pins: [],
+      fillers: {},
+      fillerWarnings: [],
       stale: [{ code: 'transcript_stale', message: 'Section "talk": stale', hint: 'Re-transcribe with --force' }],
     });
 
@@ -255,6 +269,45 @@ describe('leclap transcribe <template>', () => {
 
     expect(text).toContain('transcript_stale');
     expect(text).toContain('nothing to transcribe');
+  });
+});
+
+describe('formatFillerPins', () => {
+  const record = {
+    from: 'take',
+    engine: 'whisper.cpp',
+    model: 'base',
+    language: 'fr',
+    digest: 'sha256:x',
+    params: 'fnv1a:0',
+    cuts: [
+      [1, 1.4],
+      [3, 3.5],
+    ] as Array<[number, number]>,
+    protect: [] as Array<[number, number]>,
+    dropped: 1,
+  };
+
+  it('tells how many fillers were cut and for how long', () => {
+    expect(plain(formatFillerPins({ take: record }).join('\n'))).toContain(
+      'take: 2 fillers cut (0.9 s, 1 hint left alone; whisper.cpp base, fr), pinned in meta.resolved.fillers'
+    );
+  });
+
+  it('writes the template when only hesitation cuts were pinned', async () => {
+    files.set('/work/promo.json', JSON.stringify({ sections: [] }));
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: { sections: [], meta: { resolved: { fillers: { take: record } } } },
+      pins: [],
+      stale: [],
+      fillers: { take: record },
+      fillerWarnings: [],
+    });
+
+    await run({ input: '/work/promo.json' });
+
+    expect(JSON.parse(files.get('/work/promo.json') as string).meta.resolved.fillers.take.cuts).toHaveLength(2);
+    expect(plain(stdout.join('\n'))).toContain('2 fillers cut');
   });
 });
 

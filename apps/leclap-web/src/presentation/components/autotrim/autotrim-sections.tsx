@@ -253,7 +253,7 @@ export const AutotrimLanguages = ({ languages = AUTOTRIM_LANGUAGES }: { language
 /** What it will not do, said as plainly as what it does. */
 export const AutotrimFinePrint = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.limits' });
-  const items = ['optIn', 'language', 'local', 'hosts', 'check'] as const;
+  const items = ['optIn', 'language', 'local', 'hosts', 'length', 'check'] as const;
 
   return (
     <ul className="mx-auto grid max-w-4xl gap-x-10 gap-y-5 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AutotrimCredit } from './autotrim-demo';
 
@@ -11,16 +12,21 @@ export const ClipCredits = ({ credits }: { credits: readonly AutotrimCredit[] })
   return (
     <ul className="space-y-1">
       {credits.map((credit) => (
-        <li key={credit.url}>
+        <li key={credit.name}>
           <span className="font-medium">{t('credits')}</span>{' '}
-          <a href={credit.url} className={LINK}>
-            {credit.title}
-          </a>{' '}
-          · {credit.author} ·{' '}
+          {t('interview', { name: credit.name, author: credit.author })} ·{' '}
           <a href={credit.licenseUrl} rel="license" className={LINK}>
             {credit.license}
-          </a>{' '}
-          · Wikimedia Commons
+          </a>
+          {credit.sources.map((source) => (
+            <Fragment key={source.url}>
+              {' '}
+              ·{' '}
+              <a href={source.url} className={LINK}>
+                {source.name}
+              </a>
+            </Fragment>
+          ))}
         </li>
       ))}
     </ul>

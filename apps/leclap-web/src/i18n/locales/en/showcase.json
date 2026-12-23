@@ -329,6 +329,7 @@
       "subtitle": "A real interview, as filmed and then autotrimmed, in the same frame. Turn the sound on: the joins are the part worth checking.",
       "name": "Autotrim, before and after",
       "credits": "Footage",
+      "interview": "{{name}}, interviewed by {{author}}",
       "changes": "Changes made: a cropped excerpt, with its hesitations cut by LeClap, plus titles and captions.",
       "disclaimer": "Shown for demonstration only. The people shown and The Green Interview are not affiliated with LeClap and do not endorse it."
     },
@@ -427,6 +428,10 @@
       "hosts": {
         "title": "Node and the CLI only.",
         "body": "In the browser and on the phone, the take is left as it is, with a warning."
+      },
+      "length": {
+        "title": "Up to six hours.",
+        "body": "A longer recording is refused, never cut short. Hesitations are looked for in takes of up to three hours."
       },
       "check": {
         "title": "Measured, not guaranteed.",

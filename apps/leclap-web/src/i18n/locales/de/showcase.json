@@ -329,6 +329,7 @@
       "subtitle": "Ein echtes Interview, erst wie gedreht, dann nach Autotrim, im selben Bildausschnitt. Ton an: Auf die Übergänge kommt es an.",
       "name": "Autotrim, vorher und nachher",
       "credits": "Material",
+      "interview": "{{name}} im Interview mit {{author}}",
       "changes": "Änderungen: ein beschnittener Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
       "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und empfehlen es nicht."
     },
@@ -427,6 +428,10 @@
       "hosts": {
         "title": "Nur Node und die CLI.",
         "body": "Im Browser und auf dem Telefon bleibt die Aufnahme, wie sie ist, mit einer Warnung."
+      },
+      "length": {
+        "title": "Bis zu sechs Stunden.",
+        "body": "Eine längere Aufnahme wird abgelehnt, nie gekürzt. Nach Verzögerungslauten wird in Aufnahmen von bis zu drei Stunden gesucht."
       },
       "check": {
         "title": "Gemessen, nicht garantiert.",

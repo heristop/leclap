@@ -2,14 +2,14 @@
 // landing's films: it does not come from the web media bundle.
 
 export interface AutotrimCredit {
-  /** What the clip shows, as its source titles it. */
-  title: string;
+  /** Who speaks: the title its author gave the upload. */
+  name: string;
   author: string;
   /** The licence's short name, e.g. "CC BY 3.0", and its text. */
   license: string;
   licenseUrl: string;
-  /** The clip's page on its source (Wikimedia Commons). */
-  url: string;
+  /** Where the clip is published: its author's own upload, then the copy on Wikimedia Commons. */
+  sources: readonly { name: string; url: string }[];
 }
 
 export interface AutotrimDemo {
@@ -23,11 +23,19 @@ export const AUTOTRIM_DEMO: AutotrimDemo = {
   poster: '/videos/autotrim/autotrim-before-after.webp',
   credits: [
     {
-      title: 'David Korten, The Green Interview',
+      name: 'David Korten',
       author: 'The Green Interview',
       license: 'CC BY 3.0',
       licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
-      url: 'https://commons.wikimedia.org/wiki/File:David_Korten,_The_Green_Interview.webm',
+      // The licence is shown on the author's upload as archived on 24 March 2016:
+      // https://web.archive.org/web/20160324061556/https://www.youtube.com/watch?v=ysCtpyhmsY4
+      sources: [
+        { name: 'YouTube', url: 'https://www.youtube.com/watch?v=ysCtpyhmsY4' },
+        {
+          name: 'Wikimedia Commons',
+          url: 'https://commons.wikimedia.org/wiki/File:David_Korten,_The_Green_Interview.webm',
+        },
+      ],
     },
   ],
 };

@@ -329,6 +329,7 @@
       "subtitle": "Uma entrevista real, como foi gravada e depois com autotrim, no mesmo enquadramento. Ligue o som: as emendas são a parte que vale conferir.",
       "name": "Autotrim, antes e depois",
       "credits": "Imagens",
+      "interview": "{{name}}, em uma entrevista de {{author}}",
       "changes": "Alterações: um trecho reenquadrado, com as hesitações cortadas pelo LeClap e com títulos e legendas acrescentados.",
       "disclaimer": "Exibido apenas para demonstração. As pessoas mostradas e The Green Interview não são afiliadas ao LeClap nem o endossam."
     },
@@ -427,6 +428,10 @@
       "hosts": {
         "title": "Só Node e a CLI.",
         "body": "No navegador e no celular, a tomada fica como está, com um aviso."
+      },
+      "length": {
+        "title": "Até seis horas.",
+        "body": "Uma gravação mais longa é recusada, nunca truncada. As hesitações são procuradas em gravações de até três horas."
       },
       "check": {
         "title": "Medido, não garantido.",

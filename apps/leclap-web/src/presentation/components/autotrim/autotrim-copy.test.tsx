@@ -67,8 +67,9 @@ describe('AutotrimDemoPlayer', () => {
     const html = render();
 
     for (const credit of AUTOTRIM_DEMO.credits) {
-      expect(html).toContain(`href="${credit.url}"`);
-      expect(html).toContain(credit.title);
+      for (const source of credit.sources) expect(html).toContain(`href="${source.url}"`);
+
+      expect(html).toContain(credit.name);
       expect(html).toContain(credit.author);
       expect(html).toContain(`href="${credit.licenseUrl}"`);
       expect(html).toContain(credit.license);
@@ -103,7 +104,8 @@ describe('TakeStrip', () => {
   it('credits the interview it draws and plays', () => {
     const [credit] = AUTOTRIM_DEMO.credits;
 
-    expect(html()).toContain(`href="${credit.url}"`);
+    for (const source of credit.sources) expect(html()).toContain(`href="${source.url}"`);
+
     expect(html()).toContain(`href="${credit.licenseUrl}"`);
   });
 

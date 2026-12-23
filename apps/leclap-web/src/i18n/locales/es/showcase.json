@@ -329,6 +329,7 @@
       "subtitle": "Una entrevista real, tal como se grabó y después con autotrim, en el mismo encuadre. Activa el sonido: lo que hay que comprobar son los empalmes.",
       "name": "Autotrim, antes y después",
       "credits": "Imágenes",
+      "interview": "{{name}}, en una entrevista de {{author}}",
       "changes": "Cambios: un extracto reencuadrado, con las vacilaciones cortadas por LeClap y con títulos y subtítulos añadidos.",
       "disclaimer": "Se muestra solo como demostración. Las personas que aparecen y The Green Interview no están afiliadas a LeClap ni lo respaldan."
     },
@@ -427,6 +428,10 @@
       "hosts": {
         "title": "Solo Node y la CLI.",
         "body": "En el navegador y en el teléfono, la toma se queda como está, con un aviso."
+      },
+      "length": {
+        "title": "Hasta seis horas.",
+        "body": "Una grabación más larga se rechaza, nunca se recorta. Las vacilaciones se buscan en tomas de hasta tres horas."
       },
       "check": {
         "title": "Medido, no garantizado.",

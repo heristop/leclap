@@ -329,6 +329,7 @@
       "subtitle": "Un’intervista vera, com’è stata girata e poi con autotrim, nella stessa inquadratura. Accendi l’audio: sono le giunzioni la parte da controllare.",
       "name": "Autotrim, prima e dopo",
       "credits": "Riprese",
+      "interview": "{{name}}, in un’intervista di {{author}}",
       "changes": "Modifiche: un estratto ritagliato, con le esitazioni tagliate da LeClap e con titoli e sottotitoli aggiunti.",
       "disclaimer": "Mostrato solo a scopo dimostrativo. Le persone riprese e The Green Interview non sono affiliate a LeClap e non lo sostengono."
     },
@@ -427,6 +428,10 @@
       "hosts": {
         "title": "Solo Node e la CLI.",
         "body": "Nel browser e sul telefono la ripresa resta com’è, con un avviso."
+      },
+      "length": {
+        "title": "Fino a sei ore.",
+        "body": "Una registrazione più lunga viene rifiutata, mai troncata. Le esitazioni si cercano in riprese fino a tre ore."
       },
       "check": {
         "title": "Misurato, non garantito.",

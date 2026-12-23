@@ -384,6 +384,26 @@
       "cliBody": "The trimmed copy lands next to the original, or where --out says, and the list of cuts in your terminal. For hesitations, Whisper runs on this machine; fetch its model once with --download-model.",
       "templateLabel": "Template",
       "templateBody": "In a template, both live in trimSilence on a footage section: edges and gaps for the silences, fillers for the hesitations. leclap transcribe pins the hesitation cuts, and every render replays them without running Whisper again.",
+      "needs": {
+        "title": "What it needs",
+        "body": "Autotrim runs on your computer, with the LeClap CLI. Not in the browser.",
+        "silences": {
+          "title": "Silences",
+          "body": "Nothing extra. The sound level is enough."
+        },
+        "hesitations": {
+          "title": "Hesitations",
+          "body": "Whisper, on your own machine: whisper-cli and a {{size}} model, downloaded once and only if you say so. Your video goes nowhere."
+        },
+        "without": {
+          "title": "Without Whisper",
+          "body": "The silences are still cut. The hesitations stay, and it tells you so, with how to get Whisper."
+        },
+        "recorded": {
+          "title": "A render with recorded cuts",
+          "body": "Nothing. The cuts are in the template, and Whisper does not run again."
+        }
+      },
       "languagesTitle": "Every language hesitates its own way",
       "languagesNote": "Only English has been checked against annotated recordings so far, and the figures above are for English. In a language that is not listed the silences still go, and the hesitations stay: there is no safe list for every language at once, “er” being a perfectly good pronoun in German.",
       "languagesMeasured": "Measured",

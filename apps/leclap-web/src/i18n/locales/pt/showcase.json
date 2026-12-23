@@ -384,6 +384,26 @@
       "cliBody": "A cópia cortada aparece ao lado do original, ou onde --out indicar, e a lista de cortes no seu terminal. Para as hesitações, o Whisper roda nesta máquina; baixe o modelo dele uma vez com --download-model.",
       "templateLabel": "Template",
       "templateBody": "Em um template, tudo fica em trimSilence, em uma seção de filmagem: edges e gaps para os silêncios, fillers para as hesitações. O leclap transcribe fixa os cortes de hesitações, e cada render os repete sem rodar o Whisper de novo.",
+      "needs": {
+        "title": "Do que precisa",
+        "body": "O Autotrim roda no seu computador, com a CLI do LeClap. Não no navegador.",
+        "silences": {
+          "title": "Os silêncios",
+          "body": "Nada a mais. O nível do som basta."
+        },
+        "hesitations": {
+          "title": "As hesitações",
+          "body": "O Whisper, na sua própria máquina: whisper-cli e um modelo de {{size}}, baixado uma única vez e só se você pedir. O seu vídeo não vai a lugar nenhum."
+        },
+        "without": {
+          "title": "Sem o Whisper",
+          "body": "Os silêncios são cortados mesmo assim. As hesitações ficam: o autotrim avisa você e mostra como obter o Whisper."
+        },
+        "recorded": {
+          "title": "Uma renderização com cortes gravados",
+          "body": "Nada. Os cortes estão no template, e o Whisper não roda de novo."
+        }
+      },
       "languagesTitle": "Cada idioma hesita do seu jeito",
       "languagesNote": "Por enquanto, só o inglês foi conferido com gravações anotadas, e os números acima são do inglês. Em um idioma fora da lista os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão.",
       "languagesMeasured": "Medido",

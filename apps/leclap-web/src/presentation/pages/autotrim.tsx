@@ -12,6 +12,7 @@ import {
   AutotrimFinePrint,
   AutotrimGoals,
   AutotrimLanguages,
+  AutotrimNeeds,
   AutotrimQuality,
   AutotrimSteps,
   AutotrimUse,
@@ -113,6 +114,7 @@ export const Autotrim = () => {
             <>
               <AutotrimGoals />
               <AutotrimUse />
+              <AutotrimNeeds />
               <AutotrimLanguages />
             </>
           }

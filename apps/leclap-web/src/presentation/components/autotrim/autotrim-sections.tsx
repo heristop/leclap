@@ -4,6 +4,8 @@ import { Settle } from '@/presentation/components/home/settle';
 import {
   AUTOTRIM_GOALS,
   AUTOTRIM_LANGUAGES,
+  AUTOTRIM_MODEL_MB,
+  AUTOTRIM_NEEDS,
   AUTOTRIM_QUALITY,
   AUTOTRIM_STEPS,
   type AutotrimLanguage,
@@ -165,6 +167,36 @@ export const AutotrimUse = () => {
         </p>
       </Settle>
     </div>
+  );
+};
+
+/** What has to be on the machine, job by job, and where it runs. */
+export const AutotrimNeeds = () => {
+  const { t, i18n } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use.needs' });
+  const size = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'unit', unit: 'megabyte' }).format(
+    AUTOTRIM_MODEL_MB
+  );
+
+  return (
+    <Settle className="mx-auto mt-16 max-w-4xl">
+      <h3 className="text-center font-display text-2xl font-bold uppercase tracking-[0.02em] text-balance">
+        {t('title')}
+      </h3>
+      <p className="mx-auto mt-3 max-w-2xl text-center text-base leading-relaxed text-muted-foreground text-balance">
+        {t('body')}
+      </p>
+      <dl className="mt-8 border-b border-divider">
+        {AUTOTRIM_NEEDS.map((id) => (
+          <div
+            key={id}
+            className="grid gap-x-8 gap-y-1 border-t border-divider py-4 sm:grid-cols-[14rem_minmax(0,1fr)]"
+          >
+            <dt className="text-base font-semibold">{t(`${id}.title`)}</dt>
+            <dd className="text-base leading-relaxed text-muted-foreground text-pretty">{t(`${id}.body`, { size })}</dd>
+          </div>
+        ))}
+      </dl>
+    </Settle>
   );
 };
 

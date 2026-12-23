@@ -12,6 +12,12 @@ export const AUTOTRIM_GOALS = [
   { id: 'hesitations', flags: '--autotrim --fillers --keep-pauses' },
 ] as const;
 
+/** What each job needs beyond LeClap itself, in the order they are explained. */
+export const AUTOTRIM_NEEDS = ['silences', 'hesitations', 'without', 'recorded'] as const;
+
+/** The default Whisper model, in the megabytes the CLI announces before it downloads it. */
+export const AUTOTRIM_MODEL_MB = 488;
+
 /**
  * Hesitations only (silences have no such figure): `found` is recall, `precise` precision, on ten English podcast
  * clips (115 hesitations annotated by hand), from the pull request that shipped `trimSilence.fillers`.

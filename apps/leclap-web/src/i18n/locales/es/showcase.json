@@ -384,6 +384,26 @@
       "cliBody": "La copia recortada aparece junto al original, o donde diga --out, y la lista de cortes en tu terminal. Para las vacilaciones, Whisper se ejecuta en esta máquina; descarga su modelo una vez con --download-model.",
       "templateLabel": "Plantilla",
       "templateBody": "En una plantilla, todo va en trimSilence, en una sección de metraje: edges y gaps para los silencios, fillers para las vacilaciones. leclap transcribe fija los cortes de vacilaciones, y cada render los repite sin volver a ejecutar Whisper.",
+      "needs": {
+        "title": "Qué necesita",
+        "body": "Autotrim se ejecuta en tu ordenador, con la CLI de LeClap. No en el navegador.",
+        "silences": {
+          "title": "Los silencios",
+          "body": "Nada más. Basta con el nivel del sonido."
+        },
+        "hesitations": {
+          "title": "Las vacilaciones",
+          "body": "Whisper, en tu propia máquina: whisper-cli y un modelo de {{size}}, que se descarga una sola vez y solo si tú lo pides. Tu vídeo no va a ninguna parte."
+        },
+        "without": {
+          "title": "Sin Whisper",
+          "body": "Los silencios se cortan igualmente. Las vacilaciones se quedan: autotrim te lo dice, y te indica cómo conseguir Whisper."
+        },
+        "recorded": {
+          "title": "Un renderizado con cortes guardados",
+          "body": "Nada. Los cortes están en la plantilla y Whisper no vuelve a ejecutarse."
+        }
+      },
       "languagesTitle": "Cada idioma duda a su manera",
       "languagesNote": "Por ahora solo el inglés se ha comprobado con grabaciones anotadas, y las cifras de arriba son del inglés. En un idioma que no está en la lista los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán.",
       "languagesMeasured": "Medido",

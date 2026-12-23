@@ -12,8 +12,8 @@ import home from '@/i18n/locales/en/home.json';
 import { LOCALE_CODES } from '@/config/site';
 import { AutotrimDemoPlayer } from './autotrim-demo-player';
 import { AUTOTRIM_DEMO } from './autotrim-demo';
-import { AutotrimLanguages } from './autotrim-sections';
-import { AUTOTRIM_LANGUAGES, type AutotrimLanguage } from './autotrim-content';
+import { AutotrimLanguages, AutotrimNeeds } from './autotrim-sections';
+import { AUTOTRIM_LANGUAGES, AUTOTRIM_MODEL_MB, AUTOTRIM_NEEDS, type AutotrimLanguage } from './autotrim-content';
 import { AUTOTRIM_JOINS_URL, AUTOTRIM_TAKE } from './autotrim-take';
 import { TakeStrip } from './take-strip';
 import { trimmedTime } from './take.logic';
@@ -147,6 +147,21 @@ describe('AutotrimLanguages', () => {
 
     expect(html).toContain('>ah<');
     expect(html).toContain(autotrim.use.languagesInContext);
+  });
+});
+
+describe('AutotrimNeeds', () => {
+  it('says what each job needs, with the model size the CLI announces', () => {
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AutotrimNeeds />
+      </I18nextProvider>
+    );
+
+    for (const id of AUTOTRIM_NEEDS) expect(html).toContain(escaped(autotrim.use.needs[id].title));
+
+    expect(html).toContain(`${AUTOTRIM_MODEL_MB} MB`);
+    expect(html).not.toContain('{{');
   });
 });
 

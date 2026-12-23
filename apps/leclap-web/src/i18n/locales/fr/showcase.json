@@ -384,6 +384,26 @@
       "cliBody": "La copie coupée arrive à côté de l’original, ou là où --out l’indique, et la liste des coupes dans votre terminal. Pour les hésitations, Whisper tourne sur cette machine ; récupérez son modèle une fois avec --download-model.",
       "templateLabel": "Template",
       "templateBody": "Dans un template, tout passe par trimSilence sur une section de rushes : edges et gaps pour les silences, fillers pour les hésitations. leclap transcribe fige les coupes d’hésitations, et chaque rendu les rejoue sans relancer Whisper.",
+      "needs": {
+        "title": "Ce qu’il lui faut",
+        "body": "Autotrim tourne sur votre ordinateur, avec la CLI de LeClap. Pas dans le navigateur.",
+        "silences": {
+          "title": "Les silences",
+          "body": "Rien de plus. Le niveau du son suffit."
+        },
+        "hesitations": {
+          "title": "Les hésitations",
+          "body": "Whisper, sur votre machine : whisper-cli et un modèle de {{size}}, téléchargé une seule fois et seulement si vous le demandez. Votre vidéo ne va nulle part."
+        },
+        "without": {
+          "title": "Sans Whisper",
+          "body": "Les silences sont quand même coupés. Les hésitations restent : autotrim vous le dit, et vous indique comment obtenir Whisper."
+        },
+        "recorded": {
+          "title": "Un rendu aux coupes enregistrées",
+          "body": "Rien. Les coupes sont dans le template, et Whisper ne tourne plus."
+        }
+      },
       "languagesTitle": "À chaque langue ses hésitations",
       "languagesNote": "Pour l’instant, seul l’anglais a été vérifié sur des enregistrements annotés, et les chiffres plus haut portent sur l’anglais. Dans une langue absente de la liste, les silences partent quand même et les hésitations restent : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand.",
       "languagesMeasured": "Mesuré",

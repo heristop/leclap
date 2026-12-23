@@ -206,6 +206,29 @@ describe('resolveFillerCuts', () => {
     expect(ctx.fresh.take.dropped).toBe(1);
   });
 
+  it('looks for hesitations with the small model unless one is named', async () => {
+    const { full, transcribe } = service();
+    const tiny = resolveTrimSilence({ fillers: { language: 'fr', model: 'tiny' } }).fillers!;
+
+    await resolveFillerCuts(context(full).ctx, section, '/take.mp4', 3, params);
+    await resolveFillerCuts(context(full).ctx, section, '/take.mp4', 3, tiny);
+
+    expect(transcribe).toHaveBeenNthCalledWith(1, '/take.mp4', expect.objectContaining({ model: 'small' }));
+    expect(transcribe).toHaveBeenNthCalledWith(2, '/take.mp4', expect.objectContaining({ model: 'tiny' }));
+  });
+
+  it('gives captions that name no model the words of the hesitation pass, not a second run', async () => {
+    const { full, transcribe } = service();
+    const { ctx } = context(full);
+
+    await resolveFillerCuts(ctx, section, '/take.mp4', 3, params);
+    await ctx.transcribe(full)('/take.mp4', { language: 'fr' });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+
+    await ctx.transcribe(full)('/take.mp4', { language: 'fr', model: 'base' });
+    expect(transcribe).toHaveBeenCalledTimes(2);
+  });
+
   it('runs one Whisper pass per clip when asked twice', async () => {
     const { full, transcribe } = service();
     const { ctx } = context(full);

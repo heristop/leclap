@@ -50,7 +50,9 @@ export const TrimSilenceSchema = z
         model: z
           .enum(TRANSCRIBE_MODELS)
           .optional()
-          .describe('Whisper model (default base). `small` finds more hesitations than `base`; `tiny` is not advised.'),
+          .describe(
+            'Whisper model (default small, 488 MB, downloaded once on opt-in). `base` finds fewer hesitations; `tiny` is not advised.'
+          ),
         words: z
           .array(z.string().min(1).max(40))
           .max(20)

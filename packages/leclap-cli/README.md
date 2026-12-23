@@ -319,7 +319,8 @@ download there too). Pinned captions never show a hesitation ("euh", "um", "äh"
 `--fillers <lang>` prompts whisper.cpp to write that language's hesitations down (it drops most of them
 otherwise) and lists each one with its start, end and confidence, in the file's own seconds, then those
 under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`. It only reports: nothing is
-cut.
+cut. Hesitations default to the `small` model (488 MB, fetched once with `--download-model`), which
+finds more of them than `base`; `--model base` uses the captions' one.
 
 `--autotrim` cuts, picture and sound, and writes `<name>.trimmed.mp4` next to the input (always an MP4, an
 existing one is replaced) or `--out file`, at the clip's own size and frame rate:
@@ -331,8 +332,7 @@ existing one is replaced) or `--out file`, at the clip's own size and frame rate
 | `--autotrim --fillers <lang> --keep-pauses` | left                                                  | cut         |
 
 Silences and hesitations are reported apart (count, seconds, each cut), then the total removed; a video with
-nothing to cut says so and keeps its full length. Whisper runs only with `--fillers`, where `--model small` finds
-more than `base`. A video without an audio track is refused. It renders a one-section template with `trimSilence`,
+nothing to cut says so and keeps its full length. Whisper runs only with `--fillers`. A video without an audio track is refused. It renders a one-section template with `trimSilence`,
 so the file is what a template render of the same clip produces; see
 [cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).
 

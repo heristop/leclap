@@ -14,7 +14,7 @@ export interface SilenceSpan {
 /** The spoken-hesitation cut a take asks for (`trimSilence.fillers`), defaults applied. */
 export interface FillerParams {
   language: string | undefined;
-  model: TranscribeModelName | undefined;
+  model: TranscribeModelName;
   /** Extra entries (discourse markers) treated as hesitations. */
   words: string[];
   /** Seconds kept between a cut and the neighbouring words. */
@@ -29,7 +29,8 @@ export interface FillerCuts {
   protect: KeepRange[];
 }
 
-export const FILLER_DEFAULTS = { margin: 0.03 } as const;
+/** `small` hears more hesitations than the captions' `base`, and invents fewer. */
+export const FILLER_DEFAULTS = { margin: 0.03, model: 'small' } as const;
 /** Seconds the audio fades out and in around each join of a take cut for hesitations. */
 export const FILLER_JOIN_FADE = 0.01;
 
@@ -57,7 +58,7 @@ function fillerParams(option: TrimSilence['fillers']): FillerParams | null {
 
   return {
     language: option.language,
-    model: option.model,
+    model: option.model ?? FILLER_DEFAULTS.model,
     words: option.words ?? [],
     margin: option.margin ?? FILLER_DEFAULTS.margin,
   };

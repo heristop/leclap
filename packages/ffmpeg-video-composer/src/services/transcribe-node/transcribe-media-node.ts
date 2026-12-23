@@ -13,6 +13,7 @@ import { fillerPrompt } from '@/core/footage/fillers';
 import { speechSpans } from '@/core/audio/speech-spans';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable, type WhisperBackend } from './whisper-detect';
+import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
 import { DEFAULT_WHISPER_MODEL, ensureWhisperModel, type WhisperModelName } from './whisper-models';
 import { runFfmpegWhisper, runProcess, runWhisperCli, type RawTranscript } from './whisper-run';
 import { fileDigest as hexDigest } from '../command-inputs-node';
@@ -108,7 +109,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
 
   if (!backend) throw transcriberUnavailable();
 
-  const name = options.model ?? DEFAULT_WHISPER_MODEL;
+  const name = options.model ?? (options.hesitations === undefined ? DEFAULT_WHISPER_MODEL : FILLER_DEFAULTS.model);
   const model = await deps.ensureModel(name, {
     download: options.download,
     signal: options.signal,

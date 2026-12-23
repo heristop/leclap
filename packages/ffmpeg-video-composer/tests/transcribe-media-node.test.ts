@@ -79,6 +79,20 @@ describe('transcribeMediaFile', () => {
     expect(vi.mocked(deps.runCli as TranscribeDeps['runCli']).mock.calls[1][0]).not.toHaveProperty('prompt');
   });
 
+  it('hears hesitations with the small model, captions with base, unless a model is named', async () => {
+    const deps = fakes();
+
+    await transcribeMediaFile('clip.mp4', { hesitations: 'fr', deps });
+    await transcribeMediaFile('clip.mp4', { deps });
+    await transcribeMediaFile('clip.mp4', { hesitations: 'fr', model: 'tiny', deps });
+
+    expect(vi.mocked(deps.ensureModel as TranscribeDeps['ensureModel']).mock.calls.map(([name]) => name)).toEqual([
+      'small',
+      'base',
+      'tiny',
+    ]);
+  });
+
   it('never prompts the phrase-timed FFmpeg filter', async () => {
     const runFilter = vi.fn(async () => ({ words: [] }));
 

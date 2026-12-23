@@ -244,7 +244,10 @@ export const transcribe = defineCommand({
     },
     section: { type: 'string', description: 'Only these sections (comma-separated)' },
     language: { type: 'string', description: 'Spoken language, e.g. en, fr (default: detected)' },
-    model: { type: 'string', description: 'Whisper model: tiny, base (default) or small' },
+    model: {
+      type: 'string',
+      description: 'Whisper model: tiny, base (148 MB, the default) or small (488 MB, the default with --fillers)',
+    },
     fillers: {
       type: 'string',
       description:

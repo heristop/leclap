@@ -68,7 +68,7 @@ function foldFillers(trim: unknown): unknown {
 
   if (typeof trim !== 'object' || trim === null || fillers === undefined) return trim;
 
-  return { ...trim, fillers: { margin: FILLER_DEFAULTS.margin, words: [], ...fillers } };
+  return { ...trim, fillers: { ...FILLER_DEFAULTS, words: [], ...fillers } };
 }
 
 function usesDefaultTrim(trim: unknown): boolean {

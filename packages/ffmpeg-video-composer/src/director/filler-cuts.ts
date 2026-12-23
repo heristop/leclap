@@ -58,15 +58,23 @@ export function createFillerContext(init: FillerContextInit): FillerContext {
     pins: { ...init.pins },
     fresh: {},
     transcribe: (service) => (file, request) => {
-      const key = JSON.stringify([file, request.language ?? null, request.model ?? null]);
-      const cached = memo.get(key);
+      function keyOf(model: string | null): string {
+        return JSON.stringify([file, request.language ?? null, model]);
+      }
+
+      const cached = memo.get(keyOf(request.model ?? null));
 
       if (cached) return cached;
 
       const run = service.transcribe(file, request);
+      // Captions that name no model read the words of the hesitation pass, whichever model it ran.
+      const keys = [keyOf(request.model ?? null), ...(request.hesitations === undefined ? [] : [keyOf(null)])];
 
-      memo.set(key, run);
-      run.catch(() => memo.delete(key));
+      for (const key of keys) memo.set(key, run);
+
+      run.catch(() => {
+        for (const key of keys) memo.delete(key);
+      });
 
       return run;
     },
@@ -114,7 +122,7 @@ function paramsKey(language: string, params: FillerParams): string {
   return fingerprintOf({
     algorithm: FILLER_ALGORITHM,
     language,
-    model: params.model ?? null,
+    model: params.model,
     words: params.words,
     margin: params.margin,
     refine: { ...REFINE_DEFAULTS, margin: params.margin },
@@ -145,7 +153,7 @@ async function compute(
   const transcript = await ctx.cancellable((signal) =>
     ctx.transcribe(service)(file, {
       language,
-      ...(params.model === undefined ? {} : { model: params.model }),
+      model: params.model,
       hesitations: language,
       signal,
     })

@@ -16,6 +16,8 @@ export class CompileWorld extends World {
   captures: Record<string, string> = {};
   /** The last CLI run of the scenario: its exit code and whole output. */
   cli: { code: number; output: string } | null = null;
+  /** The spoken take of a hesitation scenario: its length, and the length the first render came out at. */
+  take: { duration: number; rendered: number } = { duration: 0, rendered: 0 };
 
   asDescriptor(): TemplateDescriptor {
     return this.descriptor as TemplateDescriptor;

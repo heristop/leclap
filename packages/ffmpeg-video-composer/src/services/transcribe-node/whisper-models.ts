@@ -119,11 +119,40 @@ async function isVerified(file: string, spec: WhisperModelSpec): Promise<boolean
   return true;
 }
 
+/** Size of a model's download, in MB. */
+export function modelMegabytes(name: WhisperModelName): number {
+  return Math.round(WHISPER_MODELS[name].bytes / 1_000_000);
+}
+
+/**
+ * Whether a pass may count on a model: a file of your own, one in the cache, or one the opt-in lets it download. Read
+ * from the file's size: a file of the right size and the wrong bytes is a corrupt model, for the pass to report.
+ */
+export function isModelAvailable(name: WhisperModelName, env: Env = process.env): boolean {
+  if (env.LECLAP_WHISPER_MODEL || env.LECLAP_WHISPER_DOWNLOAD === '1') return true;
+
+  const spec = WHISPER_MODELS[name];
+
+  return isComplete(path.join(whisperCacheDir(env), spec.file), spec);
+}
+
+/** The models in the cache. */
+export function cachedModels(env: Env = process.env): WhisperModelName[] {
+  const names = Object.keys(WHISPER_MODELS) as WhisperModelName[];
+
+  return names.filter((name) =>
+    isComplete(path.join(whisperCacheDir(env), WHISPER_MODELS[name].file), WHISPER_MODELS[name])
+  );
+}
+
 function missing(name: string, spec: WhisperModelSpec, dir: string): Error {
   const megabytes = Math.round(spec.bytes / 1_000_000);
+  const state = isComplete(path.join(dir, spec.file), spec)
+    ? 'is corrupt (its checksum does not match)'
+    : 'is not downloaded';
 
   return new Error(
-    `whisper_model_missing: the whisper "${name}" model (${megabytes} MB) is not downloaded. Run again with ` +
+    `whisper_model_missing: the whisper "${name}" model (${megabytes} MB) ${state}. Run again with ` +
       `--download-model (or set LECLAP_WHISPER_DOWNLOAD=1) to fetch it once from ${spec.url} into ${dir} ` +
       '(checksum-verified; your audio never leaves this machine), or point LECLAP_WHISPER_MODEL at a ggml model file.'
   );
@@ -170,11 +199,17 @@ async function download(spec: WhisperModelSpec, target: string, options: EnsureM
   }
 }
 
+function ownModel(file: string): string {
+  if (fs.existsSync(file)) return file;
+
+  throw new Error(`whisper_model_missing: LECLAP_WHISPER_MODEL points at ${file}, which does not exist`);
+}
+
 /** Path of a verified local model file; downloads it first only with the explicit opt-in. */
 export async function ensureWhisperModel(name: WhisperModelName, options: EnsureModelOptions = {}): Promise<string> {
   const env = options.env ?? process.env;
 
-  if (env.LECLAP_WHISPER_MODEL) return env.LECLAP_WHISPER_MODEL;
+  if (env.LECLAP_WHISPER_MODEL) return ownModel(env.LECLAP_WHISPER_MODEL);
 
   const spec = (options.models ?? WHISPER_MODELS)[name];
 

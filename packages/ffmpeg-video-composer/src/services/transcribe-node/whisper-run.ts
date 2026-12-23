@@ -18,6 +18,8 @@ export type ProcessRunner = (
 export interface RawTranscript {
   language?: string;
   words: RawWord[];
+  /** By clause, in a language written without spaces. */
+  clauses?: RawWord[];
 }
 
 const RUN_TIMEOUT_MS = 30 * 60_000;
@@ -53,6 +55,9 @@ export function runProcess(
  */
 export function whisperLanguage(language: string | undefined): string {
   const primary = (language ?? '').split(/[-_]/)[0]?.toLowerCase() ?? '';
+
+  // Whisper names Bokmål by the older code of Norwegian.
+  if (primary === 'nb') return 'no';
 
   return /^[a-z]{2,3}$/.test(primary) ? primary : 'auto';
 }

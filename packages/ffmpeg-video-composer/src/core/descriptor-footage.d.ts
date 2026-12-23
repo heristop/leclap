@@ -18,6 +18,12 @@ export interface TrimSilence {
   edges?: boolean;
   /** Also cut pauses inside the take; `{}` enables it with the defaults. */
   gaps?: { minSilence?: number; margin?: number; threshold?: number };
+  /** Join the pieces with a 10 ms audio crossfade (always so once hesitations are cut). */
+  crossfade?: boolean;
+  /** Blend the picture for 0.1 s at the joins that would jump (default false). */
+  dissolve?: boolean;
+  /** Also cut the spoken hesitations ("euh", "um"): found by Whisper, cut where the audio says (opt-in). */
+  fillers?: { language?: string; model?: 'tiny' | 'base' | 'small'; words?: string[]; margin?: number };
 }
 
 /** One kept window `[from, to]` of the source clip, in source seconds. */
@@ -55,6 +61,12 @@ export interface SectionFootage {
   traits?: MediaTraits;
   /** False when the probed source has no audio stream. */
   hasAudio?: boolean;
+  /** Seconds the picture starts after the file does (see ProbedTraits). */
+  pictureStart?: number;
+  /** Seconds faded out/in around each internal join of `keep` (spoken-hesitation cuts), so a cut never clicks. */
+  joinFade?: number;
+  /** Frames of the picture blended at each internal join of `keep`, 0 for a hard cut (trimSilence.dissolve). */
+  dissolve?: number[];
 }
 
 /** Take-editing options of video / project_video sections (merged into SectionOptions). */
@@ -83,8 +95,12 @@ export interface ProbedTraits {
   /** Coded size of the video stream, before the display rotation in `traits.rotation`. */
   width?: number;
   height?: number;
+  /** Frames per second: the stream's rate, or its average for a variable-frame-rate clip. */
+  frameRate?: number;
   /** The stream's DURATION tag in seconds: set for WebM/MKV recordings whose stream carries no `duration`. */
   tagDuration?: number;
+  /** Seconds the picture starts after the file does, when its sound comes first. `duration` does not count them. */
+  pictureStart?: number;
 }
 
 export type Media = {

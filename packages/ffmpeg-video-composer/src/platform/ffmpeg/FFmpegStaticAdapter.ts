@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { injectable } from 'tsyringe';
 import { promisify } from 'node:util';
+import type { PacketTaker } from '@/core/footage/clock-jumps';
+import { listPacketTimes } from './packet-times-node';
 import type { FFMpegInfos } from '@/core/types';
 import AbstractFFmpeg, { type FFmpegBinaries } from './AbstractFFmpeg';
 import { FFmpegError } from '../../core/errors/FFmpegError';
@@ -28,7 +30,9 @@ interface FFProbeData {
   streams: FFProbeStream[];
 }
 
-function infosFromStreams(videoStream: FFProbeStream | undefined, audioStream: FFProbeStream | undefined): FFMpegInfos {
+function infosFromStreams(streams: FFProbeStream[]): FFMpegInfos {
+  const videoStream = streams.find((s) => s.codec_type === 'video');
+  const audioStream = streams.find((s) => s.codec_type === 'audio');
   const parsedDuration = videoStream ? parseFloat(videoStream.duration) : NaN;
 
   return {
@@ -36,7 +40,7 @@ function infosFromStreams(videoStream: FFProbeStream | undefined, audioStream: F
     videoCodec: videoStream?.codec_name ?? null,
     audioCodec: audioStream?.codec_name ?? null,
     sampleRate: audioStream?.sample_rate ? parseInt(audioStream.sample_rate, 10) : null,
-    ...reportedTraits(videoStream),
+    ...reportedTraits(videoStream, streams),
   };
 }
 
@@ -101,6 +105,12 @@ class FFmpegStaticAdapter extends AbstractFFmpeg {
   override measureTruePeak = async (file: string): Promise<number | null> =>
     this.ffmpegPath ? (await measureLoudness(this.ffmpegPath, file)).truePeak : null;
 
+  override packetTimes = async (file: string, take: PacketTaker): Promise<void> => {
+    if (!this.ffmpegPath) throw new FFmpegError('ffmpeg-static binary not found');
+
+    await listPacketTimes(file, take, this.ffmpegPath);
+  };
+
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     if (!this.ffprobePath) {
       throw new FFmpegError(FFPROBE_MISSING_MESSAGE);
@@ -118,10 +128,7 @@ class FFmpegStaticAdapter extends AbstractFFmpeg {
 
       const info = JSON.parse(stdout) as FFProbeData;
 
-      const videoStream = info.streams.find((s) => s.codec_type === 'video');
-      const audioStream = info.streams.find((s) => s.codec_type === 'audio');
-
-      return infosFromStreams(videoStream, audioStream);
+      return infosFromStreams(info.streams);
     } catch (error) {
       const execError = error as ExecException & { stderr: string };
 

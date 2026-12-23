@@ -7,6 +7,7 @@ import type { MediaTraits, ProbedTraits } from '../types';
 
 /** The subset of an ffprobe stream these traits read. */
 export interface ProbeVideoStream {
+  start_time?: string;
   width?: number;
   height?: number;
   codec_tag_string?: string;
@@ -76,13 +77,21 @@ export function displayRotation(stream: ProbeVideoStream): number {
 
 const TRAIT_KEYS = ['pix_fmt', 'color_transfer', 'color_primaries', 'r_frame_rate', 'side_data_list', 'tags'] as const;
 
-/** The coded size and the DURATION tag (seconds) of a probed video stream, when it reports them. */
-function reportedGeometry(video: ProbeVideoStream): Pick<ProbedTraits, 'width' | 'height' | 'tagDuration'> {
+function reportedRate(video: ProbeVideoStream): number | null {
+  const average = frameRate(video.avg_frame_rate);
+
+  return isVfr(video) ? average : (frameRate(video.r_frame_rate) ?? average);
+}
+
+/** The coded size, the frame rate and the DURATION tag (seconds) of a probed video stream, when it reports them. */
+function reportedGeometry(video: ProbeVideoStream): Omit<ProbedTraits, 'traits'> {
+  const rate = reportedRate(video);
   const tag = parseTagDuration(video.tags?.DURATION ?? video.tags?.duration);
 
   return {
     ...(typeof video.width === 'number' && video.width > 0 ? { width: video.width } : {}),
     ...(typeof video.height === 'number' && video.height > 0 ? { height: video.height } : {}),
+    ...(rate === null ? {} : { frameRate: rate }),
     ...(tag === null ? {} : { tagDuration: tag }),
   };
 }
@@ -96,19 +105,34 @@ function parseTagDuration(value: string | undefined): number | null {
   return parts[0] * 3600 + parts[1] * 60 + parts[2];
 }
 
+// Seconds `stream` starts after the earliest of `streams`, where the file starts.
+function startAfter(stream: ProbeVideoStream, streams: readonly ProbeVideoStream[]): number {
+  const own = Number.parseFloat(stream.start_time ?? '');
+  const all = streams.map(({ start_time }) => Number.parseFloat(start_time ?? '')).filter(Number.isFinite);
+
+  return Number.isFinite(own) ? Number(Math.max(0, own - Math.min(own, ...all)).toFixed(6)) : 0;
+}
+
+/** The second the picture of a probed clip ends at, counted from the start of the file; null when it is not reported. */
+export function pictureEnd(infos: Pick<ProbedTraits, 'pictureStart'> & { duration: number | null }): number | null {
+  return infos.duration === null ? null : infos.duration + (infos.pictureStart ?? 0);
+}
+
 /**
- * `{ traits, width, height, tagDuration }` to spread into an adapter's FFMpegInfos: the traits when the probe
+ * `{ traits, width, height, frameRate, tagDuration }` to spread into an adapter's FFMpegInfos: the traits when the probe
  * reported any trait field (a probe that printed only codec/duration — a minimal mock, a stripped engine —
- * claims nothing), the size and the DURATION tag when present.
+ * claims nothing), the size and the DURATION tag when present, and `pictureStart` when `streams` start before it.
  */
-export function reportedTraits(stream: unknown): ProbedTraits {
+export function reportedTraits(stream: unknown, streams: readonly unknown[] = []): ProbedTraits {
   const video = stream as ProbeVideoStream | undefined;
 
   if (!video) return {};
 
   const traits = TRAIT_KEYS.some((key) => video[key] !== undefined) ? { traits: mediaTraits(video) } : {};
 
-  return { ...traits, ...reportedGeometry(video) };
+  const pictureStart = startAfter(video, streams as ProbeVideoStream[]);
+
+  return { ...traits, ...reportedGeometry(video), ...(pictureStart > 0 && { pictureStart }) };
 }
 
 export function mediaTraits(stream: ProbeVideoStream | undefined): MediaTraits {

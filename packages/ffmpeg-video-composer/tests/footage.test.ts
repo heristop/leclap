@@ -10,7 +10,7 @@ import {
 import { cubeFor } from '@/editor/presets/lut-library';
 import { lutFileStem, parseLutValue, presetLutValue, urlLutValue } from '@/editor/presets/lut-spec';
 import { gradeToFilters, lookToFilters } from '@/editor/presets/looks';
-import { displayRotation, frameRate, mediaTraits, reportedTraits } from '@/core/footage/media-traits';
+import { displayRotation, frameRate, mediaTraits, pictureEnd, reportedTraits } from '@/core/footage/media-traits';
 import {
   clipKeepRanges,
   computeKeepRanges,
@@ -184,7 +184,16 @@ describe('silence keep ranges', () => {
   const params = resolveTrimSilence({ gaps: {} });
 
   it('resolves defaults and the silencedetect filter', () => {
-    expect(params).toEqual({ edges: true, gaps: true, minSilence: 0.6, margin: 0.15, threshold: -35 });
+    expect(params).toEqual({
+      edges: true,
+      gaps: true,
+      minSilence: 0.6,
+      margin: 0.15,
+      threshold: -35,
+      crossfade: false,
+      dissolve: false,
+      fillers: null,
+    });
     expect(resolveTrimSilence(true)).toEqual(params);
     expect(resolveTrimSilence({}).gaps).toBe(false);
     expect(silencedetectFilter(params)).toBe('silencedetect=noise=-35dB:d=0.6');
@@ -316,8 +325,10 @@ describe('footage graph lowering', () => {
 
     expect(args).toBe(
       ' -filter_complex "' +
-        '[0:v]trim=start=0.5:end=1.5,setpts=PTS-STARTPTS[fk0v];[0:a]atrim=start=0.5:end=1.5,asetpts=PTS-STARTPTS[fk0a];' +
-        '[0:v]trim=start=3:end=4,setpts=PTS-STARTPTS[fk1v];[0:a]atrim=start=3:end=4,asetpts=PTS-STARTPTS[fk1a];' +
+        '[0:v]fps=30:start_time=0,split=2[fwv0][fwv1];' +
+        '[fwv0]trim=start=0.5:end=1.5,setpts=PTS-STARTPTS[fk0v];[fwv1]trim=start=3:end=4,setpts=PTS-STARTPTS[fk1v];' +
+        '[0:a]aresample=async=1:first_pts=0,asplit=2[fwa0][fwa1];' +
+        '[fwa0]atrim=start=0.5:end=1.5,asetpts=PTS-STARTPTS[fk0a];[fwa1]atrim=start=3:end=4,asetpts=PTS-STARTPTS[fk1a];' +
         '[fk0v][fk0a][fk1v][fk1a]concat=n=2:v=1:a=1[fkv][fka];' +
         '[fka]afade=t=out:st=1.7:d=0.3,atrim=duration=2[faout];' +
         '[fkv]setsar=1,scale=640:360,setparams=colorspace=bt709[fvout]" -map [fvout] -map [faout] '
@@ -328,7 +339,7 @@ describe('footage graph lowering', () => {
     const silent = footageFilterArgs({ ...base, keep: [[1, 2]], audioIn: null, length: undefined });
 
     expect(silent).toContain(
-      '[0:v]trim=start=1:end=2,setpts=PTS-STARTPTS[fkv];anullsrc=r=44100:cl=stereo,atrim=duration=1[fka]'
+      '[0:v]fps=30:start_time=0,trim=start=1:end=2,setpts=PTS-STARTPTS[fkv];anullsrc=r=44100:cl=stereo,atrim=duration=1[fka]'
     );
     expect(footageFilterArgs({ ...base, tonemap: true, padAudio: true })).toContain(
       '[0:a]apad=whole_dur=2,atrim=duration=2[faout]'
@@ -489,5 +500,24 @@ describe('footage validation', () => {
     });
 
     expect(warnings).toContainEqual(expect.objectContaining({ code: 'trim_silence_host_only', severity: 'info' }));
+  });
+});
+
+describe('a picture that starts after its sound', () => {
+  const streams = [
+    { codec_type: 'audio', start_time: '1.400000' },
+    { codec_type: 'video', start_time: '1.900000', duration: '4.0' },
+  ];
+
+  it('is reported from the start of the file, not from zero', () => {
+    expect(reportedTraits(streams[1], streams).pictureStart).toBe(0.5);
+    expect(reportedTraits(streams[1], [streams[1]]).pictureStart).toBeUndefined();
+    expect(reportedTraits({ duration: '4.0' }, streams).pictureStart).toBeUndefined();
+  });
+
+  it('ends that much later than its length', () => {
+    expect(pictureEnd({ duration: 4, pictureStart: 0.5 })).toBe(4.5);
+    expect(pictureEnd({ duration: 4 })).toBe(4);
+    expect(pictureEnd({ duration: null, pictureStart: 0.5 })).toBeNull();
   });
 });

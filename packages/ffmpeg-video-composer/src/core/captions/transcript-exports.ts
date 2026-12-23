@@ -29,3 +29,4 @@ export {
   type Filler,
   type FindFillersOptions,
 } from '../footage/fillers';
+export { FILLER_LANGUAGES, type FillerLanguage } from '../footage/filler-languages';

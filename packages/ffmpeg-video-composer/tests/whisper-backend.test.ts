@@ -56,7 +56,7 @@ describe('detectWhisperBackend', () => {
 
   it('returns null without any transcriber, and explains how to install one', async () => {
     expect(await detectWhisperBackend({ env: {}, which: none, listFilters: noFilters })).toBeNull();
-    expect(transcriberUnavailable().message).toMatch(/transcriber_unavailable.*whisper-cpp.*--enable-whisper/s);
+    expect(transcriberUnavailable().message).toMatch(/transcriber_unavailable.*brew install whisper\.cpp.*--enable-whisper/s);
   });
 });
 

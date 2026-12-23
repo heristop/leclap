@@ -1,3 +1,5 @@
+import type { PacketTaker } from '@/core/footage/clock-jumps';
+import { packetListArgs, packetReader } from '@/core/footage/packet-times';
 import { inject, injectable } from 'tsyringe';
 import type { FFMpegInfos } from '@/core/types';
 import AbstractFFmpeg, { type FSNode, type VirtualFilesystemFFmpeg } from './AbstractFFmpeg';
@@ -11,7 +13,8 @@ export { FFMPEG_CORE_VERSION, type FFmpegCoreLoader, type FFmpegCoreTarget } fro
 
 interface FFmpegWasm {
   load(config?: { coreURL: string; wasmURL: string }): Promise<void>;
-  exec(args: string[]): Promise<void>;
+  /** Resolves with FFmpeg's exit code. */
+  exec(args: string[]): Promise<number>;
   writeFile(name: string, data: Uint8Array): Promise<void>;
   readFile(name: string): Promise<Uint8Array>;
   deleteFile(name: string): Promise<void>;
@@ -332,8 +335,12 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
       return;
     }
 
+    await this.dropFromMemfs(ffmpeg, outputPath);
+  }
+
+  private async dropFromMemfs(ffmpeg: FFmpegWasm, path: string): Promise<void> {
     try {
-      await ffmpeg.deleteFile(outputPath);
+      await ffmpeg.deleteFile(path);
     } catch {
       // Nothing there: the usual case.
     }
@@ -462,6 +469,36 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
       }
     }
   }
+
+  override packetTimes = async (source: string, take: PacketTaker): Promise<void> => {
+    await this.waitForReady();
+
+    const ffmpeg = this.getFFmpeg();
+    const list = `${source}.packets`;
+    const args = ['-y', ...packetListArgs(source), list];
+
+    // At the path a render reads it from, so the clip is held once.
+    await this.bridgeInputsToMemfs(ffmpeg, args);
+    await this.readyMemfsOutput(ffmpeg, args, list);
+
+    const { errorMessages, recentLog, detach } = this.attachLogCapture(ffmpeg);
+
+    try {
+      const code = await ffmpeg.exec(args);
+
+      if (code !== 0) throw new Error(`exit code ${code}`);
+
+      packetReader(take)(new TextDecoder().decode(await ffmpeg.readFile(list)));
+    } catch (error) {
+      throw new FFmpegError(
+        `FFmpeg WebAssembly could not read the timestamps of ${source}`,
+        FFmpegWasmAdapter.describeFailure(errorMessages, recentLog, error)
+      );
+    } finally {
+      detach();
+      await this.dropFromMemfs(ffmpeg, list);
+    }
+  };
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     const ffmpeg = this.getFFmpeg();

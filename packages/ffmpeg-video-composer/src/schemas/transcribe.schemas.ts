@@ -61,15 +61,47 @@ export const TranscriptRecordSchema = z
   .strict()
   .describe("How a section's pinned words were transcribed.");
 
+const CutWindowSchema = z
+  .tuple([z.number().min(0), z.number().positive()])
+  .refine(([from, to]) => to > from, 'a window ends after it starts');
+
+// Several hours of speech, a cut every few seconds.
+const MAX_WINDOWS = 20_000;
+
+// The prose of this schema lives in take.docs.ts, attached by describeSchemaDocs() (schema-docs.ts).
+export const FillerRecordSchema = z
+  .object({
+    from: z.string(),
+    engine: z.string(),
+    model: z.string().optional(),
+    language: z.string(),
+    languageConfidence: z.number().min(0).max(1).optional(),
+    digest: z.string(),
+    params: z.string(),
+    cuts: z.array(CutWindowSchema).max(MAX_WINDOWS),
+    closed: z.array(CutWindowSchema).max(MAX_WINDOWS).optional(),
+    protect: z.array(CutWindowSchema).max(MAX_WINDOWS),
+    speech: z.array(CutWindowSchema).max(MAX_WINDOWS).optional(),
+    dropped: z.number().int().min(0).optional(),
+    at: z.string().optional(),
+  })
+  .strict();
+
 export const ResolvedRecordsSchema = z
   .object({
     transcripts: z
       .record(z.string(), TranscriptRecordSchema)
       .optional()
       .describe('Pinned transcripts by section name, written by the transcription pass.'),
+    fillers: z
+      .record(z.string(), FillerRecordSchema)
+      .optional()
+      .describe('Pinned spoken-hesitation cuts by section name (trimSilence.fillers), written by `leclap transcribe`.'),
   })
   .strict()
   .describe('What resolve passes pinned into this descriptor; renders only read the pinned values.');
 
+export type TranscribeModelName = (typeof TRANSCRIBE_MODELS)[number];
 export type TranscribeRequest = z.infer<typeof TranscribeSchema>;
+export type FillerRecord = z.infer<typeof FillerRecordSchema>;
 export type TranscriptRecord = z.infer<typeof TranscriptRecordSchema>;

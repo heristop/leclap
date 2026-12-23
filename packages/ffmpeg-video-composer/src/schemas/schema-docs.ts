@@ -13,6 +13,9 @@ import { LAYER_COMPOSITE_DOCS } from './layer-composite.docs';
 import { RemoveBlackSchema } from './layer-composite.schemas';
 import { ComparisonLayoutSchema } from './layout.schemas';
 import { WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
+import { TAKE_DOCS } from './take.docs';
+import { TrimSilenceSchema } from './take.schemas';
+import { FillerRecordSchema } from './transcribe.schemas';
 import { schemaAtPath, type DocRoot } from './schema-doc-paths';
 
 export { innerSchema, schemaMembers } from './schema-doc-paths';
@@ -24,6 +27,8 @@ const ROOTS: Readonly<Record<string, DocRoot | undefined>> = {
   ComparisonLayoutSchema,
   WalkthroughLayoutSchema,
   RemoveBlackSchema,
+  TrimSilenceSchema,
+  FillerRecordSchema,
 };
 
 const DOCS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -31,6 +36,7 @@ const DOCS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ComparisonLayoutSchema: COMPARISON_DOCS,
   WalkthroughLayoutSchema: WALKTHROUGH_DOCS,
   ...LAYER_COMPOSITE_DOCS,
+  ...TAKE_DOCS,
 };
 
 /** Every docs entry with the schema it describes (undefined when its root or path names none). */

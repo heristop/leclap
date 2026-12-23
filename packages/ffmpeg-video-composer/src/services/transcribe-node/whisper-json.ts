@@ -52,8 +52,14 @@ function extend(word: Building, token: WhisperToken, text: string): void {
   if (typeof token.t_dtw === 'number' && token.t_dtw >= 0 && !PUNCTUATION.test(text)) word.dtw = token.t_dtw / 100;
 }
 
-function appendToken(words: RawWord[], current: Building | null, token: WhisperToken, text: string): Building {
-  if (current !== null && !text.startsWith(' ')) {
+function appendToken(
+  words: RawWord[],
+  current: Building | null,
+  token: WhisperToken,
+  text: string,
+  opens: (current: Building, text: string) => boolean
+): Building {
+  if (current !== null && !opens(current, text)) {
     extend(current, token, text);
 
     return current;
@@ -67,7 +73,19 @@ function appendToken(words: RawWord[], current: Building | null, token: WhisperT
   return next;
 }
 
-function tokenWords(tokens: readonly WhisperToken[]): RawWord[] {
+// Written without spaces: a phrase comes back as one word.
+const UNSPACED = new Set(['ja', 'zh']);
+const CLAUSE_END = /[、，。！？；,.!?;]\s*$/;
+
+function opensWord(_current: Building, text: string): boolean {
+  return text.startsWith(' ');
+}
+
+function opensClause(current: Building, text: string): boolean {
+  return CLAUSE_END.test(current.text) && !PUNCTUATION.test(text);
+}
+
+function tokenWords(tokens: readonly WhisperToken[], opens: typeof opensWord): RawWord[] {
   const words: RawWord[] = [];
   let current: Building | null = null;
 
@@ -76,7 +94,7 @@ function tokenWords(tokens: readonly WhisperToken[]): RawWord[] {
 
     if (!text || SPECIAL.test(text.trim())) continue;
 
-    current = appendToken(words, current, token, text);
+    current = appendToken(words, current, token, text, opens);
   }
 
   if (current?.text.trim()) words.push(finish(current));
@@ -84,16 +102,25 @@ function tokenWords(tokens: readonly WhisperToken[]): RawWord[] {
   return words;
 }
 
-/** The language and raw words of a whisper.cpp JSON transcript. Throws on anything else. */
-export function parseWhisperJson(json: unknown): { language?: string; words: RawWord[] } {
+/**
+ * The language and raw words of a whisper.cpp JSON transcript, with its clauses in a language written without spaces.
+ * Throws on anything else.
+ */
+export function parseWhisperJson(json: unknown): { language?: string; words: RawWord[]; clauses?: RawWord[] } {
   const data = json as WhisperJson | null;
 
   if (!data || !Array.isArray(data.transcription)) {
     throw new Error('not a whisper.cpp JSON transcript (no "transcription" array)');
   }
 
-  const words = data.transcription.flatMap((segment) => tokenWords(segment.tokens ?? []));
+  const segments = data.transcription.map((segment) => segment.tokens ?? []);
+  const words = segments.flatMap((tokens) => tokenWords(tokens, opensWord));
   const language = typeof data.result?.language === 'string' ? data.result.language : undefined;
 
-  return { ...(language === undefined ? {} : { language }), words };
+  return {
+    ...(language === undefined ? {} : { language }),
+    words,
+    ...(language !== undefined &&
+      UNSPACED.has(language) && { clauses: segments.flatMap((tokens) => tokenWords(tokens, opensClause)) }),
+  };
 }

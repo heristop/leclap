@@ -34,3 +34,21 @@ describe('rewriteArgv', () => {
     expect(rewriteArgv([], KNOWN_COMMANDS)).toEqual([]);
   });
 });
+
+describe('a --fillers without a language', () => {
+  const rewrite = (...argv: string[]) => rewriteArgv(['transcribe', ...argv], KNOWN_COMMANDS).slice(1);
+
+  it.each([
+    ['last', ['take.mp4', '--fillers'], ['take.mp4', '--fillers=auto']],
+    ['before another flag', ['take.mp4', '--fillers', '--autotrim'], ['take.mp4', '--fillers=auto', '--autotrim']],
+    ['before the video', ['--fillers', 'take.mp4'], ['--fillers=auto', 'take.mp4']],
+    ['before a path', ['--autotrim', '--fillers', './my takes/a'], ['--autotrim', '--fillers=auto', './my takes/a']],
+  ])('detects it when it comes %s', (_place, argv, expected) => {
+    expect(rewrite(...argv)).toEqual(expected);
+  });
+
+  it('keeps the language given, in both forms', () => {
+    expect(rewrite('--fillers', 'fr', 'take.mp4')).toEqual(['--fillers', 'fr', 'take.mp4']);
+    expect(rewrite('take.mp4', '--fillers=fr-CA')).toEqual(['take.mp4', '--fillers=fr-CA']);
+  });
+});

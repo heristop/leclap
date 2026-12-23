@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import type { FFMpegInfos } from '../../core/types';
 import AbstractFFmpeg, { type FFmpegBinaries } from './AbstractFFmpeg';
 import { FFmpegError } from '../../core/errors/FFmpegError';
+import type { PacketTaker } from '../../core/footage/clock-jumps';
+import { listPacketTimes } from './packet-times-node';
 import { reportedTraits } from '../../core/footage/media-traits';
 import { parseCommand } from './parse-command';
 import { spawnFailure, tailStderr } from './tail-stderr';
@@ -62,6 +64,9 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
   override measureTruePeak = async (file: string): Promise<number | null> =>
     (await measureLoudness(ffmpegBinary(), file)).truePeak;
 
+  override packetTimes = (file: string, take: PacketTaker): Promise<void> =>
+    listPacketTimes(file, take, ffmpegBinary());
+
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     try {
       const { stdout } = await getPerfTimer().span('ffmpeg:getInfos', () =>
@@ -81,7 +86,7 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
         videoCodec: videoStream?.codec_name ?? null,
         audioCodec: audioStream?.codec_name ?? null,
         sampleRate: audioStream?.sample_rate ? parseInt(audioStream.sample_rate, 10) : null,
-        ...reportedTraits(videoStream),
+        ...reportedTraits(videoStream, info.streams),
       };
     } catch (error) {
       const execError = error as ExecException & { stderr: string };

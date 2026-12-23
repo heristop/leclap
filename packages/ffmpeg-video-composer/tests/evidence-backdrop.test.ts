@@ -54,7 +54,8 @@ describe('the backdrop of an evidence video', () => {
 
 // Two copies of one picture on each side of a transition, compared with the picture itself.
 function drift(transition: string): number {
-  const still = 'testsrc2=s=160x90:r=10:d=1,trim=end_frame=1,loop=loop=19:size=1,setpts=N/10/TB,format=gbrp';
+  // Some FFmpeg releases drop the frame rate on `setpts`, and xfade needs one: `fps` states it again.
+  const still = 'testsrc2=s=160x90:r=10:d=1,trim=end_frame=1,loop=loop=19:size=1,setpts=N/10/TB,fps=10,format=gbrp';
   const out = execFileSync(
     ffmpeg,
     [

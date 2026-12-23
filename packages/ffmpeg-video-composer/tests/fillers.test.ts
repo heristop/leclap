@@ -54,6 +54,17 @@ describe('isFiller', () => {
     }
   });
 
+  it('takes the letter M for an initial, and a held "mmm" for a hesitation', () => {
+    for (const language of ['en', 'es', 'it']) {
+      expect(isFiller('M', language)).toBe(false);
+      expect(isFiller('M.', language)).toBe(false);
+      expect(isFiller('Mmm,', language)).toBe(true);
+    }
+
+    expect(isFiller('Mm', 'en')).toBe(true);
+    expect(isFiller('Hmmm', 'en')).toBe(true);
+  });
+
   it('knows nothing without a supported language', () => {
     expect(isFiller('euh', undefined)).toBe(false);
     expect(isFiller('um', 'ja')).toBe(false);

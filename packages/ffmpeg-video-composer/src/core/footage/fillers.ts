@@ -25,13 +25,18 @@ const PROMPTS: Readonly<Record<CaptionLanguage, string>> = {
   it: 'Ehm, allora, eh, penso che, mmm, sia una buona idea.',
 };
 
-/** Lower case, straight apostrophes, no surrounding punctuation, stretched letters collapsed ("Euuuh…" → "euh"). */
+/**
+ * Lower case, straight apostrophes, no surrounding punctuation, stretched letters collapsed ("Euuuh…" → "euh"). A
+ * held single letter keeps two ("Mmm" → "mm"): one alone is an initial, never a hesitation.
+ */
 export function normalizeFiller(word: string): string {
-  return word
+  const letters = word
     .toLowerCase()
     .replace(/[’`]/g, "'")
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
-    .replace(/(\p{L})\1+/gu, '$1');
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const collapsed = letters.replace(/(\p{L})\1+/gu, '$1');
+
+  return collapsed.length === 1 && letters.length > 1 ? collapsed.repeat(2) : collapsed;
 }
 
 const NORMALIZED: Readonly<Record<CaptionLanguage, ReadonlySet<string>>> = {

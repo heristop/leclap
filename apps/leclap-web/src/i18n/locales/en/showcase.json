@@ -329,7 +329,7 @@
       "subtitle": "A real interview, as filmed and then autotrimmed, in the same frame. Turn the sound on: the joins are the part worth checking.",
       "name": "Autotrim, before and after",
       "credits": "Footage",
-      "changes": "Changes made: an excerpt, with its hesitations cut by LeClap, plus titles and captions.",
+      "changes": "Changes made: a cropped excerpt, with its hesitations cut by LeClap, plus titles and captions.",
       "disclaimer": "Shown for demonstration only. The people shown and The Green Interview are not affiliated with LeClap and do not endorse it."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "Hesitations depend on the language.",
-        "body": "They are cut in the languages listed above. Silences go in any language."
+        "body": "Autotrim detects it, or you name it: --fillers fr. Hesitations are cut in the languages listed above, silences in any language."
       },
       "local": {
         "title": "No upload.",

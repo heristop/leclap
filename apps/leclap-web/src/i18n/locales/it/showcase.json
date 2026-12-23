@@ -329,7 +329,7 @@
       "subtitle": "Un’intervista vera, com’è stata girata e poi con autotrim, nella stessa inquadratura. Accendi l’audio: sono le giunzioni la parte da controllare.",
       "name": "Autotrim, prima e dopo",
       "credits": "Riprese",
-      "changes": "Modifiche: un estratto, con le esitazioni tagliate da LeClap e con titoli e sottotitoli aggiunti.",
+      "changes": "Modifiche: un estratto ritagliato, con le esitazioni tagliate da LeClap e con titoli e sottotitoli aggiunti.",
       "disclaimer": "Mostrato solo a scopo dimostrativo. Le persone riprese e The Green Interview non sono affiliate a LeClap e non lo sostengono."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "Le esitazioni dipendono dalla lingua.",
-        "body": "Si tagliano nelle lingue elencate sopra. I silenzi, in qualsiasi lingua."
+        "body": "Autotrim la rileva, oppure la indichi tu: --fillers it. Le esitazioni si tagliano nelle lingue elencate sopra, i silenzi in tutte."
       },
       "local": {
         "title": "Nessun caricamento.",

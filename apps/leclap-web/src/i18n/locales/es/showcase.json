@@ -329,7 +329,7 @@
       "subtitle": "Una entrevista real, tal como se grabó y después con autotrim, en el mismo encuadre. Activa el sonido: lo que hay que comprobar son los empalmes.",
       "name": "Autotrim, antes y después",
       "credits": "Imágenes",
-      "changes": "Cambios: un extracto, con las vacilaciones cortadas por LeClap y con títulos y subtítulos añadidos.",
+      "changes": "Cambios: un extracto reencuadrado, con las vacilaciones cortadas por LeClap y con títulos y subtítulos añadidos.",
       "disclaimer": "Se muestra solo como demostración. Las personas que aparecen y The Green Interview no están afiliadas a LeClap ni lo respaldan."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "Las vacilaciones dependen del idioma.",
-        "body": "Se cortan en los idiomas de la lista de arriba. Los silencios, en cualquiera."
+        "body": "Autotrim lo detecta, o lo indicas tú: --fillers es. Las vacilaciones se cortan en los idiomas de la lista de arriba, los silencios en cualquiera."
       },
       "local": {
         "title": "Sin subidas.",

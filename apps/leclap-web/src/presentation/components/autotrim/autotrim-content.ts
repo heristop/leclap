@@ -8,8 +8,8 @@ export const AUTOTRIM_STEPS = ['spot', 'snap', 'join'] as const;
 /** The two jobs `--autotrim` does, and the two together: each with the flags that ask for it. */
 export const AUTOTRIM_GOALS = [
   { id: 'silences', flags: '--autotrim' },
-  { id: 'both', flags: '--autotrim --fillers en' },
-  { id: 'hesitations', flags: '--autotrim --fillers en --keep-pauses' },
+  { id: 'both', flags: '--autotrim --fillers' },
+  { id: 'hesitations', flags: '--autotrim --fillers --keep-pauses' },
 ] as const;
 
 /**

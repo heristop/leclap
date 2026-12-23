@@ -357,7 +357,7 @@ describe('autotrim page', () => {
     const html = pages.en['/autotrim'];
 
     for (const figure of ['53%', '66%', '93%']) expect(html).toContain(figure);
-    for (const flags of ['--autotrim', '--autotrim --fillers en', '--autotrim --fillers en --keep-pauses']) {
+    for (const flags of ['--autotrim', '--autotrim --fillers', '--autotrim --fillers --keep-pauses']) {
       expect(html).toContain(`>${flags}</code>`);
     }
 

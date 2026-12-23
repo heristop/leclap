@@ -329,7 +329,7 @@
       "subtitle": "Une vraie interview, avant puis après autotrim, dans le même cadre. Mettez le son : ce sont les raccords qu’il faut écouter.",
       "name": "Autotrim, avant et après",
       "credits": "Images",
-      "changes": "Modifications : un extrait, dont LeClap a coupé les hésitations, avec des titres et des sous-titres ajoutés.",
+      "changes": "Modifications : un extrait recadré, dont LeClap a coupé les hésitations, avec des titres et des sous-titres ajoutés.",
       "disclaimer": "Extrait présenté à titre de démonstration uniquement. Les personnes filmées et The Green Interview ne sont pas affiliés à LeClap et ne le cautionnent pas."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "Les hésitations dépendent de la langue.",
-        "body": "Elles sont coupées dans les langues de la liste ci-dessus. Les silences, dans toutes."
+        "body": "Autotrim la détecte, ou vous la précisez : --fillers fr. Les hésitations sont coupées dans les langues de la liste ci-dessus, les silences dans toutes."
       },
       "local": {
         "title": "Aucun envoi.",

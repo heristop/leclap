@@ -329,7 +329,7 @@
       "subtitle": "Uma entrevista real, como foi gravada e depois com autotrim, no mesmo enquadramento. Ligue o som: as emendas são a parte que vale conferir.",
       "name": "Autotrim, antes e depois",
       "credits": "Imagens",
-      "changes": "Alterações: um trecho, com as hesitações cortadas pelo LeClap e com títulos e legendas acrescentados.",
+      "changes": "Alterações: um trecho reenquadrado, com as hesitações cortadas pelo LeClap e com títulos e legendas acrescentados.",
       "disclaimer": "Exibido apenas para demonstração. As pessoas mostradas e The Green Interview não são afiliadas ao LeClap nem o endossam."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "As hesitações dependem do idioma.",
-        "body": "Elas são cortadas nos idiomas da lista acima. Os silêncios, em qualquer idioma."
+        "body": "O autotrim detecta o idioma, ou você indica: --fillers pt. As hesitações são cortadas nos idiomas da lista acima, os silêncios em qualquer um."
       },
       "local": {
         "title": "Sem upload.",

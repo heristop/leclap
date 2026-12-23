@@ -329,7 +329,7 @@
       "subtitle": "Ein echtes Interview, erst wie gedreht, dann nach Autotrim, im selben Bildausschnitt. Ton an: Auf die Übergänge kommt es an.",
       "name": "Autotrim, vorher und nachher",
       "credits": "Material",
-      "changes": "Änderungen: ein Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
+      "changes": "Änderungen: ein beschnittener Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
       "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und empfehlen es nicht."
     },
     "how": {
@@ -398,7 +398,7 @@
       },
       "language": {
         "title": "Verzögerungslaute hängen von der Sprache ab.",
-        "body": "Geschnitten werden sie in den oben genannten Sprachen. Stille geht in jeder Sprache."
+        "body": "Autotrim erkennt sie, oder Sie geben sie an: --fillers de. Verzögerungslaute werden in den oben aufgeführten Sprachen geschnitten, Stille in jeder."
       },
       "local": {
         "title": "Kein Upload.",

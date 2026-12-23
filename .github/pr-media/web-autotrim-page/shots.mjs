@@ -2,8 +2,8 @@
 // 390x844, DPR 2, light and dark. After: the hero with the take as filmed, the take autotrimmed (scrolled until the
 // fold is done), then the film, the numbers and the "one flag" sections. Writes PNGs to the output folder.
 //
-// Usage: node shots.mjs <outDir>   with BEFORE (default http://127.0.0.1:5393) and AFTER (http://127.0.0.1:5391)
-// dev servers running (`vite --port <p>` in apps/leclap-web of each worktree).
+// Usage: node shots.mjs <outDir>   with AFTER (default http://127.0.0.1:5391), and BEFORE for the base, dev servers
+// running (`vite --port <p>` in apps/leclap-web of each worktree). Without BEFORE, the before PNGs in <outDir> stay.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const require = createRequire(path.join(ROOT, 'apps/leclap-web/package.json'));
 const { chromium } = require('@playwright/test');
 
 const OUT = path.resolve(process.argv[2] ?? 'build/autotrim-evidence/shots');
-const BEFORE = process.env.BEFORE ?? 'http://127.0.0.1:5393';
+const BEFORE = process.env.BEFORE;
 const AFTER = process.env.AFTER ?? 'http://127.0.0.1:5391';
 const SIZES = { 1440: { width: 1440, height: 900 }, 390: { width: 390, height: 844 } };
 fs.mkdirSync(OUT, { recursive: true });
@@ -44,9 +44,11 @@ const sectionTop = (page, sel) =>
 
 for (const [w, viewport] of Object.entries(SIZES)) {
   for (const theme of ['light', 'dark']) {
-    const before = await open(BEFORE, viewport, theme);
-    await before.page.screenshot({ path: path.join(OUT, `before-${w}-${theme}.png`) });
-    await before.ctx.close();
+    if (BEFORE) {
+      const before = await open(BEFORE, viewport, theme);
+      await before.page.screenshot({ path: path.join(OUT, `before-${w}-${theme}.png`) });
+      await before.ctx.close();
+    }
 
     const { ctx, page } = await open(AFTER, viewport, theme);
     await page.screenshot({ path: path.join(OUT, `after-hero-${w}-${theme}.png`) });

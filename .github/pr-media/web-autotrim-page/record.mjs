@@ -1,10 +1,12 @@
-// Records the new /autotrim page for the PR video: one walkthrough capture at 1280x600 (the evidence
-// pane is wide: a 4:3 capture would sit small between two bars), motion on, so the scroll-driven fold and settle play. The take folds its hesitations away as
-// the page scrolls down and unfolds them as it scrolls back up, a side is picked and a cut is pressed, then the film, the passes, the numbers,
-// the command and the languages. The mouse goes through the engine's pointer recorder (recordCursor), so the capture
-// gets its track: <out>/walk.webm and walk.cursor.json. Step times and focus regions are written into content.json.
+// Records the new /autotrim page for the PR video: one walkthrough capture at the size of the evidence pane
+// (1216x444 in the 1280x720 video), so the page fills it and its text is drawn 1:1. Motion is on: the take folds its
+// hesitations away as the page scrolls down and unfolds them as it scrolls back up, a side is picked and a cut is
+// pressed, then the film, the passes, the numbers, the flags, the needs and the languages. The mouse goes through the
+// engine's pointer recorder (recordCursor), so the capture gets its track: <out>/walk.webm and walk.cursor.json.
+// Step times and focus regions are written into content.json.
 //
 // Usage: node record.mjs <outDir>   with AFTER (default http://127.0.0.1:5391) a dev server of the branch.
+// evidence.sh runs it with the stills and the render.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -17,9 +19,10 @@ const { chromium } = require('@playwright/test');
 
 const OUT = path.resolve(process.argv[2] ?? 'build/autotrim-evidence');
 const AFTER = process.env.AFTER ?? 'http://127.0.0.1:5391';
-const SIZE = { width: 1280, height: 600 };
+const SIZE = { width: 1216, height: 444 };
 const CONTENT = path.join(import.meta.dirname, 'content.json');
 const GLIDE_STEPS = 10;
+const MARGIN = 24;
 const NEEDS = '#use .settle:has(> dl)';
 const LANGUAGES = '#use .settle:has(> h3):not(:has(> dl))';
 fs.mkdirSync(OUT, { recursive: true });
@@ -50,10 +53,19 @@ const box = async (locator) => {
   const b = await locator.boundingBox();
   return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
 };
-const inside = ({ x, y, w, h }) => {
-  const x0 = Math.max(0, x);
-  const y0 = Math.max(0, y);
-  return { x: x0, y: y0, w: Math.min(SIZE.width, x + w) - x0, h: Math.min(SIZE.height, y + h) - y0 };
+// The region to point at, with room for the spotlight's soft edge. One that covers most of the pane is left out: the
+// whole capture shows instead.
+const region = ({ x, y, w, h }) => {
+  const x0 = Math.max(0, x - MARGIN);
+  const y0 = Math.max(0, y - MARGIN);
+  const focus = {
+    x: x0,
+    y: y0,
+    w: Math.min(SIZE.width, x + w + MARGIN) - x0,
+    h: Math.min(SIZE.height, y + h + MARGIN) - y0,
+  };
+
+  return focus.w * focus.h > 0.75 * SIZE.width * SIZE.height ? undefined : focus;
 };
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -77,7 +89,16 @@ await page.addStyleTag({ content: 'body header.fixed { display: none !important;
 await sleep(800);
 
 const steps = [];
-const step = async (locator) => steps.push({ at: tenth(now() - start), focus: inside(await box(locator)) });
+const step = async (locator) => steps.push({ at: tenth(now() - start), focus: region(await box(locator)) });
+// Brings a block to the middle of the pane, or its top when it is taller. The blocks settle as they rise, so the
+// place is measured again once there.
+const frame = async (locator, ms) => {
+  for (const duration of [ms, 250]) {
+    const b = await box(locator);
+    const above = Math.max(MARGIN, (SIZE.height - b.h) / 2);
+    await glide(page, Math.round((await page.evaluate(() => scrollY)) + b.y - above), duration);
+  }
+};
 
 const h1 = await box(page.locator('h1'));
 await cursor.move(h1.x + h1.w * 0.5, h1.y + h1.h * 0.5);
@@ -95,44 +116,56 @@ const strip = page.locator('.take-strip');
 const stripTop = await top(page, '.take-strip');
 // Its hesitations have all folded out once its middle is at the viewport's.
 const folded = stripTop + Math.round(((await box(strip)).h - SIZE.height) / 2) + 8;
+const open = stripTop - MARGIN;
+await glide(page, open, 1400);
 await step(strip);
-await glide(page, folded, 2600);
-await sleep(1000);
-await step(strip);
-await glide(page, Math.max(0, stripTop - 330), 2000);
+await sleep(500);
+await glide(page, folded, 3000);
 await sleep(700);
-await glide(page, folded, 1400);
-await sleep(400);
+await step(strip);
+await glide(page, open, 2400);
+await sleep(700);
 
 // Or pick a side.
 await step(strip);
+await cursor.click(page.getByRole('tab', { name: /^autotrimmed/i }), { steps: GLIDE_STEPS });
+await sleep(1500);
 await cursor.click(page.getByRole('tab', { name: /as filmed/i }), { steps: GLIDE_STEPS });
-await sleep(1300);
+await sleep(900);
 
 // The cuts, up close: press one and it plays as filmed, then autotrimmed, a playhead crossing each lane.
 const firstCut = page.getByRole('button', { name: /^Cut 1 of/ });
-await glide(page, (await top(page, '.take-strip ul')) - 90, 1200);
+const bench = page.locator('.take-strip div:has(> ul)');
+await frame(bench, 1200);
 await sleep(200);
-await step(page.locator('.take-strip div:has(> ul)'));
+await step(bench);
 await cursor.click(firstCut, { steps: GLIDE_STEPS });
 await sleep(6700);
 
-for (const [sel, offset, hold] of [
-  ['#demo', 120, 3000],
-  ['#how', 120, 2800],
-  ['#quality', 120, 3000],
-  ['#use', 120, 3400],
-  [NEEDS, -60, 3200],
-  [LANGUAGES, -40, 3200],
+for (const [sel, hold] of [
+  ['#demo :is(img, video)', 3000],
+  ['#how ol', 3000],
+  ['#quality div:has(> table)', 3000],
+  ['#use ul:has(code)', 3400],
+  [NEEDS, 3400],
 ]) {
-  await glide(page, (await top(page, sel)) + offset, 1800);
-  await sleep(300);
-  const target = [NEEDS, LANGUAGES].includes(sel) ? page.locator(sel) : page.locator(sel).locator('> div').first();
+  const target = page.locator(sel).first();
+  await frame(target, 1800);
+  await sleep(200);
   await step(target);
   const b = await box(target);
-  await cursor.move(b.x + Math.min(b.w * 0.5, 600), Math.min(b.y + 60, SIZE.height - 60), { steps: GLIDE_STEPS });
+  await cursor.move(b.x + b.w * 0.5, Math.min(b.y + b.h * 0.6, SIZE.height - 60), { steps: GLIDE_STEPS });
   await sleep(hold);
 }
+
+// The languages: taller than the pane, so the page goes through the list down to its note.
+const languages = page.locator(LANGUAGES);
+await frame(languages, 1800);
+steps.push({ at: tenth(now() - start) });
+await sleep(1600);
+const list = await box(languages);
+await glide(page, (await page.evaluate(() => scrollY)) + Math.max(0, list.y + list.h + MARGIN - SIZE.height), 3600);
+await sleep(2200);
 
 const end = now();
 const video = page.video();

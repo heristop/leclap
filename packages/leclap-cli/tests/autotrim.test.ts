@@ -5,12 +5,19 @@ describe('parseAutotrim', () => {
   const on = { input: 'talk.mp4', autotrim: true };
 
   it('cuts silences alone, without a language', () => {
-    expect(parseAutotrim(on)).toEqual({ keepPauses: false });
+    expect(parseAutotrim(on)).toEqual({ hesitations: false, keepPauses: false });
   });
 
   it('cuts silences and hesitations with --fillers, hesitations only with --keep-pauses', () => {
-    expect(parseAutotrim({ ...on, fillers: 'fr' })).toEqual({ language: 'fr', keepPauses: false });
-    expect(parseAutotrim({ ...on, fillers: 'fr', keepPauses: true })).toEqual({ language: 'fr', keepPauses: true });
+    const french = { hesitations: true, language: 'fr' };
+
+    expect(parseAutotrim({ ...on, fillers: 'fr' })).toEqual({ ...french, keepPauses: false });
+    expect(parseAutotrim({ ...on, fillers: 'fr', keepPauses: true })).toEqual({ ...french, keepPauses: true });
+  });
+
+  it('leaves the language to the detection with a bare --fillers, unless --language names it', () => {
+    expect(parseAutotrim({ ...on, fillers: 'auto' })).toEqual({ hesitations: true, keepPauses: false });
+    expect(parseAutotrim({ ...on, fillers: 'auto', language: 'fr' })).toMatchObject({ language: 'fr' });
   });
 
   it('refuses --keep-pauses when nothing would be cut', () => {
@@ -47,21 +54,24 @@ describe('autotrimOption', () => {
   it('turns each mode into its trimSilence option', () => {
     const silences = { edges: true, gaps: { threshold: -42 }, crossfade: true };
 
-    expect(autotrimOption({ keepPauses: false }, -42)).toEqual(silences);
-    expect(autotrimOption({ keepPauses: false, language: 'fr', model: 'tiny' }, -42)).toEqual({
+    expect(autotrimOption({ hesitations: false, keepPauses: false }, -42)).toEqual(silences);
+    expect(autotrimOption({ hesitations: true, keepPauses: false, language: 'fr', model: 'tiny' }, -42)).toEqual({
       ...silences,
       fillers: { language: 'fr', model: 'tiny' },
     });
-    expect(autotrimOption({ keepPauses: true, language: 'fr' }, null)).toEqual({
+    expect(autotrimOption({ hesitations: true, keepPauses: true, language: 'fr' }, null)).toEqual({
       edges: false,
       crossfade: true,
       fillers: { language: 'fr' },
     });
+    expect(autotrimOption({ hesitations: true, keepPauses: true }, null)).toMatchObject({ fillers: {} });
   });
 
   it('cuts no silence when the threshold cannot be found', () => {
-    expect(autotrimOption({ keepPauses: false }, null)).toBeUndefined();
-    expect(autotrimOption({ keepPauses: false, language: 'fr' }, null)).toMatchObject({ edges: false });
+    expect(autotrimOption({ hesitations: false, keepPauses: false }, null)).toBeUndefined();
+    expect(autotrimOption({ hesitations: true, keepPauses: false, language: 'fr' }, null)).toMatchObject({
+      edges: false,
+    });
   });
 });
 
@@ -98,7 +108,11 @@ describe('formatAutotrim', () => {
   const out = '/clips/talk.trimmed.mp4';
 
   it('counts silences and hesitations apart, then the total', () => {
-    const lines = formatAutotrim({ silences, fillers, removed: 2.25 }, { language: 'fr', keepPauses: false }, out);
+    const lines = formatAutotrim(
+      { silences, fillers, removed: 2.25 },
+      { hesitations: true, language: 'fr', keepPauses: false },
+      out
+    );
     const text = lines.join('\n');
 
     expect(text).toContain('1 silence cut, 1.50 s');
@@ -110,15 +124,47 @@ describe('formatAutotrim', () => {
   });
 
   it('says nothing of what it was not asked to look at', () => {
-    const quiet = formatAutotrim({ silences, fillers: [], removed: 1.5 }, { keepPauses: false }, out).join('\n');
-    const spoken = formatAutotrim({ silences: [], fillers, removed: 0.75 }, { language: 'fr', keepPauses: true }, out);
+    const quiet = formatAutotrim(
+      { silences, fillers: [], removed: 1.5 },
+      { hesitations: false, keepPauses: false },
+      out
+    ).join('\n');
+    const spoken = formatAutotrim(
+      { silences: [], fillers, removed: 0.75 },
+      { hesitations: true, language: 'fr', keepPauses: true },
+      out
+    );
 
     expect(quiet).not.toContain('hesitation');
     expect(spoken.join('\n')).not.toContain('silence');
   });
 
+  it('names the language it detected, with its confidence', () => {
+    const record = {
+      from: 'take',
+      engine: 'whisper.cpp',
+      language: 'fr',
+      languageConfidence: 0.976,
+      digest: 'sha256:a',
+      params: 'p',
+      cuts: fillers,
+      protect: [],
+    };
+    const lines = formatAutotrim(
+      { silences: [], fillers, removed: 0.75, record },
+      { hesitations: true, keepPauses: true },
+      out
+    );
+
+    expect(lines[0]).toContain('language detected: fr (confidence 0.98)');
+  });
+
   it('says so when there is nothing to cut', () => {
-    const lines = formatAutotrim({ silences: [], fillers: [], removed: 0 }, { keepPauses: false }, out);
+    const lines = formatAutotrim(
+      { silences: [], fillers: [], removed: 0 },
+      { hesitations: false, keepPauses: false },
+      out
+    );
 
     expect(lines.join('\n')).toContain('nothing to cut');
   });

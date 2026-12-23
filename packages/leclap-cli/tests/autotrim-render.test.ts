@@ -110,7 +110,7 @@ afterAll(() => {
 
 describe('autotrimVideo on the real engine', () => {
   it('cuts the edges and the long pauses alone, without a model', async () => {
-    const { trim, output, lines } = await autotrimVideo({ input: take, keepPauses: false });
+    const { trim, output, lines } = await autotrimVideo({ input: take, hesitations: false, keepPauses: false });
 
     expect(output).toBe(path.join(work, "it's a take (2).trimmed.mp4"));
     expect(trim.silences).toHaveLength(2);
@@ -121,7 +121,13 @@ describe('autotrimVideo on the real engine', () => {
   }, 120_000);
 
   it('cuts the hesitations too with a language, and loses no word', async () => {
-    const { trim, output } = await autotrimVideo({ input: take, language: 'fr', keepPauses: false, service });
+    const { trim, output } = await autotrimVideo({
+      input: take,
+      hesitations: true,
+      language: 'fr',
+      keepPauses: false,
+      service,
+    });
 
     expect(trim.silences).toHaveLength(2);
     expect(trim.fillers).toHaveLength(1);
@@ -129,8 +135,39 @@ describe('autotrimVideo on the real engine', () => {
     expect(Math.abs(voiced(output) - (voiced(take) - 0.4))).toBeLessThan(0.06);
   }, 120_000);
 
+  it('never cuts the words of a second voice 20 dB under the main one when a transcript names them', async () => {
+    const aside = `aevalsrc='0.5*sin(2*PI*440*t)*(between(t,0,1)+between(t,4.2,5)+0.1*between(t,2.2,2.8))+0.002*(2*random(0)-1)':s=44100:d=5`;
+    const input = makeClip('aside.mp4', { sound: aside });
+    const heard = async () => ({
+      engine: 'whisper.cpp',
+      language: 'fr',
+      words: [
+        { text: 'voilà.', start: 0, end: 1, confidence: 0.9 },
+        { text: 'Vraiment ?', start: 2.3, end: 2.6, confidence: 0.7 },
+        { text: 'Oui.', start: 4.2, end: 5, confidence: 0.9 },
+      ],
+    });
+    const { trim } = await autotrimVideo({
+      input,
+      hesitations: true,
+      language: 'fr',
+      keepPauses: false,
+      service: { ...service, transcribe: heard },
+    });
+
+    expect(trim.silences).toHaveLength(2);
+    expect(trim.silences.every(([from, to]) => to <= 2.21 || from >= 2.79)).toBe(true);
+    expect(trim.keep.some(([from, to]) => from <= 2.2 && to >= 2.8)).toBe(true);
+  }, 120_000);
+
   it('cuts the hesitations only with keepPauses, and leaves every silence', async () => {
-    const { trim, output } = await autotrimVideo({ input: take, language: 'fr', keepPauses: true, service });
+    const { trim, output } = await autotrimVideo({
+      input: take,
+      hesitations: true,
+      language: 'fr',
+      keepPauses: true,
+      service,
+    });
 
     expect(trim.silences).toEqual([]);
     expect(trim.removed).toBeCloseTo(0.41, 1);
@@ -141,7 +178,7 @@ describe('autotrimVideo on the real engine', () => {
   it('keeps the room tone through a join between silences', async () => {
     const roomy = `aevalsrc='0.5*sin(2*PI*440*t)*(${speech})+0.02*(2*random(0)-1)':s=44100:d=5`;
     const input = makeClip('roomy.mp4', { sound: roomy });
-    const { trim, output } = await autotrimVideo({ input, keepPauses: false });
+    const { trim, output } = await autotrimVideo({ input, hesitations: false, keepPauses: false });
 
     expect(trim.silences).toHaveLength(2);
     expect(deepestHole(output)).toBeLessThan(6);
@@ -152,8 +189,8 @@ describe('autotrimVideo on the real engine', () => {
 
     ffmpeg(['-i', take, '-af', 'volume=-30dB', '-c:v', 'copy', '-c:a', 'aac', quietTake]);
 
-    const loud = await autotrimVideo({ input: take, keepPauses: false });
-    const { trim } = await autotrimVideo({ input: quietTake, keepPauses: false });
+    const loud = await autotrimVideo({ input: take, hesitations: false, keepPauses: false });
+    const { trim } = await autotrimVideo({ input: quietTake, hesitations: false, keepPauses: false });
 
     expect(trim.silences).toHaveLength(2);
     expect(Math.abs(trim.removed - loud.trim.removed)).toBeLessThan(0.1);
@@ -161,7 +198,7 @@ describe('autotrimVideo on the real engine', () => {
 
   it('keeps the frame and the frame rate of the clip, portrait included', async () => {
     const portrait = makeClip('portrait.mp4', { size: '270x480', sound: talk });
-    const { output } = await autotrimVideo({ input: portrait, keepPauses: false });
+    const { output } = await autotrimVideo({ input: portrait, hesitations: false, keepPauses: false });
     const infos = await new FFmpegNodeAdapter().getInfos(output);
 
     expect([infos.width, infos.height]).toEqual([270, 480]);
@@ -170,7 +207,7 @@ describe('autotrimVideo on the real engine', () => {
 
   it('trims a WebM, whose streams carry no length, into an MP4', async () => {
     const webm = makeClip('take.webm', { sound: talk, codec: ['-c:v', 'libvpx', '-c:a', 'libopus'] });
-    const { trim, output } = await autotrimVideo({ input: webm, keepPauses: false });
+    const { trim, output } = await autotrimVideo({ input: webm, hesitations: false, keepPauses: false });
 
     expect(output).toBe(path.join(work, 'take.trimmed.mp4'));
     expect(Math.abs((await lengthOf(output)) - (5 - trim.removed))).toBeLessThan(0.1);
@@ -179,6 +216,7 @@ describe('autotrimVideo on the real engine', () => {
   it('says there is nothing to cut in a take that is silent from end to end', async () => {
     const { trim, lines, output } = await autotrimVideo({
       input: makeClip('silent.mp4', { sound: quiet }),
+      hesitations: false,
       keepPauses: false,
     });
 
@@ -194,9 +232,13 @@ describe('autotrimVideo on the real engine', () => {
     ffmpeg(['-i', take, '-an', '-c:v', 'copy', mute]);
     ffmpeg(['-i', take, '-vn', '-c:a', 'copy', audio]);
 
-    await expect(autotrimVideo({ input: mute, keepPauses: false })).rejects.toThrow(/no audio track/);
-    await expect(autotrimVideo({ input: audio, keepPauses: false })).rejects.toThrow(/no picture/);
-    await expect(autotrimVideo({ input: take, out: take, keepPauses: false })).rejects.toThrow(/also an input/);
+    await expect(autotrimVideo({ input: mute, hesitations: false, keepPauses: false })).rejects.toThrow(
+      /no audio track/
+    );
+    await expect(autotrimVideo({ input: audio, hesitations: false, keepPauses: false })).rejects.toThrow(/no picture/);
+    await expect(autotrimVideo({ input: take, out: take, hesitations: false, keepPauses: false })).rejects.toThrow(
+      /also an input/
+    );
   }, 60_000);
 
   it('leaves neither temp files nor anything but the output next to the clip', () => {

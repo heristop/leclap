@@ -2,7 +2,9 @@ import { defineCommand } from 'citty';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-  FILLER_LEXICON,
+  detectSpokenLanguage,
+  FILLER_LANGUAGES,
+  fillerLanguage,
   findFillers,
   transcribeMediaFile,
   transcribeTemplate,
@@ -16,18 +18,18 @@ import {
 import { fail, heading, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { collectRepeated, parseKeyValues } from '../render-args.js';
+import { DETECT_LANGUAGE } from '../args.js';
 import { autotrimVideo, parseAutotrim } from '../autotrim.js';
 
 // `leclap transcribe <template|media>`: speech → word-timed captions with whisper.cpp, locally.
 // - A template: every `subtitles.transcribe` request is transcribed from its section's clip and pinned
 //   into `subtitles.words` (+ meta.resolved.transcripts), written back in place or to --out.
-// - A media file: its words, language and SRT are printed (--json / --srt). With --fillers <lang>, Whisper is
-//   prompted to write that language's hesitations down, and the ones found are listed (nothing is cut).
+// - A media file: its words, language and SRT are printed (--json / --srt). With --fillers [lang], Whisper is
+//   prompted to write the hesitations of that language (else the one detected) down, and the ones found are listed (nothing is cut).
 //   With --autotrim the video is written without its silences, its hesitations (--fillers), or both.
 // The model is downloaded once, only with --download-model.
 
 const MODELS: readonly WhisperModelName[] = ['tiny', 'base', 'small'];
-const FILLER_LANGUAGES = Object.keys(FILLER_LEXICON);
 
 interface Flags {
   input: string;
@@ -75,13 +77,17 @@ function parseModel(value: string | undefined): WhisperModelName | undefined {
 function parseFillers(flags: Flags): string | undefined {
   if (flags.fillers === undefined) return undefined;
 
-  if (!FILLER_LANGUAGES.includes(flags.fillers)) {
-    throw new Error(`--fillers must be one of ${FILLER_LANGUAGES.join(', ')}`);
+  const named = flags.fillers === DETECT_LANGUAGE ? flags.language : flags.fillers;
+
+  if (named !== undefined && fillerLanguage(named) === null) {
+    throw new Error(
+      `--fillers knows no hesitation in "${named}": use one of ${FILLER_LANGUAGES.join(', ')}, or no language to detect it`
+    );
   }
 
   if (flags.input.toLowerCase().endsWith('.json')) throw new Error('--fillers reads a media file, not a template');
 
-  return flags.fillers;
+  return named ?? DETECT_LANGUAGE;
 }
 
 function mean(words: Transcript['words']): number | undefined {
@@ -160,11 +166,39 @@ function printFillers(input: string, transcript: Transcript, found: { fillers: F
   );
 }
 
+const LANGUAGE_FLOOR = 0.5;
+
+// The language `--fillers` looks for, detected when none is named.
+async function hesitationLanguage(
+  flags: Flags,
+  model: WhisperModelName | undefined,
+  named: string | undefined
+): Promise<string | undefined> {
+  if (named !== DETECT_LANGUAGE) return named;
+
+  const detected = await detectSpokenLanguage(flags.input, { model, download: flags.downloadModel });
+  const known = `Name it: --fillers <${FILLER_LANGUAGES.join('|')}>`;
+
+  if (!detected || detected.confidence < LANGUAGE_FLOOR) {
+    throw new Error(`the spoken language could not be told, so no hesitation is listed. ${known}`);
+  }
+
+  if (fillerLanguage(detected.language) === null) {
+    throw new Error(`the speech is in "${detected.language}", whose hesitations are not known. ${known}`);
+  }
+
+  // Standard error: --json and --srt keep standard output for themselves.
+  console.error(step(`language detected: ${detected.language} (confidence ${detected.confidence.toFixed(2)})`));
+
+  return detected.language;
+}
+
 async function transcribeMedia(
   flags: Flags,
   model: WhisperModelName | undefined,
-  hesitations: string | undefined
+  named: string | undefined
 ): Promise<void> {
+  const hesitations = await hesitationLanguage(flags, model, named);
   const transcript = await transcribeMediaFile(flags.input, mediaOptions(flags, model, hesitations));
   const srt = transcriptSrt(transcript.words);
   const found = hesitations === undefined ? undefined : findFillers(transcript.words, { language: hesitations });
@@ -250,13 +284,12 @@ export const transcribe = defineCommand({
     },
     fillers: {
       type: 'string',
-      description:
-        'Media: list the hesitations (euh, um…) of this language: en, fr, es, de, it (nothing is cut, unless --autotrim)',
+      description: `Media: list the hesitations (euh, um…), in the language spoken or the one given: ${FILLER_LANGUAGES.join(', ')} (nothing is cut, unless --autotrim)`,
     },
     autotrim: {
       type: 'boolean',
       description:
-        'Media: write the video without its leading and trailing silence and long pauses, and with --fillers without its hesitations, to <name>.trimmed.mp4 or --out',
+        'Media: write the video without its leading and trailing silence and long pauses, and with --fillers without the hesitations found, to <name>.trimmed.mp4 or --out. Without --fillers, a second voice much quieter than the main one can count as silence',
       default: false,
     },
     keepPauses: {

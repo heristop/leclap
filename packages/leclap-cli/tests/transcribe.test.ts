@@ -5,6 +5,7 @@ import { formatFillerPins, formatFillers, formatPins, transcribe } from '../src/
 const transcribeMediaFileMock = vi.fn();
 const transcribeTemplateMock = vi.fn();
 const findFillersMock = vi.fn();
+const detectMock = vi.fn();
 const files = new Map<string, string>();
 
 vi.mock('ffmpeg-video-composer', () => ({
@@ -12,7 +13,9 @@ vi.mock('ffmpeg-video-composer', () => ({
   transcribeTemplate: (...args: unknown[]) => transcribeTemplateMock(...args),
   transcriptSrt: (words: Array<{ text: string }>) =>
     `1\n00:00:00,000 --> 00:00:01,000\n${words.map((w) => w.text).join(' ')}\n`,
-  FILLER_LEXICON: { en: [], fr: [], es: [], de: [], it: [] },
+  FILLER_LANGUAGES: ['en', 'fr'],
+  fillerLanguage: (tag: string) => (['en', 'fr'].includes(tag.slice(0, 2)) ? tag.slice(0, 2) : null),
+  detectSpokenLanguage: (...args: unknown[]) => detectMock(...args),
   findFillers: (...args: unknown[]) => findFillersMock(...args),
 }));
 
@@ -65,6 +68,7 @@ beforeEach(() => {
   transcribeMediaFileMock.mockReset();
   transcribeTemplateMock.mockReset();
   findFillersMock.mockReset();
+  detectMock.mockReset();
   process.exitCode = undefined;
   delete process.env.LECLAP_WHISPER_DOWNLOAD;
 });
@@ -171,6 +175,32 @@ describe('leclap transcribe <media> --fillers', () => {
     expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', { language: 'fr-CA', hesitations: 'fr' });
   });
 
+  it('detects the language of a bare --fillers and says which', async () => {
+    transcribeMediaFileMock.mockResolvedValue(FR);
+    findFillersMock.mockReturnValue(FOUND);
+    detectMock.mockResolvedValue({ language: 'fr', confidence: 0.97 });
+
+    await run({ input: 'take.m4a', fillers: 'auto' });
+
+    expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', { language: 'fr', hesitations: 'fr' });
+    expect(plain(stderr.join('\n'))).toContain('language detected: fr (confidence 0.97)');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it.each([
+    [{ language: 'fr', confidence: 0.3 }, 'could not be told'],
+    [null, 'could not be told'],
+    [{ language: 'ja', confidence: 0.99 }, 'the speech is in "ja"'],
+  ])('lists nothing when the detection gives %j, and says why', async (detected, message) => {
+    detectMock.mockResolvedValue(detected);
+
+    await run({ input: 'take.m4a', fillers: 'auto' });
+
+    expect(process.exitCode).toBe(1);
+    expect(plain(stderr.join('\n'))).toContain(message);
+    expect(transcribeMediaFileMock).not.toHaveBeenCalled();
+  });
+
   it('adds the hesitations and the skipped ones to --json', async () => {
     transcribeMediaFileMock.mockResolvedValue(FR);
     findFillersMock.mockReturnValue(FOUND);
@@ -181,9 +211,9 @@ describe('leclap transcribe <media> --fillers', () => {
   });
 
   it('rejects a language without a lexicon, and a template', async () => {
-    await run({ input: 'take.m4a', fillers: 'pt' });
+    await run({ input: 'take.m4a', fillers: 'ja' });
     expect(process.exitCode).toBe(1);
-    expect(plain(stderr.join('\n'))).toContain('--fillers must be one of en, fr, es, de, it');
+    expect(plain(stderr.join('\n'))).toContain('knows no hesitation in "ja": use one of en, fr');
 
     process.exitCode = undefined;
     await run({ input: '/work/promo.json', fillers: 'fr' });

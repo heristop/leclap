@@ -15,6 +15,7 @@ import {
   type TrimSilence,
   type WhisperModelName,
 } from 'ffmpeg-video-composer';
+import { DETECT_LANGUAGE } from './args.js';
 import { displaySize } from './capture-probe.js';
 import { setEngineLogLevel } from './log.js';
 import { buildProjectConfig } from './render-args.js';
@@ -22,7 +23,7 @@ import { compileFailure } from './render-errors.js';
 import { assertOutputIsNotInput, finalizeOutput } from './render-manifest.js';
 import { heading, hint, step, success } from './ui.js';
 
-// `leclap transcribe <video> --autotrim`: the take without its silences and, with `--fillers <lang>`, without its
+// `leclap transcribe <video> --autotrim`: the take without its silences and, with `--fillers [lang]`, without its
 // spoken hesitations. It drives the engine rather than a hand-built ffmpeg command: a one-section footage template
 // with `trimSilence`, its hesitation cuts pinned (the Whisper pass runs once), compiled at the clip's own size and
 // frame rate, so the file is what a template render of the same clip produces.
@@ -32,17 +33,30 @@ type Infos = Awaited<ReturnType<FFmpegNodeAdapter['getInfos']>>;
 export interface AutotrimFlags {
   input: string;
   autotrim?: boolean;
+  /** A language, or `auto` to detect it. */
   fillers?: string;
+  /** The spoken language, when it is named apart. */
+  language?: string;
   keepPauses?: boolean;
   srt?: boolean;
   json?: boolean;
 }
 
-/** What `--autotrim` cuts: the silences, the hesitations of `language`, or both. */
+/** What `--autotrim` cuts: the silences, the hesitations, or both. */
 export interface AutotrimCuts {
+  hesitations: boolean;
+  /** The language of the hesitations; detected from the speech when left out. */
   language?: string;
   /** Leave every silence alone, leading and trailing ones included. */
   keepPauses: boolean;
+}
+
+function spokenCuts({ fillers, language: spoken }: AutotrimFlags): Pick<AutotrimCuts, 'hesitations' | 'language'> {
+  if (fillers === undefined) return { hesitations: false };
+
+  const language = fillers === DETECT_LANGUAGE ? spoken : fillers;
+
+  return { hesitations: true, ...(language !== undefined && { language }) };
 }
 
 /** The cuts asked for when `--autotrim` is on, undefined when it is off. Throws on flags that do not go together. */
@@ -58,14 +72,14 @@ export function parseAutotrim(flags: AutotrimFlags): AutotrimCuts | undefined {
   }
 
   if (flags.keepPauses && flags.fillers === undefined) {
-    throw new Error('--keep-pauses leaves nothing to cut: add --fillers <language> to cut the hesitations');
+    throw new Error('--keep-pauses leaves nothing to cut: add --fillers to cut the hesitations');
   }
 
   if (flags.srt) throw new Error('--autotrim writes a video; --srt prints captions: use one or the other');
 
   if (flags.json) throw new Error('--autotrim writes a video; --json prints a report: use one or the other');
 
-  return { ...(flags.fillers !== undefined && { language: flags.fillers }), keepPauses: Boolean(flags.keepPauses) };
+  return { ...spokenCuts(flags), keepPauses: Boolean(flags.keepPauses) };
 }
 
 /** `<dir>/<name>.trimmed.mp4` next to the input (the engine writes MP4 whatever the input is), or `--out` as given. */
@@ -82,18 +96,18 @@ export function autotrimOutput(input: string, out?: string): string {
  * when the clip's pauses cannot be told from its speech (no silence is cut then). Undefined when nothing is left to cut.
  */
 export function autotrimOption(
-  { language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName },
+  { hesitations, language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName },
   threshold: number | null
 ): TrimSilence | undefined {
   const silences = !keepPauses && threshold !== null;
 
-  if (!silences && language === undefined) return undefined;
+  if (!silences && !hesitations) return undefined;
 
   return {
     edges: silences,
     ...(silences && { gaps: { threshold } }),
     crossfade: true,
-    ...(language !== undefined && { fillers: { language, ...(model && { model }) } }),
+    ...(hesitations && { fillers: { ...(language && { language }), ...(model && { model }) } }),
   };
 }
 
@@ -116,31 +130,43 @@ function cutLines(cuts: ReadonlyArray<[number, number]>): string[] {
   return cuts.map(([from, to]) => `  ${from.toFixed(2)} → ${to.toFixed(2)} s`);
 }
 
+/** The language the hesitations were looked for in, when it was detected. */
+function languageLine(record: TakeTrim['record']): string[] {
+  if (record?.languageConfidence === undefined) return [];
+
+  return [step(`language detected: ${record.language} (confidence ${record.languageConfidence.toFixed(2)})`)];
+}
+
 /** The summary lines: silences and hesitations apart (count, seconds, each cut), then the total removed. */
 export function formatAutotrim(
-  trim: Pick<TakeTrim, 'silences' | 'fillers' | 'removed'>,
+  trim: Pick<TakeTrim, 'silences' | 'fillers' | 'removed' | 'record'>,
   asked: AutotrimCuts,
   output: string
 ): string[] {
-  if (trim.removed === 0) return [step('nothing to cut: the video keeps its full length'), step(`wrote ${output}`)];
+  const heard = languageLine(trim.record);
+
+  if (trim.removed === 0) {
+    return [...heard, step('nothing to cut: the video keeps its full length'), step(`wrote ${output}`)];
+  }
 
   const hesitations = trim.fillers.reduce((sum, [from, to]) => sum + (to - from), 0);
   // A hesitation inside a pause goes with it: its seconds count once, as the hesitation.
   const silences = Math.max(0, trim.removed - hesitations);
 
   return [
+    ...heard,
     ...(asked.keepPauses
       ? []
       : [
           success(`${plural(trim.silences.length, 'silence')} cut, ${silences.toFixed(2)} s`),
           ...cutLines(trim.silences),
         ]),
-    ...(asked.language === undefined
-      ? []
-      : [
+    ...(asked.hesitations
+      ? [
           success(`${plural(trim.fillers.length, 'hesitation')} cut, ${hesitations.toFixed(2)} s`),
           ...cutLines(trim.fillers),
-        ]),
+        ]
+      : []),
     success(`${trim.removed.toFixed(2)} s removed in all`),
     step(`wrote ${output}`),
     hint('Times are in the original clip’s seconds.'),

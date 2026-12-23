@@ -301,5 +301,106 @@
     "home": "Ver la evidencia en pull requests"
   },
   "guidesTitle": "Guías",
-  "guidesBody": "Mira un ejemplo, descarga su JSON y renderízalo tú mismo."
+  "guidesBody": "Mira un ejemplo, descarga su JSON y renderízalo tú mismo.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Fuera los «eh». Las palabras se quedan.",
+      "tagline": "Nadie ha terminado nunca un vídeo a cámara deseando que tuviera más «em». Autotrim corta las vacilaciones de la imagen y del sonido a la vez: Whisper las encuentra, LeClap las corta, en tu máquina.",
+      "listen": "Escucha la diferencia",
+      "use": "Pruébalo con un vídeo"
+    },
+    "strip": {
+      "line": "Bueno, [eh,] la toma está, [em,] lista.",
+      "toggle": "Mostrar la toma",
+      "before": "Tal como se grabó",
+      "after": "Con autotrim",
+      "statusBefore_one": "{{count}} vacilación en la toma",
+      "statusBefore_other": "{{count}} vacilaciones en la toma",
+      "statusAfter_one": "{{count}} vacilación cortada, imagen y sonido",
+      "statusAfter_other": "{{count}} vacilaciones cortadas, imagen y sonido",
+      "legendFiller": "Vacilación",
+      "legendJoin": "Empalme: un fundido de 10 ms",
+      "illustration": "Una ilustración dibujada según las letras, no una toma medida."
+    },
+    "demo": {
+      "title": "Escucha los cortes",
+      "subtitle": "Entrevistas reales, tal como se grabaron y después con autotrim. Activa el sonido: el corte que no se oye es justo la idea.",
+      "name": "Autotrim, antes y después",
+      "placeholder": "Marcador de posición",
+      "pending": "El vídeo de antes y después llega con la función",
+      "pendingBody": "Entrevistas reales de Wikimedia Commons, tal como se grabaron y después con autotrim, con sonido y sus créditos.",
+      "credits": "Imágenes"
+    },
+    "how": {
+      "title": "Whisper señala, el audio decide",
+      "subtitle": "Whisper escucha bien y cronometra mal, así que solo dice dónde mirar. Dónde va el corte lo decide la forma de onda.",
+      "steps": {
+        "spot": {
+          "title": "Localizar",
+          "body": "Una pasada local de Whisper, preparada con las vacilaciones de tu idioma, las escribe en lugar de limpiarlas. Sus tiempos son pistas, no límites."
+        },
+        "snap": {
+          "title": "Ajustar",
+          "body": "Cada corte se coloca sobre el audio, entre dos valles de energía. Una vacilación sin un lado tranquilo donde empalmar se queda: nunca se corta una palabra real a falta de una suposición mejor."
+        },
+        "join": {
+          "title": "Empalmar",
+          "body": "Imagen y sonido se cortan en los mismos límites y cada empalme lleva un fundido de potencia constante de 10 ms, para que el sonido ambiente continúe. Los subtítulos nunca muestran una vacilación."
+        }
+      }
+    },
+    "quality": {
+      "title": "Cifras honestas",
+      "subtitle": "Prefiere dejar un «eh» antes que cortar una palabra. Medido en diez clips en inglés de pódcast y entrevistas, con cada vacilación anotada.",
+      "caption": "Calidad de Autotrim según el modelo de Whisper",
+      "model": "Modelo",
+      "found": "Vacilaciones encontradas",
+      "precise": "Cortes que caen en una vacilación",
+      "models": {
+        "base": "El predeterminado. Más rápido, y se le escapan más.",
+        "small": "Más lento, y mejor en todo."
+      },
+      "note": "Los clips en francés, contados sin tiempos, dan cifras parecidas. Por eso hay que activarlo, el modelo lo eliges tú, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
+    },
+    "use": {
+      "title": "Una opción, y listo",
+      "subtitle": "Indica el idioma y añade --autotrim: la copia recortada aparece junto al original, y la lista de cortes en tu terminal.",
+      "cliLabel": "Terminal",
+      "cliBody": "Para un vídeo. Whisper y su modelo se ejecutan en esta máquina; descarga el modelo una vez con --download-model.",
+      "templateLabel": "Plantilla",
+      "templateBody": "En una plantilla, el mismo corte es trimSilence.fillers en una sección de metraje. leclap transcribe fija los cortes, y cada render los repite sin volver a ejecutar Whisper.",
+      "languagesTitle": "Cinco idiomas, cinco formas de dudar",
+      "languagesNote": "Los demás idiomas no se cortan en absoluto: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán."
+    },
+    "limits": {
+      "title": "La letra pequeña, en grande",
+      "subtitle": "Lo que Autotrim no hace, dicho tan claro como lo que hace.",
+      "optIn": {
+        "title": "Hay que activarlo.",
+        "body": "No se corta nada si no lo pides, y una plantilla sin la opción se renderiza exactamente igual que antes."
+      },
+      "language": {
+        "title": "Tú indicas el idioma.",
+        "body": "Es obligatorio: inglés, francés, español, alemán o italiano."
+      },
+      "local": {
+        "title": "Sin subidas.",
+        "body": "Whisper se ejecuta en tu máquina con whisper.cpp; el audio nunca sale de ella."
+      },
+      "hosts": {
+        "title": "Solo Node y la CLI.",
+        "body": "En el navegador y en el teléfono, la toma se queda como está, con un aviso."
+      },
+      "check": {
+        "title": "Medido, no garantizado.",
+        "body": "Cuenta con alguna vacilación que se escape, no con una palabra que falte."
+      }
+    },
+    "cta": {
+      "title": "La misma toma, menos «eh»",
+      "body": "Una opción en la CLI o una opción en una plantilla. Las vacilaciones se van, las palabras se quedan y el sonido no salta en los empalmes.",
+      "cli": "Referencia de la CLI",
+      "template": "La opción de la plantilla"
+    }
+  }
 }

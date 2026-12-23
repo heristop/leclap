@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "AUTOTRIM",
+  "summary": "A dedicated /autotrim page presents the hesitation cut, in six languages",
+  "intro": {
+    "headline": "CUT THE UM, KEEP THE WORDS"
+  },
+  "outro": {
+    "headline": "AUTOTRIM, EXPLAINED",
+    "subtitle": "New page: /autotrim, linked from the footer"
+  },
+  "viewports": [
+    {
+      "name": "autotrim",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "title": "The /autotrim page",
+      "clipSeconds": 37,
+      "steps": [
+        {
+          "at": 0.2,
+          "text": "A new page: the claim, then the take itself",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 1015,
+            "h": 768
+          }
+        },
+        {
+          "at": 2.4,
+          "text": "Scroll down: the hesitations fold out of the take",
+          "focus": {
+            "x": 27,
+            "y": 549,
+            "w": 961,
+            "h": 219
+          }
+        },
+        {
+          "at": 6.2,
+          "text": "Scroll back up: they come back, frame by frame",
+          "focus": {
+            "x": 27,
+            "y": 150,
+            "w": 961,
+            "h": 473
+          }
+        },
+        {
+          "at": 11.3,
+          "text": "Or pick a side with the toggle",
+          "focus": {
+            "x": 27,
+            "y": 150,
+            "w": 961,
+            "h": 473
+          }
+        },
+        {
+          "at": 17.1,
+          "text": "Three passes: Whisper points, the audio decides",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 1015,
+            "h": 601
+          }
+        },
+        {
+          "at": 22.6,
+          "text": "The measured numbers, from the feature's PR",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 1015,
+            "h": 677
+          }
+        },
+        {
+          "at": 28.5,
+          "text": "One CLI flag, or one template option",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 1015,
+            "h": 768
+          }
+        },
+        {
+          "at": 34.2,
+          "text": "Five languages, from the engine's own lexicon",
+          "focus": {
+            "x": 27,
+            "y": 13,
+            "w": 961,
+            "h": 282
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/autotrim-evidence/walk.webm",
+          "trim": 1.5,
+          "pane": {
+            "title": "/autotrim, 1024 px, light"
+          },
+          "cursor": "../../../build/autotrim-evidence/walk.cursor.json"
+        }
+      ]
+    }
+  ]
+}

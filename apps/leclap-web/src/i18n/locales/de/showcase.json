@@ -301,5 +301,106 @@
     "home": "Pull-Request-Belege ansehen"
   },
   "guidesTitle": "Anleitungen",
-  "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst."
+  "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Weg mit dem „äh“. Die Worte bleiben.",
+      "tagline": "Noch niemand hat ein Video vor der Kamera fertiggestellt und sich mehr „ähm“ darin gewünscht. Autotrim schneidet die Verzögerungslaute aus Bild und Ton zugleich: Whisper findet sie, LeClap schneidet sie, auf Ihrem Rechner.",
+      "listen": "Den Unterschied hören",
+      "use": "Auf ein Video anwenden"
+    },
+    "strip": {
+      "line": "Also, [äh,] die Aufnahme ist, [ähm,] fertig.",
+      "toggle": "Aufnahme zeigen",
+      "before": "Wie gedreht",
+      "after": "Autotrimmed",
+      "statusBefore_one": "{{count}} Verzögerungslaut in der Aufnahme",
+      "statusBefore_other": "{{count}} Verzögerungslaute in der Aufnahme",
+      "statusAfter_one": "{{count}} Verzögerungslaut geschnitten, Bild und Ton",
+      "statusAfter_other": "{{count}} Verzögerungslaute geschnitten, Bild und Ton",
+      "legendFiller": "Verzögerungslaut",
+      "legendJoin": "Übergang: 10 ms Überblendung",
+      "illustration": "Eine Illustration nach Buchstaben gezeichnet, keine gemessene Aufnahme."
+    },
+    "demo": {
+      "title": "Die Schnitte hören",
+      "subtitle": "Echte Interviews, wie gedreht und dann autotrimmed. Ton an: Der Schnitt, den man nicht hört, ist der ganze Sinn.",
+      "name": "Autotrim, vorher und nachher",
+      "placeholder": "Platzhalter",
+      "pending": "Der Vorher-nachher-Film kommt mit der Funktion",
+      "pendingBody": "Echte Interviews von Wikimedia Commons, wie gedreht und dann autotrimmed, mit Ton und Quellenangaben.",
+      "credits": "Material"
+    },
+    "how": {
+      "title": "Whisper zeigt, das Audio entscheidet",
+      "subtitle": "Whisper hört gut zu und stoppt schlecht die Zeit, also sagt es nur, wo man suchen soll. Wo geschnitten wird, entscheidet die Wellenform.",
+      "steps": {
+        "spot": {
+          "title": "Finden",
+          "body": "Ein lokaler Whisper-Lauf, mit den Verzögerungslauten Ihrer Sprache angestoßen, schreibt sie auf, statt sie wegzuglätten. Seine Zeiten sind Hinweise, keine Grenzen."
+        },
+        "snap": {
+          "title": "Einrasten",
+          "body": "Jeder Schnitt wird auf das Audio gelegt, zwischen zwei Energiesenken. Ein Laut ohne ruhige Seite zum Anschließen bleibt drin: Ein echtes Wort wird nie mangels besserer Vermutung geschnitten."
+        },
+        "join": {
+          "title": "Verbinden",
+          "body": "Bild und Ton werden an denselben Grenzen geschnitten, jeder Übergang bekommt eine leistungsgleiche Überblendung von 10 ms, damit der Raumklang weiterläuft. Die Untertitel zeigen nie einen Verzögerungslaut."
+        }
+      }
+    },
+    "quality": {
+      "title": "Ehrliche Zahlen",
+      "subtitle": "Lieber bleibt ein „äh“ drin, als dass ein Wort fehlt. Gemessen an zehn englischen Podcast- und Interviewclips, jeder Verzögerungslaut annotiert.",
+      "caption": "Autotrim-Qualität je Whisper-Modell",
+      "model": "Modell",
+      "found": "Gefundene Verzögerungslaute",
+      "precise": "Schnitte, die einen Verzögerungslaut treffen",
+      "models": {
+        "base": "Standard. Schneller, und es übersieht mehr.",
+        "small": "Langsamer, und in jeder Spalte besser."
+      },
+      "note": "Französische Clips, ohne Zeiten gezählt, liegen nah dran. Deshalb bleibt es optional, das Modell bleibt Ihre Wahl, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
+    },
+    "use": {
+      "title": "Ein Flag oder eine Option",
+      "subtitle": "Sprache angeben, --autotrim anhängen: Die geschnittene Kopie liegt neben dem Original, die Liste der Schnitte im Terminal.",
+      "cliLabel": "Terminal",
+      "cliBody": "Für ein Video. Whisper und sein Modell laufen auf diesem Rechner; das Modell einmal mit --download-model holen.",
+      "templateLabel": "Template",
+      "templateBody": "In einem Template ist derselbe Schnitt trimSilence.fillers auf einer Footage-Sektion. leclap transcribe fixiert die Schnitte, und jedes Rendering wiederholt sie, ohne Whisper erneut zu starten.",
+      "languagesTitle": "Fünf Sprachen, fünf Arten zu zögern",
+      "languagesNote": "Andere Sprachen werden gar nicht geschnitten: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen."
+    },
+    "limits": {
+      "title": "Das Kleingedruckte, groß gedruckt",
+      "subtitle": "Was Autotrim nicht tut, so klar gesagt wie das, was es tut.",
+      "optIn": {
+        "title": "Optional.",
+        "body": "Nichts wird geschnitten, wenn Sie es nicht verlangen, und ein Template ohne die Option rendert genau wie vorher."
+      },
+      "language": {
+        "title": "Sie nennen die Sprache.",
+        "body": "Sie ist Pflicht: Englisch, Französisch, Spanisch, Deutsch oder Italienisch."
+      },
+      "local": {
+        "title": "Kein Upload.",
+        "body": "Whisper läuft über whisper.cpp auf Ihrem Rechner; das Audio verlässt ihn nie."
+      },
+      "hosts": {
+        "title": "Nur Node und die CLI.",
+        "body": "Im Browser und auf dem Telefon bleibt die Aufnahme, wie sie ist, mit einer Warnung."
+      },
+      "check": {
+        "title": "Gemessen, nicht garantiert.",
+        "body": "Rechnen Sie ab und zu mit einem übersehenen „äh“, nicht mit einem fehlenden Wort."
+      }
+    },
+    "cta": {
+      "title": "Dieselbe Aufnahme, weniger „äh“",
+      "body": "Ein Flag in der CLI oder eine Option im Template. Die Verzögerungslaute gehen, die Worte bleiben, und der Ton springt nicht an den Übergängen.",
+      "cli": "CLI-Referenz",
+      "template": "Die Template-Option"
+    }
+  }
 }

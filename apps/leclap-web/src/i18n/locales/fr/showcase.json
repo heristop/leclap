@@ -301,5 +301,106 @@
     "home": "Voir les vidéos de preuve de pull request"
   },
   "guidesTitle": "Guides",
-  "guidesBody": "Regardez un exemple, puis téléchargez son JSON et rendez-le vous-même."
+  "guidesBody": "Regardez un exemple, puis téléchargez son JSON et rendez-le vous-même.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Coupez les « euh ». Gardez les mots.",
+      "tagline": "Personne n’a jamais fini une vidéo face caméra en regrettant qu’il n’y ait pas plus de « heu ». Autotrim coupe les hésitations dans l’image et dans le son à la fois : Whisper les trouve, LeClap les coupe, sur votre machine.",
+      "listen": "Écoutez la différence",
+      "use": "Lancez-le sur une vidéo"
+    },
+    "strip": {
+      "line": "Alors, [euh,] la prise est, [heu,] terminée.",
+      "toggle": "Afficher la prise",
+      "before": "Telle que filmée",
+      "after": "Autotrimée",
+      "statusBefore_one": "{{count}} hésitation dans la prise",
+      "statusBefore_other": "{{count}} hésitations dans la prise",
+      "statusAfter_one": "{{count}} hésitation coupée, image et son",
+      "statusAfter_other": "{{count}} hésitations coupées, image et son",
+      "legendFiller": "Hésitation",
+      "legendJoin": "Raccord : un fondu de 10 ms",
+      "illustration": "Une illustration, dessinée d’après les lettres, pas une prise mesurée."
+    },
+    "demo": {
+      "title": "Écoutez les coupes",
+      "subtitle": "De vraies interviews, telles que filmées puis autotrimées. Mettez le son : la coupe qu’on n’entend pas, c’est tout l’intérêt.",
+      "name": "Autotrim, avant et après",
+      "placeholder": "Emplacement réservé",
+      "pending": "Le film avant-après arrive avec la fonctionnalité",
+      "pendingBody": "De vraies interviews de Wikimedia Commons, telles que filmées puis autotrimées, avec le son et leurs crédits.",
+      "credits": "Images"
+    },
+    "how": {
+      "title": "Whisper montre, l’audio décide",
+      "subtitle": "Whisper est une bonne oreille et un piètre chronomètre : il dit seulement où regarder. L’endroit de la coupe, c’est la forme d’onde qui le décide.",
+      "steps": {
+        "spot": {
+          "title": "Repérer",
+          "body": "Un passage de Whisper en local, amorcé avec les hésitations de votre langue, les écrit au lieu de les gommer. Ses temps sont des indices, pas des bornes."
+        },
+        "snap": {
+          "title": "Caler",
+          "body": "Chaque coupe est recalée sur l’audio, entre deux creux d’énergie. Une hésitation sans côté calme où raccorder reste en place : on ne coupe jamais un vrai mot faute de mieux."
+        },
+        "join": {
+          "title": "Raccorder",
+          "body": "L’image et le son sont coupés aux mêmes bornes et chaque raccord reçoit un fondu à puissance constante de 10 ms, pour que l’ambiance de la pièce continue. Les sous-titres n’affichent jamais une hésitation."
+        }
+      }
+    },
+    "quality": {
+      "title": "Des chiffres honnêtes",
+      "subtitle": "Il préfère laisser un « euh » que couper un mot. Mesuré sur dix extraits de podcasts et d’interviews en anglais, chaque hésitation annotée.",
+      "caption": "Qualité d’Autotrim selon le modèle Whisper",
+      "model": "Modèle",
+      "found": "Hésitations trouvées",
+      "precise": "Coupes qui tombent sur une hésitation",
+      "models": {
+        "base": "Par défaut. Plus rapide, et il en rate davantage.",
+        "small": "Plus lent, et meilleur sur tous les plans."
+      },
+      "note": "Les extraits en français, comptés sans les temps, donnent des chiffres proches. La fonction reste donc à activer, le modèle reste votre choix, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
+    },
+    "use": {
+      "title": "Une option, c’est tout",
+      "subtitle": "Indiquez la langue et ajoutez --autotrim : la copie coupée arrive à côté de l’original, et la liste des coupes dans votre terminal.",
+      "cliLabel": "Terminal",
+      "cliBody": "Pour une vidéo. Whisper et son modèle tournent sur cette machine ; récupérez le modèle une fois avec --download-model.",
+      "templateLabel": "Template",
+      "templateBody": "Dans un template, la même coupe s’écrit trimSilence.fillers sur une section de rushes. leclap transcribe fige les coupes, et chaque rendu les rejoue sans relancer Whisper.",
+      "languagesTitle": "Cinq langues, cinq façons d’hésiter",
+      "languagesNote": "Les autres langues ne sont pas coupées du tout : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand."
+    },
+    "limits": {
+      "title": "Les petites lignes, en gros",
+      "subtitle": "Ce qu’Autotrim ne fait pas, dit aussi clairement que ce qu’il fait.",
+      "optIn": {
+        "title": "À activer.",
+        "body": "Rien n’est coupé sans que vous le demandiez, et un template qui ne l’utilise pas se rend exactement comme avant."
+      },
+      "language": {
+        "title": "Vous indiquez la langue.",
+        "body": "Elle est obligatoire : anglais, français, espagnol, allemand ou italien."
+      },
+      "local": {
+        "title": "Aucun envoi.",
+        "body": "Whisper tourne sur votre machine via whisper.cpp ; l’audio n’en sort jamais."
+      },
+      "hosts": {
+        "title": "Node et la CLI seulement.",
+        "body": "Dans le navigateur et sur le téléphone, la prise reste telle quelle, avec un avertissement."
+      },
+      "check": {
+        "title": "Mesuré, pas garanti.",
+        "body": "Attendez-vous à une hésitation oubliée de temps en temps, pas à un mot disparu."
+      }
+    },
+    "cta": {
+      "title": "Même prise, moins de « euh »",
+      "body": "Une option dans la CLI, ou une option dans un template. Les hésitations partent, les mots restent, et le son ne saute pas aux raccords.",
+      "cli": "Référence de la CLI",
+      "template": "L’option du template"
+    }
+  }
 }

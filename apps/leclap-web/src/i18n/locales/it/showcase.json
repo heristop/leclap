@@ -301,5 +301,106 @@
     "home": "Guarda le prove nelle pull request"
   },
   "guidesTitle": "Guide",
-  "guidesBody": "Guarda un esempio, scarica il suo JSON e renderizzalo tu stesso."
+  "guidesBody": "Guarda un esempio, scarica il suo JSON e renderizzalo tu stesso.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Via gli «ehm». Le parole restano.",
+      "tagline": "Nessuno ha mai finito un video parlato in camera desiderando qualche «eh» in più. Autotrim taglia le esitazioni dall’immagine e dal suono insieme: Whisper le trova, LeClap le taglia, sulla tua macchina.",
+      "listen": "Ascolta la differenza",
+      "use": "Provalo su un video"
+    },
+    "strip": {
+      "line": "Allora, [ehm,] la ripresa è, [eh,] finita.",
+      "toggle": "Mostra la ripresa",
+      "before": "Come girata",
+      "after": "Con autotrim",
+      "statusBefore_one": "{{count}} esitazione nella ripresa",
+      "statusBefore_other": "{{count}} esitazioni nella ripresa",
+      "statusAfter_one": "{{count}} esitazione tagliata, immagine e suono",
+      "statusAfter_other": "{{count}} esitazioni tagliate, immagine e suono",
+      "legendFiller": "Esitazione",
+      "legendJoin": "Giunzione: una dissolvenza di 10 ms",
+      "illustration": "Un’illustrazione disegnata sulle lettere, non una ripresa misurata."
+    },
+    "demo": {
+      "title": "Ascolta i tagli",
+      "subtitle": "Interviste vere, come sono state girate e poi con autotrim. Accendi l’audio: il taglio che non si sente è proprio il punto.",
+      "name": "Autotrim, prima e dopo",
+      "placeholder": "Segnaposto",
+      "pending": "Il video prima e dopo arriva con la funzione",
+      "pendingBody": "Interviste vere da Wikimedia Commons, come sono state girate e poi con autotrim, con l’audio e i loro crediti.",
+      "credits": "Riprese"
+    },
+    "how": {
+      "title": "Whisper indica, l’audio decide",
+      "subtitle": "Whisper ascolta bene e cronometra male, quindi dice solo dove guardare. Dove va il taglio lo decide la forma d’onda.",
+      "steps": {
+        "spot": {
+          "title": "Trovare",
+          "body": "Un passaggio locale di Whisper, istruito con le esitazioni della tua lingua, le trascrive invece di ripulirle. I suoi tempi sono indizi, non confini."
+        },
+        "snap": {
+          "title": "Agganciare",
+          "body": "Ogni taglio viene spostato sull’audio, tra due cali di energia. Un’esitazione senza un lato quieto dove unire resta dov’è: una parola vera non si taglia mai per mancanza di un’ipotesi migliore."
+        },
+        "join": {
+          "title": "Unire",
+          "body": "Immagine e suono si tagliano sugli stessi confini e ogni giunzione riceve una dissolvenza a potenza costante di 10 ms, così il suono d’ambiente continua. I sottotitoli non mostrano mai un’esitazione."
+        }
+      }
+    },
+    "quality": {
+      "title": "Numeri onesti",
+      "subtitle": "Preferisce lasciare un «ehm» piuttosto che tagliare una parola. Misurato su dieci clip inglesi di podcast e interviste, con ogni esitazione annotata.",
+      "caption": "Qualità di Autotrim per modello Whisper",
+      "model": "Modello",
+      "found": "Esitazioni trovate",
+      "precise": "Tagli che cadono su un’esitazione",
+      "models": {
+        "base": "Il predefinito. Più veloce, e ne perde di più.",
+        "small": "Più lento, e migliore su tutto."
+      },
+      "note": "Le clip in francese, contate senza i tempi, danno numeri vicini. Quindi resta da attivare, il modello resta una tua scelta, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
+    },
+    "use": {
+      "title": "Un’opzione, e basta",
+      "subtitle": "Indica la lingua e aggiungi --autotrim: la copia tagliata arriva accanto all’originale, e la lista dei tagli nel tuo terminale.",
+      "cliLabel": "Terminale",
+      "cliBody": "Per un video. Whisper e il suo modello girano su questa macchina; scarica il modello una volta con --download-model.",
+      "templateLabel": "Template",
+      "templateBody": "In un template, lo stesso taglio è trimSilence.fillers su una sezione di girato. leclap transcribe fissa i tagli, e ogni render li ripete senza rilanciare Whisper.",
+      "languagesTitle": "Cinque lingue, cinque modi di esitare",
+      "languagesNote": "Le altre lingue non vengono tagliate affatto: non esiste una lista sicura per tutte insieme, visto che «er» in tedesco è un pronome rispettabilissimo."
+    },
+    "limits": {
+      "title": "Le clausole in piccolo, scritte in grande",
+      "subtitle": "Quello che Autotrim non fa, detto chiaro come quello che fa.",
+      "optIn": {
+        "title": "Da attivare.",
+        "body": "Non si taglia nulla se non lo chiedi, e un template senza l’opzione viene renderizzato esattamente come prima."
+      },
+      "language": {
+        "title": "La lingua la indichi tu.",
+        "body": "È obbligatoria: inglese, francese, spagnolo, tedesco o italiano."
+      },
+      "local": {
+        "title": "Nessun caricamento.",
+        "body": "Whisper gira sulla tua macchina tramite whisper.cpp; l’audio non ne esce mai."
+      },
+      "hosts": {
+        "title": "Solo Node e la CLI.",
+        "body": "Nel browser e sul telefono la ripresa resta com’è, con un avviso."
+      },
+      "check": {
+        "title": "Misurato, non garantito.",
+        "body": "Aspettati ogni tanto un’esitazione sfuggita, non una parola mancante."
+      }
+    },
+    "cta": {
+      "title": "Stessa ripresa, meno «ehm»",
+      "body": "Un’opzione nella CLI, o un’opzione in un template. Le esitazioni se ne vanno, le parole restano e l’audio non salta alle giunzioni.",
+      "cli": "Riferimento della CLI",
+      "template": "L’opzione del template"
+    }
+  }
 }

@@ -1,0 +1,82 @@
+/* The take strip's fold (take-strip.tsx), all from one registered number: `--fold`, 0 as filmed, 1 autotrimmed.
+   Every segment grows by its share of the take; a hesitation's share shrinks to nothing with the fold, so the words
+   on either side slide together as the take gets shorter, which is what autotrim does to the picture and the sound.
+   The hesitation blurs and fades as it goes, its word fades out of the line below, and a lavender seam rises where
+   two words now meet: the 10 ms crossfade.
+
+   Who sets `--fold`: while the visitor scrolls, a view timeline (`data-scrub='css'`, the range comes inline from
+   FOLD_RANGE) or the landing's frame loop (`data-scrub='js'`, through `--fold-scroll`), so it plays forward going down and rewinds going up,
+   as the landing's settle does. Once the visitor picks a side, the inline value, eased. Under reduced motion there
+   is no scrub and no easing: the toggle switches the state at once. */
+
+@property --fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes take-strip-fold {
+  from {
+    --fold: 0;
+  }
+  to {
+    --fold: 1;
+  }
+}
+
+.take-strip[data-scrub='css'] {
+  animation: take-strip-fold linear both;
+  /* An inset of 0, not `auto` (the page's scroll padding), so the range reads the bare viewport, as foldProgress does. */
+  animation-timeline: view(0px);
+}
+
+/* The frame loop writes its own property, never the `--fold` React sets once a side is picked. */
+.take-strip[data-scrub='js'] {
+  --fold: var(--fold-scroll, 0);
+}
+
+.take-strip:not([data-scrub]) {
+  transition: --fold 0.7s var(--ease-out-expo);
+}
+
+.take-strip-segment {
+  flex-grow: var(--weight);
+}
+
+.take-strip-segment[data-filler='true'] {
+  flex-grow: calc(var(--weight) * (1 - var(--fold)));
+  opacity: calc(1 - var(--fold));
+  filter: blur(calc(var(--fold) * 6px));
+  background: color-mix(in oklch, var(--color-secondary-500) 14%, transparent);
+  border-radius: 0.5rem;
+}
+
+/* The hesitation's word leaves the line under the strip with it. */
+.take-strip-word {
+  display: inline-block;
+  max-width: calc((1 - var(--fold)) * 4em);
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: bottom;
+  opacity: calc(1 - var(--fold) * 1.6);
+}
+
+/* The seam: a hairline on the left edge of a word that follows a hesitation, drawn up once the fold is mostly done. */
+.take-strip-segment[data-join='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1.75rem;
+  bottom: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background: var(--color-brand-300);
+  transform: scaleY(clamp(0, (var(--fold) - 0.6) * 2.5, 1));
+  opacity: clamp(0, (var(--fold) - 0.6) * 5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .take-strip:not([data-scrub]) {
+    transition: none;
+  }
+}

@@ -2,18 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { TemplateDescriptorSchema } from '../../packages/ffmpeg-video-composer/src/schemas/section.schemas';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const readme = readFileSync(join(repoRoot, 'README.md'), 'utf8');
 
 describe('README structure', () => {
   // A reader decides in the first screenful. The demo has to beat the prose to it.
-  it('shows the demo before the comparison', () => {
-    const demo = readme.indexOf('## 🎥 Demo');
-    const why = readme.indexOf('## 🆚 How it compares');
-    expect(demo, 'demo section missing').toBeGreaterThan(-1);
-    expect(why, 'How it compares section missing').toBeGreaterThan(-1);
-    expect(demo).toBeLessThan(why);
+  it('opens on the demo, before any other section', () => {
+    expect(readme.match(/^## .*$/m)?.[0]).toBe('## 🎥 Demo');
   });
 
   // Asserting on the prose is vacuous: the intro already name-drops the alternatives. Assert on the table
@@ -47,21 +44,38 @@ describe('README structure', () => {
     expect(rows.length, 'the table has to actually compare something').toBeGreaterThanOrEqual(3);
   });
 
-  // The film is a poster that links to the page playing it, so a newer cut only swaps one image and one link.
-  // No GIFs anywhere in the README.
-  it('links the film from a poster, with no GIF', () => {
-    const demo = readme.slice(readme.indexOf('## 🎥 Demo'));
-    expect(demo).toMatch(/<a href="https:\/\/leclap\.dev\/[^"]*"><img src="[^"]+\.webp"/);
+  // GitHub turns an attachment URL alone on its line into a player; any other video URL stays a link. No GIFs
+  // anywhere in the README.
+  it('plays the film inline, with no GIF', () => {
+    const [demo] = readme.slice(readme.indexOf('## 🎥 Demo')).split('\n## ');
+    expect(demo).toMatch(/^https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]+$/m);
     expect(readme).not.toMatch(/\.gif\b/i);
   });
 
-  // The opening is the definition, and the three pillars follow in order before the comparison.
-  it('opens with the definition and states the three pillars before the comparison', () => {
-    const firstText = readme
+  // The template is the product, so a reader has to be able to paste this one and render it.
+  it('shows a valid template next to its renders, right after the demo', () => {
+    const sections = [...readme.matchAll(/^## .*$/gm)].map(([heading]) => heading);
+    expect(sections[1]).toBe('## 🧩 What a template looks like');
+
+    const [section] = readme.slice(readme.indexOf(sections[1])).split('\n## ');
+    const json = section.match(/```json\n([\s\S]*?)\n```/)?.[1] ?? '';
+    expect(TemplateDescriptorSchema.safeParse(JSON.parse(json))).toMatchObject({ success: true });
+    expect(section).toContain('.github/media/template-action.webp');
+    expect(section).toContain('.github/media/template-cut.webp');
+  });
+
+  it('shows the library call', () => {
+    expect(readme).toContain("import { compile, loadConfig } from 'ffmpeg-video-composer';");
+  });
+
+  // The name, then the definition; the three pillars follow in order before the comparison.
+  it('opens with the name and the definition, and states the three pillars before the comparison', () => {
+    const [title, definition] = readme
       .replace(/<[^>]+>/g, '')
       .split('\n')
-      .find((line) => /\w/.test(line));
-    expect(firstText).toMatch(/^\*\*Build one video template\. Reuse it across coding agents\.\*\*/);
+      .filter((line) => /\w/.test(line));
+    expect(title).toBe('# LeClap');
+    expect(definition).toMatch(/^\*\*One template\. Many videos\.\*\*/);
 
     const why = readme.indexOf('## 🧭 Why LeClap');
     const comparison = readme.indexOf('## 🆚 How it compares');
@@ -92,16 +106,16 @@ describe('README structure', () => {
   });
 
   // A reader matches their own job in the grid right after "Why LeClap": six to eight real samples, each a
-  // thumbnail that opens it on leclap.dev, and the one factual reference line.
+  // thumbnail that opens it on leclap.dev.
   it('lists the use cases after Why LeClap, each a real showcase thumbnail linking to its sample', () => {
     const why = readme.indexOf('## 🧭 Why LeClap');
     const section = readme.indexOf('## 🧰 What people build with it');
-    const demo = readme.indexOf('## 🎥 Demo');
+    const next = readme.indexOf('## 🤖 Connect an agent');
 
     expect(why).toBeGreaterThan(-1);
-    expect([why, section, demo]).toEqual([why, section, demo].sort((a, b) => a - b));
+    expect([why, section, next]).toEqual([why, section, next].sort((a, b) => a - b));
 
-    const grid = readme.slice(section, demo);
+    const grid = readme.slice(section, next);
     const cards = [
       ...grid.matchAll(/<a href="(https:\/\/leclap\.dev\/showcase[^"]*)"><img src="([^"]+\.webp)"[^>]*width="240"/g),
     ];
@@ -112,8 +126,6 @@ describe('README structure', () => {
     for (const [, , src] of cards) {
       expect(existsSync(join(repoRoot, src)), src).toBe(true);
     }
-
-    expect(grid).toContain('<sub>USED AT &nbsp;—&nbsp; <b>Carrefour</b></sub>');
   });
 
   it('spells the brand LeClap everywhere', () => {

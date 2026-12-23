@@ -7,7 +7,7 @@ Start with the [agent guide](../../docs/ai-agents.md) for a complete author, pre
 ## Quick start
 
 ```bash
-pnpm dlx @leclap/cli init my-video   # scaffold a light starter project (asks nothing)
+pnpm dlx @leclap/cli init my-video   # scaffold a light starter project
 cd my-video
 pnpm install
 pnpm render                          # runs the scaffolded `leclap render template.json` script

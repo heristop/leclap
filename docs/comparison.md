@@ -69,8 +69,8 @@ builds and runs the command you describe.
   narrower: `boxblur` is dropped and `eq` is rewritten to `lutyuv`. Same template, same cuts and timings,
   different pixels.
 - On Node, LeClap uses the first FFmpeg it finds on PATH before falling back to `ffmpeg-static`. Some FFmpeg
-  builds (Homebrew's current one among them) ship without `drawtext`, and text sections then render without
-  their text. `leclap diagnose` reports which features your FFmpeg is missing.
+  builds (Homebrew's current one among them) ship without `drawtext`, and a template that needs it then stops
+  before rendering, naming what is missing. `leclap diagnose` reports which features your FFmpeg lacks.
 - Remotion's browser renderer emulates layout and styles onto a canvas rather than taking a screenshot, so its
   docs list where client-side output differs from the browser's own rendering.
 

@@ -52,7 +52,7 @@ function pads(prefix: string, count: number, from = 0): string[] {
 // Reads `source` once for all the windows: split into groups cut to their own stretch, each split per window.
 export function sharedReads(source: string, windows: readonly KeepRange[], kind: Kind): Reads {
   const size = Math.max(GROUP_SIZE, Math.ceil(Math.sqrt(windows.length)));
-  const each = pads(`fs${kind.id}`, windows.length);
+  const each = pads(`fw${kind.id}`, windows.length);
 
   if (windows.length <= size) {
     return { nodes: [`${source},${kind.split}=${windows.length}${each.join('')}`], pads: each };
@@ -64,7 +64,7 @@ export function sharedReads(source: string, windows: readonly KeepRange[], kind:
     const own = windows.slice(index * size, (index + 1) * size);
     const start = Math.min(...own.map(([from]) => from));
     const end = Math.max(...own.map(([, to]) => to));
-    const out = pads(`fs${kind.id}`, own.length, index * size).join('');
+    const out = pads(`fw${kind.id}`, own.length, index * size).join('');
 
     return `${group}${kind.trim(start, end)},${kind.split}=${own.length}${out}`;
   });

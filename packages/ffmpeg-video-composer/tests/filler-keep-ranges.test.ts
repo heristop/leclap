@@ -141,7 +141,7 @@ describe('footage graph joins', () => {
     // Windows of 1.013 s every 1.4 s: rounded leg by leg, every one gains a frame fraction the sound does not have.
     const keep = Array.from({ length: 100 }, (_, i): [number, number] => [i * 1.4, i * 1.4 + 1.013]);
     const graph = footageFilterArgs({ ...base, keep, joinFade: 0.01, fps: 30 });
-    const legs = [...graph.matchAll(/\[fsv\d+\]trim=start_pts=(\d+):end_pts=(\d+)/g)].map(
+    const legs = [...graph.matchAll(/\[fwv\d+\]trim=start_pts=(\d+):end_pts=(\d+)/g)].map(
       ([, from, to]) => Number(to) - Number(from)
     );
 

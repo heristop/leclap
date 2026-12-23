@@ -325,10 +325,10 @@ describe('footage graph lowering', () => {
 
     expect(args).toBe(
       ' -filter_complex "' +
-        '[0:v]fps=30:start_time=0,split=2[fsv0][fsv1];' +
-        '[fsv0]trim=start=0.5:end=1.5,setpts=PTS-STARTPTS[fk0v];[fsv1]trim=start=3:end=4,setpts=PTS-STARTPTS[fk1v];' +
-        '[0:a]aresample=async=1:first_pts=0,asplit=2[fsa0][fsa1];' +
-        '[fsa0]atrim=start=0.5:end=1.5,asetpts=PTS-STARTPTS[fk0a];[fsa1]atrim=start=3:end=4,asetpts=PTS-STARTPTS[fk1a];' +
+        '[0:v]fps=30:start_time=0,split=2[fwv0][fwv1];' +
+        '[fwv0]trim=start=0.5:end=1.5,setpts=PTS-STARTPTS[fk0v];[fwv1]trim=start=3:end=4,setpts=PTS-STARTPTS[fk1v];' +
+        '[0:a]aresample=async=1:first_pts=0,asplit=2[fwa0][fwa1];' +
+        '[fwa0]atrim=start=0.5:end=1.5,asetpts=PTS-STARTPTS[fk0a];[fwa1]atrim=start=3:end=4,asetpts=PTS-STARTPTS[fk1a];' +
         '[fk0v][fk0a][fk1v][fk1a]concat=n=2:v=1:a=1[fkv][fka];' +
         '[fka]afade=t=out:st=1.7:d=0.3,atrim=duration=2[faout];' +
         '[fkv]setsar=1,scale=640:360,setparams=colorspace=bt709[fvout]" -map [fvout] -map [faout] '

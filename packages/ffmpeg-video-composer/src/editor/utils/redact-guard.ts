@@ -5,12 +5,16 @@
 import type { Cutaway } from '@/core/types';
 import { RedactError } from '../presets/redact-chain';
 
-// The footage graph's own nodes that read the raw clip before the section graph: kept windows and tone-map.
-const TIME_EDIT_OUTPUT = /\[(?:fk\d*v|ftm)\]$/;
-// Every pad a time edit produces or re-splits (`fsv` when the graph reads the edited clip more than once).
-const TIME_EDIT_PAD = /^(?:fk\d*v|ftm|fsv\d+)$/;
+// What the footage graph's own nodes give when they read the raw clip before the section graph: the kept windows, the
+// split that shares one read between them (`fwv`, in groups `fgv`), and the tone-map.
+const TIME_EDIT_OUTPUT = /^(?:fk\d*v|f[gw]v\d+|ftm)$/;
+// Every pad a time edit produces or re-splits: those, the frames of a blended join (`fl`, `fr`, `fj`), and `fsv` when
+// the graph reads the edited clip more than once.
+const TIME_EDIT_PAD = /^(?:fk\d*v|f[gw]v\d+|f[lrj]\d+v|ftm|fsv\d+)$/;
 // The audio pads a time edit's nodes share with its video outputs (a concat emits both).
-const TIME_EDIT_RESULT = /^(?:fk\d*[va]|ftm|fsv\d+|fsil)$/;
+const TIME_EDIT_RESULT = /^(?:fk\d*[va]|f[gw]v\d+|f[lrj]\d+v|ftm|fsv\d+|fsil)$/;
+// The pads that carry the whole edited clip, the only ones a redact may read.
+const EDITED_CLIP = /^(?:fk\d*v|ftm|fsv\d+)$/;
 const COLOUR_ALIAS = /^bt709\.\d+$/;
 const TRAILING_PADS = /((?:\[[^\]]+\])+)$/;
 const LEADING_PADS = /^((?:\[[^\]]+\])+)/;
@@ -34,6 +38,13 @@ function outputPads(statement: string): string[] {
   return [...tail.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1]);
 }
 
+// A node of a time edit gives nothing else than the pads of one.
+function isTimeEdit(statement: string): boolean {
+  const outputs = outputPads(statement);
+
+  return outputs.length > 0 && outputs.every((pad) => TIME_EDIT_OUTPUT.test(pad));
+}
+
 // Proves where the redact reads from, and that nothing frame-changing sits between the raw clip and it.
 function assertRedactReadsTheClip(statements: string[], raw: string, section: string): void {
   const redact = statements.find(
@@ -41,7 +52,7 @@ function assertRedactReadsTheClip(statements: string[], raw: string, section: st
   );
   const source = redact ? inputPads(redact) : [];
 
-  if (source.length !== 1 || !(source[0] === raw || COLOUR_ALIAS.test(source[0]) || TIME_EDIT_PAD.test(source[0]))) {
+  if (source.length !== 1 || !(source[0] === raw || COLOUR_ALIAS.test(source[0]) || EDITED_CLIP.test(source[0]))) {
     fail(section, `the redact reads "${source.join(',')}", not the raw clip or one of its time edits`);
   }
 
@@ -92,8 +103,7 @@ export function assertRedactedGraph(command: string, raw: string, section: strin
   }
 
   const leaks = statements.filter(
-    (statement) =>
-      inputPads(statement).includes(raw) && !statement.includes('[rd_base]') && !TIME_EDIT_OUTPUT.test(statement)
+    (statement) => inputPads(statement).includes(raw) && !statement.includes('[rd_base]') && !isTimeEdit(statement)
   );
 
   if (leaks.length > 0) fail(section, `a graph leg reads the unredacted clip (${leaks[0].slice(0, 80)}...)`);

@@ -191,6 +191,7 @@ describe('silence keep ranges', () => {
       margin: 0.15,
       threshold: -35,
       crossfade: false,
+      dissolve: false,
       fillers: null,
     });
     expect(resolveTrimSilence(true)).toEqual(params);

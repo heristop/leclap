@@ -39,6 +39,7 @@ interface Flags {
   fillers?: string;
   autotrim?: boolean;
   keepPauses?: boolean;
+  hardCuts?: boolean;
   json?: boolean;
   srt?: boolean;
   downloadModel?: boolean;
@@ -298,6 +299,11 @@ export const transcribe = defineCommand({
     keepPauses: {
       type: 'boolean',
       description: 'With --autotrim --fillers: cut the hesitations only, leave every silence alone',
+      default: false,
+    },
+    hardCuts: {
+      type: 'boolean',
+      description: 'With --autotrim: never blend the picture at a join (a join that would jump is blended over 0.1 s)',
       default: false,
     },
     json: {

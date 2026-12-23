@@ -65,6 +65,9 @@ const CutWindowSchema = z
   .tuple([z.number().min(0), z.number().positive()])
   .refine(([from, to]) => to > from, 'a window ends after it starts');
 
+// Several hours of speech, a cut every few seconds.
+const MAX_WINDOWS = 20_000;
+
 // The prose of this schema lives in take.docs.ts, attached by describeSchemaDocs() (schema-docs.ts).
 export const FillerRecordSchema = z
   .object({
@@ -75,9 +78,10 @@ export const FillerRecordSchema = z
     languageConfidence: z.number().min(0).max(1).optional(),
     digest: z.string(),
     params: z.string(),
-    cuts: z.array(CutWindowSchema).max(400),
-    protect: z.array(CutWindowSchema).max(4000),
-    speech: z.array(CutWindowSchema).max(4000).optional(),
+    cuts: z.array(CutWindowSchema).max(MAX_WINDOWS),
+    closed: z.array(CutWindowSchema).max(MAX_WINDOWS).optional(),
+    protect: z.array(CutWindowSchema).max(MAX_WINDOWS),
+    speech: z.array(CutWindowSchema).max(MAX_WINDOWS).optional(),
     dropped: z.number().int().min(0).optional(),
     at: z.string().optional(),
   })

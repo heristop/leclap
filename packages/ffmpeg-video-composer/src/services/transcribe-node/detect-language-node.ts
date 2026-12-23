@@ -11,9 +11,8 @@ import {
   SURE_LANGUAGE,
   type DetectedLanguage,
 } from '@/core/footage/detection-window';
-import { frameLevels } from '@/core/footage/sound-levels';
 import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
-import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
+import { decodeLevels } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable } from './whisper-detect';
 import { ensureWhisperModel, type WhisperModelName } from './whisper-models';
 import { runProcess, type ProcessRunner } from './whisper-run';
@@ -92,15 +91,13 @@ export async function detectSpokenLanguage(
     download: options.download,
     signal,
   });
-  const { samples, sampleRate } = await decodeMonoPcm(file, { ffmpeg, sampleRate: RATE, signal });
+  const levels = await decodeLevels(file, { ffmpeg, sampleRate: RATE, signal });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-language-'));
 
   try {
     const listener: Listener = { file, binary: backend.binary, model, ffmpeg, dir, signal, run: runProcess };
 
-    return await listenForLanguage(detectionWindows(frameLevels(samples, sampleRate)), (start) =>
-      listenAt(listener, start)
-    );
+    return await listenForLanguage(detectionWindows(levels), (start) => listenAt(listener, start));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

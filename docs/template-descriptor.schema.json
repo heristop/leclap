@@ -122,7 +122,7 @@
                     "description": "Fingerprint of the filler options and the refinement the cuts came from; other ones make it stale."
                   },
                   "cuts": {
-                    "maxItems": 400,
+                    "maxItems": 20000,
                     "type": "array",
                     "items": {
                       "type": "array",
@@ -142,8 +142,29 @@
                     },
                     "description": "Source windows cut out of the take, ascending (seconds)."
                   },
+                  "closed": {
+                    "description": "The same windows grown over the shorter pause next to each: cut instead of `cuts` when pauses are kept.",
+                    "maxItems": 20000,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
                   "protect": {
-                    "maxItems": 4000,
+                    "maxItems": 20000,
                     "type": "array",
                     "items": {
                       "type": "array",
@@ -165,7 +186,7 @@
                   },
                   "speech": {
                     "description": "Source spans the real words are spoken in: no silence cut takes one, however quiet the voice.",
-                    "maxItems": 4000,
+                    "maxItems": 20000,
                     "type": "array",
                     "items": {
                       "type": "array",
@@ -5244,6 +5265,10 @@
                             "description": "Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default false: hard joins; always on when hesitations are cut).",
                             "type": "boolean"
                           },
+                          "dissolve": {
+                            "description": "Blend the picture over 0.1 s at the joins that would jump inside one shot (default false: hard cuts). Joins too small to see and changes of camera stay hard, the length does not change, and the audio crossfades as with crossfade.",
+                            "type": "boolean"
+                          },
                           "fillers": {
                             "description": "Also cut the spoken hesitations (\"euh\", \"um\", \"äh\"). Whisper is prompted to write them down and only hints where they are; each cut is recomputed on the audio (the voiced sound next to the hint, never into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins the cuts in meta.resolved.fillers so a render repeats them without running Whisper.",
                             "type": "object",
@@ -8547,6 +8572,10 @@
                           },
                           "crossfade": {
                             "description": "Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default false: hard joins; always on when hesitations are cut).",
+                            "type": "boolean"
+                          },
+                          "dissolve": {
+                            "description": "Blend the picture over 0.1 s at the joins that would jump inside one shot (default false: hard cuts). Joins too small to see and changes of camera stay hard, the length does not change, and the audio crossfades as with crossfade.",
                             "type": "boolean"
                           },
                           "fillers": {

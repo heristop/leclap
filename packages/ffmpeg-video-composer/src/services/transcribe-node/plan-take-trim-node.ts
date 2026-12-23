@@ -2,10 +2,9 @@
 // render's own function (director/trim-keep.ts) over the length the render probes, so the report is the cut.
 
 import type { FFMpegInfos, KeepRange, TrimSilence } from '@/core/types';
-import { frameLevels } from '@/core/footage/sound-levels';
-import { keptDuration } from '@/core/footage/keep-ranges';
+import { hesitationCuts, keptDuration, resolveTrimSilence } from '@/core/footage/keep-ranges';
 import { silenceThreshold } from '@/core/footage/silence-threshold';
-import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
+import { decodeLevels } from '../../platform/ffmpeg/decode-pcm-node';
 import FFmpegNodeAdapter from '../../platform/ffmpeg/FFmpegNodeAdapter';
 import type { FillerRecord } from '../../schemas/transcribe.schemas';
 import { createFillerContext, type FillerContext } from '../../director/filler-cuts';
@@ -20,7 +19,10 @@ export interface TakeTrim {
   /** The windows the render keeps. */
   keep: KeepRange[];
   silences: KeepRange[];
+  /** The hesitation windows cut: with the pauses around them closed when the take keeps its pauses. */
   fillers: KeepRange[];
+  /** Frames of the picture blended at each join, 0 for a hard cut; absent when every join is hard. */
+  dissolve?: number[];
   /** Seconds the render removes in all (0 when it keeps the whole clip). */
   removed: number;
   /** The hesitation cuts to pin, so the render does not run Whisper again. */
@@ -36,6 +38,8 @@ export interface PlanTakeTrimOptions {
   service?: TranscriptionService;
   signal?: AbortSignal;
   now?: () => string;
+  /** The frame rate the take renders at (default the engine's), for the joins to blend. */
+  fps?: number;
   /** The clip's probe, when the caller already has it. */
   infos?: FFMpegInfos;
 }
@@ -78,13 +82,20 @@ export async function planTakeTrim(
   const name = options.section ?? 'take';
   const fillers = contextOf(options, warnings);
   const analyzer = createFootageAnalyzer(options.ffmpeg ?? 'ffmpeg');
-  const { keep, silences } = await trimKeep({ analyzer, fillers }, { name }, file, duration, trimSilence);
+  const { keep, silences, dissolve } = await trimKeep(
+    { analyzer, fillers, ...(options.fps && { fps: options.fps }) },
+    { name },
+    file,
+    duration,
+    trimSilence
+  );
   const record = fillers.fresh[name] as FillerRecord | undefined;
   const removed = Math.max(0, Number((duration - keptDuration(keep)).toFixed(3)));
   // A clip that is silent from end to end is kept whole: nothing was cut from it.
-  const cuts = removed > 0 ? { silences, fillers: record?.cuts ?? [] } : { silences: [], fillers: [] };
+  const hesitations = record ? hesitationCuts(record, resolveTrimSilence(trimSilence)) : [];
+  const cuts = removed > 0 ? { silences, fillers: hesitations } : { silences: [], fillers: [] };
 
-  return { duration, keep, ...cuts, removed, ...(record && { record }), warnings };
+  return { duration, keep, ...cuts, removed, ...(dissolve && { dissolve }), ...(record && { record }), warnings };
 }
 
 /**
@@ -92,7 +103,5 @@ export async function planTakeTrim(
  * the two are too close for its pauses to be told from its quiet speech.
  */
 export async function clipSilenceThreshold(file: string, ffmpeg?: string): Promise<number | null> {
-  const { samples, sampleRate } = await decodeMonoPcm(file, { ffmpeg });
-
-  return silenceThreshold(frameLevels(samples, sampleRate));
+  return silenceThreshold(await decodeLevels(file, { ffmpeg }));
 }

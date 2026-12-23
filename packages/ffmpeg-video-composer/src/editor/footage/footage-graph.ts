@@ -8,6 +8,7 @@ import type { KeepRange } from '@/core/types';
 import DefaultConfig from '@/core/default.config';
 import { TONEMAP_CHAIN } from '@/core/footage/analyzer';
 import { cutawayAudio, cutawayVideo, type FootageLegs as Legs, type ResolvedCutaway } from './cutaway-graph';
+import { joinedLegs } from './join-graph';
 
 export type { ResolvedCutaway } from './cutaway-graph';
 
@@ -28,7 +29,9 @@ export interface FootageGraphInput {
    * the kept seconds, and the join never drops below the room tone the way a fade through zero does.
    */
   joinFade?: number;
-  /** Output frame rate, the grid the picture legs are cut on under a join fade (see pictureWindows). */
+  /** Frames of the picture blended at each join, 0 for a hard cut (core/footage/soft-joins.ts). */
+  dissolve?: number[];
+  /** Output frame rate, the grid the picture legs are cut on under a join fade (see join-graph.ts). */
   fps?: number;
   tonemap?: boolean;
   cutaways: ResolvedCutaway[];
@@ -55,81 +58,21 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
-// The window a leg reads: half a crossfade past each join it takes part in.
-function audioWindow(input: FootageGraphInput, keep: KeepRange[], index: number): KeepRange {
-  const half = (input.joinFade ?? 0) / 2;
-  const [from, to] = keep[index];
-
-  return [
-    Number((index > 0 ? from - half : from).toFixed(4)),
-    Number((index < keep.length - 1 ? to + half : to).toFixed(4)),
-  ];
-}
-
-// The picture windows of a crossfaded take. A crossfaded audio track cannot be padded leg by leg the way concat
-// pads one, so legs rounded to frames on their own would let the picture drift off the sound, a fraction of a frame
-// per join (150 ms over a hundred). Each leg takes the frames that bring the picture to the seconds of audio joined
-// so far instead: never more than half a frame apart. Bounds sit half a frame before the frame they name.
-function pictureWindows(keep: KeepRange[], fps: number): KeepRange[] {
-  let joined = 0;
-
-  return keep.map(([from, to]) => {
-    const first = Math.round(from * fps);
-    const shown = Math.round(joined * fps);
-    joined += to - from;
-    const frames = Math.round(joined * fps) - shown;
-
-    return [
-      Number((Math.max(0, first - 0.5) / fps).toFixed(4)),
-      Number((Math.max(0, first + frames - 0.5) / fps).toFixed(4)),
-    ];
-  });
-}
-
-// The acrossfade chain that joins the audio legs, each pair overlapping by the join fade.
-function crossfades(input: FootageGraphInput, count: number): string[] {
-  const fade = input.joinFade ?? 0;
-
-  return Array.from({ length: count - 1 }, (_, i) => {
-    const left = i === 0 ? 'fk0a' : `fkx${i - 1}`;
-    const out = i === count - 2 ? 'fka' : `fkx${i}`;
-
-    return `[${left}][fk${i + 1}a]acrossfade=d=${fade}:c1=qsin:c2=qsin[${out}]`;
-  });
-}
-
-interface KeepWindows {
-  picture: KeepRange[];
-  sound: KeepRange[];
-  /** The filter that puts the picture on its output frames before it is cut, when the audio crossfades. */
-  grid: string;
-}
-
-function keepWindows(input: FootageGraphInput, keep: KeepRange[], crossfaded: boolean): KeepWindows {
-  if (!crossfaded) return { picture: keep, sound: keep, grid: '' };
-
-  const fps = input.fps ?? DefaultConfig.FPS;
-
-  return {
-    picture: pictureWindows(keep, fps),
-    sound: keep.map((_, i) => audioWindow(input, keep, i)),
-    grid: `fps=${fps},`,
-  };
-}
-
-// The concat of several legs: picture and sound together, or the picture alone when the sound crossfades.
-function joinLegs(input: FootageGraphInput, count: number, crossfaded: boolean): string[] {
-  const audioInConcat = input.audioIn !== null && !crossfaded;
-  const pads = Array.from({ length: count }, (_, i) => `[fk${i}v]${audioInConcat ? `[fk${i}a]` : ''}`).join('');
-
-  return [
-    `${pads}concat=n=${count}:v=1:a=${audioInConcat ? 1 : 0}[fkv]${audioInConcat ? '[fka]' : ''}`,
-    ...(crossfaded ? crossfades(input, count) : []),
-  ];
-}
-
 // Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
 function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
+  if (input.audioIn !== null && keep.length > 1 && input.joinFade) {
+    const nodes = joinedLegs({
+      videoIn: `${input.videoIn}:v`,
+      audioIn: input.audioIn,
+      keep,
+      fade: input.joinFade,
+      fps: input.fps ?? DefaultConfig.FPS,
+      ...(input.dissolve && { dissolve: input.dissolve }),
+    });
+
+    return { nodes, video: 'fkv', audio: 'fka' };
+  }
+
   const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
   const withAudio = input.audioIn !== null;
   // One window feeds the edited legs directly; several get numbered legs and a concat.
@@ -137,16 +80,16 @@ function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
     return keep.length === 1 ? `fk${kind}` : `fk${i}${kind}`;
   }
 
-  const crossfaded = withAudio && keep.length > 1 && (input.joinFade ?? 0) > 0;
-  const { picture, sound, grid } = keepWindows(input, keep, crossfaded);
-  const nodes = keep.flatMap((_, i) => [
-    `[${input.videoIn}:v]${grid}trim=start=${picture[i][0]}:end=${picture[i][1]},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
-    ...(withAudio
-      ? [`[${input.audioIn}]atrim=start=${sound[i][0]}:end=${sound[i][1]},asetpts=PTS-STARTPTS[${label(i, 'a')}]`]
-      : []),
+  const nodes = keep.flatMap(([from, to], i) => [
+    `[${input.videoIn}:v]trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
+    ...(withAudio ? [`[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${label(i, 'a')}]`] : []),
   ]);
 
-  if (keep.length > 1) nodes.push(...joinLegs(input, keep.length, crossfaded));
+  if (keep.length > 1) {
+    const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');
+
+    nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${withAudio ? 1 : 0}[fkv]${withAudio ? '[fka]' : ''}`);
+  }
 
   if (!withAudio) nodes.push(`${silence(input.audioFormat, Number(total.toFixed(3)))}[fka]`);
 

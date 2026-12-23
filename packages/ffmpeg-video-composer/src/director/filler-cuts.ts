@@ -16,7 +16,7 @@ import type { IEventEmitter } from '../platform/AbstractEventManager';
 import type { TranscriptionService } from './transcribe-sections';
 
 /** Bump when the refinement changes what it cuts: every older pin turns stale. */
-export const FILLER_ALGORITHM = 8;
+export const FILLER_ALGORITHM = 9;
 
 export interface FillerContext {
   /** The host's transcription service (resolved on first use), null when the host has none. */
@@ -193,7 +193,7 @@ async function spokenLanguage(ctx: FillerContext, service: PcmService, run: Fill
   return { language, ...(detected && { detected }) };
 }
 
-type Found = Pick<FillerRecord, 'engine' | 'model' | 'cuts' | 'protect' | 'speech' | 'dropped'>;
+type Found = Pick<FillerRecord, 'engine' | 'model' | 'cuts' | 'closed' | 'protect' | 'speech' | 'dropped'>;
 
 async function findCuts(
   ctx: FillerContext,

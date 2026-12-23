@@ -10,6 +10,8 @@ import { TRANSCRIPTION_SERVICE, type TranscriptionService } from '@/director/tra
 import { transcribeTemplate } from '@/services/transcribe-node/transcribe-template-node';
 import { keptDuration } from '@/core/footage/keep-ranges';
 import { fillerRecords } from '@/core/footage/filler-pin';
+import { joinedLegs } from '@/editor/footage/join-graph';
+import { measurePictureSteps } from '@/services/picture-steps-node';
 import { planTakeTrim } from '@/services/transcribe-node/plan-take-trim-node';
 import { testBuildDir } from './fixtures/build-dir';
 
@@ -116,11 +118,12 @@ describe('trimSilence.fillers on a real render', () => {
 
     const { output, commands } = await render(template({ edges: false, fillers: { language: 'fr' } }));
 
-    // 3 s take minus the 0.4 s "euh" the audio holds at 0.9-1.3 (not Whisper's 0.8-1.1).
-    expect(duration(output)).toBeGreaterThan(2.55);
-    expect(duration(output)).toBeLessThan(2.7);
-    expect(commands).toContain('atrim=start=0:end=0.9,');
-    expect(commands).toContain('atrim=start=1.3:end=3,');
+    // 3 s take minus the 0.4 s "euh" the audio holds at 0.9-1.3 (not Whisper's 0.8-1.1), and minus one of the two
+    // 0.3 s pauses around it: the take pauses once there, not twice.
+    expect(duration(output)).toBeGreaterThan(2.25);
+    expect(duration(output)).toBeLessThan(2.4);
+    expect(commands).toContain('atrim=start=0:end=0.85,');
+    expect(commands).toContain('atrim=start=1.55:end=3,');
     expect(commands).toContain('acrossfade=d=0.01:c1=qsin:c2=qsin');
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(transcribe).toHaveBeenCalledWith(clip, expect.objectContaining({ language: 'fr', hesitations: 'fr' }));
@@ -134,13 +137,87 @@ describe('trimSilence.fillers on a real render', () => {
 
       return 20 * Math.log10(Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length) + 1e-9);
     };
-    // The join is at 0.9 s of the output, between the two quiet stretches of the room tone.
-    const floor = rms(0.65, 0.85);
-    const join = rms(0.897, 0.903);
+    // The join is at 0.85 s of the output, in the one pause that is left (0.6-0.9 s).
+    const floor = rms(0.65, 0.8);
+    const join = rms(0.847, 0.853);
 
     // A fade through zero would sit 20 dB or more under the floor here; a crossfade stays at it.
     expect(join).toBeGreaterThan(floor - 6);
     expect(join).toBeLessThan(floor + 8);
+  });
+
+  it('leaves nothing of the hesitation when the timestamps of a phone recording jitter', () => {
+    // A loud burst at 1.0-1.3 s, in packets of 10 ms stamped up to 10 ms early, as a phone writes them.
+    const jittered = path.join(assetsDir, 'jittered.mkv');
+    const burst = "aevalsrc='0.8*sin(2*PI*440*t)*between(t,1,1.3)':s=48000:d=3";
+    const stamps = ['-af', 'asetnsamples=480', '-c:a', 'pcm_s16le', '-bsf:a', "setts=ts='TS-480*mod(N+1,2)'"];
+
+    const picture = ['-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=3'];
+    const sound = ['-f', 'lavfi', '-i', burst, ...stamps];
+
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...picture, ...sound, '-c:v', 'libx264', jittered]);
+
+    const output = path.join(assetsDir, 'jittered-cut.mkv');
+    const keep: [number, number][] = [
+      [0, 0.99],
+      [1.31, 3],
+    ];
+    const graph = joinedLegs({ videoIn: '0:v', audioIn: '0:a', keep, fade: 0.01, fps: 30 }).join(';');
+    const maps = ['-map', '[fkv]', '-map', '[fka]', '-c:a', 'pcm_s16le'];
+
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', jittered, '-filter_complex', graph, ...maps, output]);
+
+    expect(Math.max(...monoSamples(output).map(Math.abs))).toBeLessThan(0.01);
+  });
+
+  it('blends three frames at a join and leaves every other frame, and the length, alone', () => {
+    const keep: [number, number][] = [
+      [0, 1],
+      [1.5, 3],
+    ];
+
+    function framesOf(dissolve: number[]): string[] {
+      const graph = joinedLegs({ videoIn: '0:v', audioIn: '0:a', keep, fade: 0.01, fps: 30, dissolve }).join(';');
+      const picture = ['-map', '[fkv]', '-f', 'framemd5', '-'];
+      const sound = ['-map', '[fka]', '-f', 'null', '-'];
+      const output = execFileSync('ffmpeg', [
+        '-v',
+        'error',
+        '-i',
+        clip,
+        '-filter_complex',
+        graph,
+        ...picture,
+        ...sound,
+      ]);
+
+      return output
+        .toString()
+        .split('\n')
+        .filter((line) => line.startsWith('0,'));
+    }
+
+    const hard = framesOf([0]);
+    const soft = framesOf([3]);
+
+    expect(soft).toHaveLength(hard.length);
+    // The join is at frame 30: the last two frames of one side and the first of the other.
+    expect(soft.flatMap((frame, index) => (frame === hard[index] ? [] : [index]))).toEqual([28, 29, 30]);
+  });
+
+  it('measures the step of the picture at a join against its own movement', async () => {
+    const { typical, steps } = await measurePictureSteps(clip, {
+      legs: [
+        [0, 30],
+        [30, 45],
+        [60, 90],
+      ],
+      fps: 30,
+    });
+
+    // The first join drops nothing: it moves like any two frames. The second jumps half a second.
+    expect(steps[0]).toBeLessThan(3 * typical);
+    expect(steps[1]).toBeGreaterThan(steps[0]);
   });
 
   it('renders from the pinned cuts without running Whisper', async () => {
@@ -164,8 +241,8 @@ describe('trimSilence.fillers on a real render', () => {
     const { output } = await render(pinned.descriptor as unknown as TemplateDescriptor);
 
     expect(transcribe).not.toHaveBeenCalled();
-    expect(duration(output)).toBeGreaterThan(2.55);
-    expect(duration(output)).toBeLessThan(2.7);
+    expect(duration(output)).toBeGreaterThan(2.25);
+    expect(duration(output)).toBeLessThan(2.4);
   });
 
   it('leaves a take without fillers exactly as it was: hard joins, no transcription', async () => {

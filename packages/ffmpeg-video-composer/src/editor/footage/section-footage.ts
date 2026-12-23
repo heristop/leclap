@@ -99,7 +99,7 @@ export function keepAwareRetime(
 
 // What the footage graph reads of the plan: the kept windows, the fade at their joins, the tone-map.
 function graphPlan(plan: SectionFootage | undefined) {
-  return { keep: plan?.keep, joinFade: plan?.joinFade, tonemap: plan?.tonemap };
+  return { keep: plan?.keep, joinFade: plan?.joinFade, dissolve: plan?.dissolve, tonemap: plan?.tonemap };
 }
 
 /**

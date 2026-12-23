@@ -64,7 +64,9 @@ function standsApart(levels: readonly number[], run: Run, params: RefineParams):
 }
 
 // A cut a listener cannot hear needs a step in level on one side to join at: with speech at the same level before
-// and after the stretch the two sides cannot be told apart from the hesitation, and the join would be heard.
+// and after the stretch the two sides cannot be told apart from the hesitation, and the join would be heard. A louder
+// side counts: it is how a soft "uh" between two words stands out. Asking for a step on both sides was measured on real
+// takes: it loses hesitations and spares no word.
 function hasDip(levels: readonly number[], run: Run, params: RefineParams): boolean {
   const peak = peakOf(levels, run[0], run[1]);
   const before = meanLevel(levels, run[0] - 2, run[0]);
@@ -75,6 +77,13 @@ function hasDip(levels: readonly number[], run: Run, params: RefineParams): bool
 
 // Under this many dB over the room tone nothing is heard any more.
 const HEARD_DB = 8;
+
+/** The levels of a clip (dBFS) at which a sound is a voice, and under which nothing is heard. */
+export function hearing(clip: ClipSound, params: RefineParams): { voiced: number; quiet: number } {
+  const voiced = Math.max(params.floorDb, clip.speech - params.speechDb);
+
+  return { voiced, quiet: Math.min(voiced, Math.max(params.floorDb, clip.room + HEARD_DB)) };
+}
 
 // The run with both edges at the end of its sound. An edge inside the room stops at the first quiet frame or dip; one
 // the room cut short may move into the word next to it (moveEdge), when its place is known.
@@ -108,6 +117,15 @@ function intrusion(run: Run, { from, to }: Room): 0 | 1 | 2 {
   return share >= 0.5 ? 1 : 2;
 }
 
+// The hint lies on a voice, and the run is another sound: what is heard at the hint was refused, so nothing is cut there.
+function passesOver(run: Run, { hint, sound: { levels, voiced }, pitch }: Search): boolean {
+  const [from, to] = [frameOf(hint.start), frameOf(hint.end)];
+  const frames = Array.from({ length: to - from }, (_, offset) => from + offset);
+  const voice = frames.filter((frame) => levels[frame] >= voiced && (!pitch || pitch(frame) > 0)).length;
+
+  return voice > frames.length / 2 && (run[0] >= to || run[1] <= from);
+}
+
 // Whether a separate sound can be the hesitation of the hint.
 function isCandidate(run: Run, search: Search): boolean {
   const { hint, room, params, sound, ceiling } = search;
@@ -136,7 +154,7 @@ function separateSound(search: Search): Run | null {
 
   return (
     separateSounds(sound, window, { partDb: params.partDb, bridge: frameOf(params.bridge) })
-      .filter((run) => away(run) <= frameOf(params.search) && isCandidate(run, search))
+      .filter((run) => away(run) <= frameOf(params.search) && !passesOver(run, search) && isCandidate(run, search))
       .sort((a, b) => intrusion(a, room) - intrusion(b, room) || away(a) - away(b) || b[1] - b[0] - (a[1] - a[0]))
       .at(0) ?? null
   );
@@ -198,7 +216,7 @@ function nearestRun(search: Search): Run | null {
     )
     .at(0);
 
-  if (!nearest) return null;
+  if (!nearest || passesOver(nearest, search)) return null;
 
   const run = isSeveral(hint)
     ? wholeHesitation(hint, nearest, { runs, levels, room: window }, params)
@@ -218,8 +236,7 @@ export function refineFillerCut(
   params: RefineParams,
   clip: ClipSound = clipLevels(levels)
 ): KeepRange | null {
-  const voiced = Math.max(params.floorDb, clip.speech - params.speechDb);
-  const quiet = Math.min(voiced, Math.max(params.floorDb, clip.room + HEARD_DB));
+  const { voiced, quiet } = hearing(clip, params);
   // The hint's own level, within 120 ms of it. A hint Whisper put on a pause has none.
   const core = peakOf(levels, frameOf(hint.start - 0.12), frameOf(hint.end + 0.12) + 1);
   const search: Search = {
@@ -287,9 +304,16 @@ function roomAfter(
 
   if (!word) return { to: input.duration };
 
-  const limit = Math.max(word.end, words.at(1)?.start ?? input.duration) + EARLY_END;
+  function limitOf(index: number): number {
+    return Math.max(words[index].end, words.at(index + 1)?.start ?? input.duration) + EARLY_END;
+  }
 
-  return { to: Math.max(word.start, repeat) - input.params.margin, after: { ...word, limit } };
+  const next = words.at(1);
+
+  return {
+    to: Math.max(word.start, repeat) - input.params.margin,
+    after: { ...word, limit: limitOf(0), ...(next && { next: { ...next, limit: limitOf(1) } }) },
+  };
 }
 
 function roomAround(hint: Hint, real: readonly NeighbourWord[], input: FillerCutInput): Room | null {

@@ -72,7 +72,9 @@ async function trimmedRanges(
     return undefined;
   }
 
-  return trimKeep({ analyzer: deps.analyzer, fillers: deps.fillers }, section, source, sourceDuration, option);
+  const { analyzer, fillers, config } = deps;
+
+  return trimKeep({ analyzer, fillers, fps: config.videoConfig?.fps }, section, source, sourceDuration, option);
 }
 
 // Length of the edited take: a project_video is its kept length (the QC caps it by the declared
@@ -125,7 +127,11 @@ async function planSection(deps: FootagePlanDeps, section: Section, probed: numb
 
   const edit = await takeEdit(deps, section, probed);
 
-  return { ...(edit?.keep && { keep: edit.keep }), ...(edit?.joinFade && { joinFade: edit.joinFade }) };
+  if (!edit) return {};
+
+  const { keep, joinFade, dissolve } = edit;
+
+  return { keep, ...(joinFade && { joinFade }), ...(dissolve && { dissolve }) };
 }
 
 /**

@@ -25,6 +25,8 @@ export interface FillerParams {
 export interface FillerCuts {
   /** Source windows to cut, ascending. */
   cuts: KeepRange[];
+  /** The same cuts grown over the shorter pause next to each, for a take that keeps its pauses (filler-pauses.ts). */
+  closed?: KeepRange[];
   /** Spans of the real words: a kept piece over one is never dropped for being short. */
   protect: KeepRange[];
   /** Where the transcript has real words: never part of a silence cut, however quiet. */
@@ -47,6 +49,8 @@ export interface TrimSilenceParams {
   threshold: number;
   /** Crossfade the audio at every join, whatever was cut there. */
   crossfade: boolean;
+  /** Blend the picture over the joins that would jump. */
+  dissolve: boolean;
   /** Cut the spoken hesitations too; null (the default, and always for `true`) cuts none. */
   fillers: FillerParams | null;
 }
@@ -68,6 +72,11 @@ function fillerParams(option: TrimSilence['fillers']): FillerParams | null {
   };
 }
 
+// How the kept pieces are joined.
+function joinParams({ crossfade = false, dissolve = false }: TrimSilence): { crossfade: boolean; dissolve: boolean } {
+  return { crossfade, dissolve };
+}
+
 export function resolveTrimSilence(input: true | TrimSilence): TrimSilenceParams {
   const option = input === true ? { gaps: {} } : input;
 
@@ -77,7 +86,7 @@ export function resolveTrimSilence(input: true | TrimSilence): TrimSilenceParams
     minSilence: option.gaps?.minSilence ?? TRIM_SILENCE_DEFAULTS.minSilence,
     margin: option.gaps?.margin ?? TRIM_SILENCE_DEFAULTS.margin,
     threshold: option.gaps?.threshold ?? TRIM_SILENCE_DEFAULTS.threshold,
-    crossfade: option.crossfade ?? false,
+    ...joinParams(option),
     fillers: fillerParams(option.fillers),
   };
 }
@@ -135,15 +144,23 @@ export function silenceCuts(spans: readonly SilenceSpan[], duration: number, par
     .filter((cut): cut is KeepRange => cut !== null);
 }
 
+/** The hesitation cuts of a take: as heard, or with the pauses around them closed when its pauses stay. */
+export function hesitationCuts(
+  { cuts, closed }: Pick<FillerCuts, 'cuts' | 'closed'>,
+  { gaps }: Pick<TrimSilenceParams, 'gaps'>
+): KeepRange[] {
+  return gaps ? cuts : (closed ?? cuts);
+}
+
 // The windows of the hesitation cuts; with gaps on, each one grows over the silence cut touching it, so the
 // pause around a removed "euh" goes with it instead of leaving two short pauses that never qualified. It never
 // grows over a real word that sits between the two.
 function fillerWindows(
-  { cuts, protect }: FillerCuts,
+  { cuts, closed, protect }: FillerCuts,
   silences: readonly KeepRange[],
   params: TrimSilenceParams
 ): KeepRange[] {
-  if (!params.gaps) return cuts.map(([from, to]): KeepRange => [from, to]);
+  if (!params.gaps) return hesitationCuts({ cuts, closed }, params).map(([from, to]): KeepRange => [from, to]);
 
   function touching(left: number, right: number): boolean {
     return (

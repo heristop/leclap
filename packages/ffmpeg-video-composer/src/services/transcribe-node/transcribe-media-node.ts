@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { Transcript } from '@/core/captions/transcript';
 import type { TranscriptionService } from '../../director/transcribe-sections';
 import { anchorWordTimes, refineWordTimes } from '@/core/captions/word-timing';
+import { STEADY_CLOCK } from '@/core/audio/steady-clock';
 import { fillerPrompt } from '@/core/footage/fillers';
 import { speechSpans } from '@/core/audio/speech-spans';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
@@ -50,7 +51,7 @@ export async function fileDigest(file: string): Promise<string> {
 }
 
 async function extractWav(file: string, wav: string, ffmpeg: string, signal?: AbortSignal): Promise<void> {
-  const args = ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-i', file, '-vn'];
+  const args = ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-i', file, '-vn', '-af', STEADY_CLOCK];
 
   await runProcess(ffmpeg, [...args, '-ac', '1', '-ar', String(WHISPER_RATE), '-c:a', 'pcm_s16le', wav], { signal });
 }

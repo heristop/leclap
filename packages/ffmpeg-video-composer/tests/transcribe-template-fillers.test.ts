@@ -81,11 +81,11 @@ describe('transcribeTemplate with trimSilence.fillers', () => {
     expect(fillerRecords(result.descriptor).take.cuts).toEqual([[0.9, 1.3]]);
     // One Whisper run: the prompted one serves both the cut and the captions.
     expect(service.transcribe).toHaveBeenCalledTimes(1);
-    // "then" starts at 1.6 s in the take, 1.19 s after the 0.4 s hesitation was cut (the cut is 10 ms wider for the crossfade); the "euh" is no caption.
+    // "then" starts at 1.6 s in the take, 0.89 s once the 0.4 s hesitation and one of the two 0.3 s pauses around it are cut (10 ms wider for the crossfade); the "euh" is no caption.
     const words = result.descriptor.sections[0].subtitles?.words as Array<{ text: string; start: number }>;
 
     expect(words.map((word) => word.text)).toEqual(['so', 'then']);
-    expect(words[1].start).toBeCloseTo(1.19, 2);
+    expect(words[1].start).toBeCloseTo(0.89, 2);
   });
 
   it('runs no Whisper at all from a valid pin', async () => {

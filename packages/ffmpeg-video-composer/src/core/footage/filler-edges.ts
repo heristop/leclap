@@ -2,6 +2,7 @@
 // more either way, so the room they leave may cut a hesitation short, or reach into the word next to it: a sound ends
 // at the dip or the pause that ends it, and each word keeps the voice of a word. Pure, over 10 ms levels.
 
+import { FRAME_SECONDS } from './frame-seconds';
 import { frameOf, peakOf, voicedRuns, type Run } from './sound-levels';
 
 export interface NeighbourWord {
@@ -11,7 +12,11 @@ export interface NeighbourWord {
 }
 
 /** A real word next to a hint; `limit` is how far (seconds) its sound may reach away from it. */
-export type Neighbour = NeighbourWord & { limit: number };
+export interface Neighbour extends NeighbourWord {
+  limit: number;
+  /** The word past it. Whisper may start it inside this one, so the two are weighed together as well. */
+  next?: NeighbourWord & { limit: number };
+}
 
 export interface EdgeParams {
   /** How far under both sides a frame must be to part two sounds (dB). */
@@ -66,11 +71,11 @@ export function shortest(word: NeighbourWord): number {
   return Math.max(SHORTEST_WORD, PER_LETTER * letters);
 }
 
-/** Whether `[from, to)` holds enough voice for `word`. */
-function holdsWord({ levels, voiced }: VoicedLevels, [from, to]: Run, word: NeighbourWord): boolean {
+/** Whether `[from, to)` holds enough voice for `words`. */
+function holdsWords({ levels, voiced }: VoicedLevels, [from, to]: Run, words: readonly NeighbourWord[]): boolean {
   const frames = levels.slice(Math.max(0, from), Math.max(0, to)).filter((level) => level >= voiced).length;
 
-  return frames / 100 >= shortest(word);
+  return frames * FRAME_SECONDS >= words.reduce((sum, word) => sum + shortest(word), 0) - 1e-9;
 }
 
 // The frame of a dip within a few frames of the edge `first`, looking into the run.
@@ -113,22 +118,38 @@ export function moveEdge(
 
   const limit = frameOf(word.limit);
 
-  return holdsWord(sound, starts ? [limit, moved] : [moved, limit], word) ? moved : edge;
+  return holdsWords(sound, starts ? [limit, moved] : [moved, limit], [word]) ? moved : edge;
 }
 
-// Whether a cut of `run` leaves `word`, on its left or its right, the voice of a word. A sound far from the word cannot
-// be a part of it, unless Whisper times the word inside that sound.
-function keepsWord(sound: VoicedLevels, run: Run, word: Neighbour | undefined, side: 'left' | 'right'): boolean {
+// Whisper times the word inside the run.
+function isWithin(run: Run, word: NeighbourWord): boolean {
+  return frameOf(word.start) >= run[0] && frameOf(word.end) <= run[1];
+}
+
+// Quiet between the run and the word: the run is no part of it.
+function standsOff({ levels, voiced }: VoicedLevels, [from, to]: Run, side: 'left' | 'right'): boolean {
+  const near: Run = side === 'left' ? [from - WORD_BREAK, from] : [to, to + WORD_BREAK];
+
+  return peakOf(levels, ...near) < voiced;
+}
+
+// Whether a cut of `run` leaves the voice of a word to the one before it.
+function keepsBefore(sound: VoicedLevels, run: Run, word: Neighbour | undefined): boolean {
+  if (!word || (!isWithin(run, word) && standsOff(sound, run, 'left'))) return true;
+
+  return holdsWords(sound, [frameOf(word.limit), run[0]], [word]);
+}
+
+// The same for the word after it. Whisper may start the next word too early, inside this one: the two are then weighed
+// together, unless the word itself is timed in the run and has to be found right after it.
+function keepsAfter(sound: VoicedLevels, run: Run, word: Neighbour | undefined): boolean {
   if (!word) return true;
 
-  const within = frameOf(word.start) >= run[0] && frameOf(word.end) <= run[1];
-  const near: Run = side === 'left' ? [run[0] - WORD_BREAK, run[0]] : [run[1], run[1] + WORD_BREAK];
+  if (isWithin(run, word)) return holdsWords(sound, [run[1], frameOf(word.limit - EARLY_END)], [word]);
 
-  if (!within && peakOf(sound.levels, ...near) < sound.voiced) return true;
+  if (standsOff(sound, run, 'right') || holdsWords(sound, [run[1], frameOf(word.limit)], [word])) return true;
 
-  const limit = side === 'right' && within ? word.limit - EARLY_END : word.limit;
-
-  return holdsWord(sound, side === 'left' ? [frameOf(limit), run[0]] : [run[1], frameOf(limit)], word);
+  return word.next !== undefined && holdsWords(sound, [run[1], frameOf(word.next.limit)], [word, word.next]);
 }
 
 /** Whether a cut leaves each neighbour the voice of a word: what is left of "doctor" without "tor" is none. */
@@ -137,7 +158,7 @@ export function leavesWords(
   { before, after }: { before?: Neighbour; after?: Neighbour },
   sound: VoicedLevels
 ): boolean {
-  return keepsWord(sound, run, before, 'left') && keepsWord(sound, run, after, 'right');
+  return keepsBefore(sound, run, before) && keepsAfter(sound, run, after);
 }
 
 // The run without the frames at its ends that are not voiced: the pause a dip leaves there.

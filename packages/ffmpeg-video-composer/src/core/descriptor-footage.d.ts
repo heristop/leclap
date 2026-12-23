@@ -20,6 +20,8 @@ export interface TrimSilence {
   gaps?: { minSilence?: number; margin?: number; threshold?: number };
   /** Join the pieces with a 10 ms audio crossfade (always so once hesitations are cut). */
   crossfade?: boolean;
+  /** Blend the picture for 0.1 s at the joins that would jump (default false). */
+  dissolve?: boolean;
   /** Also cut the spoken hesitations ("euh", "um"): found by Whisper, cut where the audio says (opt-in). */
   fillers?: { language?: string; model?: 'tiny' | 'base' | 'small'; words?: string[]; margin?: number };
 }
@@ -61,6 +63,8 @@ export interface SectionFootage {
   hasAudio?: boolean;
   /** Seconds faded out/in around each internal join of `keep` (spoken-hesitation cuts), so a cut never clicks. */
   joinFade?: number;
+  /** Frames of the picture blended at each internal join of `keep`, 0 for a hard cut (trimSilence.dissolve). */
+  dissolve?: number[];
 }
 
 /** Take-editing options of video / project_video sections (merged into SectionOptions). */

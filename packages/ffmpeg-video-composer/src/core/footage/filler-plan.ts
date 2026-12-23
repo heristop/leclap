@@ -3,13 +3,14 @@
 // the browser, never loads them.
 
 import type { Transcript } from '../captions/transcript';
-import { planFillerCuts } from './filler-refine';
+import { closePauses } from './filler-pauses';
+import { hearing, planFillerCuts } from './filler-refine';
 import { splitFillers } from './fillers';
 import type { FillerLanguage } from './filler-languages';
 import { framePitch } from './frame-pitch';
 import type { FillerCuts, FillerParams } from './keep-ranges';
 import { REFINE_DEFAULTS } from './refine-params';
-import { frameLevels } from './sound-levels';
+import { clipLevels, frameLevels } from './sound-levels';
 import { speechSpans } from './speech-spans';
 
 export interface TakeRequest {
@@ -25,14 +26,21 @@ export function planTake(
 ): FillerCuts & { dropped: number } {
   const { fillers, real } = splitFillers(transcript.clauses ?? transcript.words, { language, words: params.words });
   const levels = frameLevels(samples, sampleRate);
+  const refine = { ...REFINE_DEFAULTS, margin: params.margin };
   const { cuts, protect, dropped } = planFillerCuts({
     hints: fillers,
     real,
     levels,
     pitch: framePitch(samples, sampleRate),
     duration,
-    params: { ...REFINE_DEFAULTS, margin: params.margin },
+    params: refine,
   });
 
-  return { cuts, protect, speech: speechSpans(real, levels), dropped: dropped.length };
+  return {
+    cuts,
+    closed: closePauses(cuts, levels, hearing(clipLevels(levels), refine).quiet),
+    protect,
+    speech: speechSpans(real, levels),
+    dropped: dropped.length,
+  };
 }

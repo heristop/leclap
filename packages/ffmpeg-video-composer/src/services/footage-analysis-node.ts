@@ -4,13 +4,16 @@
 
 import type { FootageAnalyzer } from '@/core/footage/analyzer';
 import { parseSilencedetect, silencedetectFilter, type SilenceSpan } from '@/core/footage/keep-ranges';
+import type { PictureSteps } from '@/core/footage/soft-joins';
 import { runMeasurement } from '../platform/ffmpeg/analyze-node';
 import { fileDigest } from './command-inputs-node';
+import { measurePictureSteps } from './picture-steps-node';
 import { rememberBounded } from '../utils/bounded-cache';
 
 const silenceCache = new Map<string, Promise<SilenceSpan[]>>();
-// Far above one template's trimSilence clips; an entry is a short list of spans.
-const SILENCE_SLOTS = 4096;
+const stepsCache = new Map<string, Promise<PictureSteps>>();
+// Far above one template's trimSilence clips; an entry is a short list.
+const SLOTS = 4096;
 const filterLists = new Map<string, Promise<Set<string>>>();
 
 /** Filter names from `ffmpeg -filters` output (` T.C name  A->A  …` to FFmpeg 7, ` TS name  A->A  …` from 8). */
@@ -57,21 +60,32 @@ async function detectSilences(ffmpeg: string, file: string, filter: string): Pro
   return parseSilencedetect(stderr);
 }
 
+// The measurement of `key`, made once: a failed one is forgotten, so the next caller tries again.
+function measuredOnce<T>(cache: Map<string, Promise<T>>, key: string, measure: () => Promise<T>): Promise<T> {
+  const cached = cache.get(key);
+
+  if (cached) return rememberBounded(cache, key, cached, SLOTS);
+
+  const pending = rememberBounded(cache, key, measure(), SLOTS);
+  pending.catch(() => {
+    if (cache.get(key) === pending) cache.delete(key);
+  });
+
+  return pending;
+}
+
 export function createFootageAnalyzer(ffmpeg: string): FootageAnalyzer {
   return {
     async silences(file, params) {
       const filter = silencedetectFilter(params);
       const key = `${ffmpeg}\n${await fileDigest(file)}\n${filter}`;
-      const cached = silenceCache.get(key);
 
-      if (cached) return rememberBounded(silenceCache, key, cached, SILENCE_SLOTS);
+      return measuredOnce(silenceCache, key, () => detectSilences(ffmpeg, file, filter));
+    },
+    async pictureSteps(file, legs, fps) {
+      const key = `${ffmpeg}\n${await fileDigest(file)}\n${fps}\n${JSON.stringify(legs)}`;
 
-      const pending = rememberBounded(silenceCache, key, detectSilences(ffmpeg, file, filter), SILENCE_SLOTS);
-      pending.catch(() => {
-        if (silenceCache.get(key) === pending) silenceCache.delete(key);
-      });
-
-      return pending;
+      return measuredOnce(stepsCache, key, () => measurePictureSteps(file, { legs, fps, ffmpeg }));
     },
     async hasFilters(names) {
       const available = await filterList(ffmpeg);

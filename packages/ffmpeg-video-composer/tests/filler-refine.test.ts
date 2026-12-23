@@ -476,3 +476,54 @@ describe('planFillerCuts next to a word', () => {
     ).toEqual([]);
   });
 });
+
+describe('planFillerCuts when Whisper times the words around the hesitation early', () => {
+  const PACE = { from: 1, to: 1.3 };
+
+  function plan(real: Array<{ text: string; start: number; end: number }>, sounds: Array<[number, number, number?]>) {
+    return planFillerCuts({
+      hints: [{ start: 1, end: 1.24 }],
+      real,
+      levels: levels(4, [[0.2, 0.7], [PACE.from, PACE.to], ...sounds]),
+      duration: 4,
+      params: REFINE_DEFAULTS,
+    });
+  }
+
+  it('weighs a long word together with the next one, which may start inside it', () => {
+    // "institutional design" fills 1.37-2.4 s; Whisper starts "design" at 1.74, which leaves 0.5 s to a long word.
+    const { cuts } = plan(
+      [
+        { text: 'so', start: 0.2, end: 0.7 },
+        { text: 'institutional', start: 1.24, end: 1.74 },
+        { text: 'design', start: 1.74, end: 2.36 },
+      ],
+      [
+        [1.37, 1.5],
+        [1.56, 1.66],
+        [1.7, 1.84],
+        [1.9, 2.4],
+      ]
+    );
+
+    expect(cuts).toEqual([[1, 1.3]]);
+  });
+
+  it('cuts nothing rather than the next sound when the one under the hint may be a word', () => {
+    // "um I mean": "I" is timed inside the "um", and the short sound after it is the start of "mean".
+    const { cuts, dropped } = plan(
+      [
+        { text: 'so', start: 0.2, end: 0.7 },
+        { text: 'I', start: 1.24, end: 1.28 },
+        { text: 'mean', start: 1.3, end: 1.6 },
+      ],
+      [
+        [1.34, 1.43],
+        [1.48, 1.7],
+      ]
+    );
+
+    expect(cuts).toEqual([]);
+    expect(dropped).toHaveLength(1);
+  });
+});

@@ -12,6 +12,10 @@ export const TAKE_DOCS: Record<string, Record<string, string>> = {
     '0.crossfade':
       'Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default ' +
       'false: hard joins; always on when hesitations are cut).',
+    '0.dissolve':
+      'Blend the picture over 0.1 s at the joins that would jump inside one shot (default false: hard cuts). Joins too ' +
+      'small to see and changes of camera stay hard, the length does not change, and the audio crossfades as with ' +
+      'crossfade.',
     '0.fillers.language':
       `Spoken language: ${FILLER_LANGUAGE_LIST} (BCP-47 accepted). Defaults to subtitles.transcribe.language, else ` +
       'it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.',
@@ -42,6 +46,7 @@ export const TAKE_DOCS: Record<string, Record<string, string>> = {
     digest: 'sha256:<hex> of the source clip; a different clip makes the pin stale (fillers_stale).',
     params: 'Fingerprint of the filler options and the refinement the cuts came from; other ones make it stale.',
     cuts: 'Source windows cut out of the take, ascending (seconds).',
+    closed: 'The same windows grown over the shorter pause next to each: cut instead of `cuts` when pauses are kept.',
     protect: 'Source spans of the real words around the cuts: a kept piece over one is never dropped.',
     speech: 'Source spans the real words are spoken in: no silence cut takes one, however quiet the voice.',
     dropped: 'Hesitation hints no plausible stretch was found for.',

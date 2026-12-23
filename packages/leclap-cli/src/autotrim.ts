@@ -38,6 +38,7 @@ export interface AutotrimFlags {
   /** The spoken language, when it is named apart. */
   language?: string;
   keepPauses?: boolean;
+  hardCuts?: boolean;
   srt?: boolean;
   json?: boolean;
 }
@@ -49,6 +50,8 @@ export interface AutotrimCuts {
   language?: string;
   /** Leave every silence alone, leading and trailing ones included. */
   keepPauses: boolean;
+  /** Leave every join a hard cut of the picture; a join that would jump is blended otherwise. */
+  hardCuts?: boolean;
 }
 
 function spokenCuts({ fillers, language: spoken }: AutotrimFlags): Pick<AutotrimCuts, 'hesitations' | 'language'> {
@@ -63,6 +66,8 @@ function spokenCuts({ fillers, language: spoken }: AutotrimFlags): Pick<Autotrim
 export function parseAutotrim(flags: AutotrimFlags): AutotrimCuts | undefined {
   if (!flags.autotrim) {
     if (flags.keepPauses) throw new Error('--keep-pauses goes with --autotrim: nothing is cut without it');
+
+    if (flags.hardCuts) throw new Error('--hard-cuts goes with --autotrim: nothing is cut without it');
 
     return undefined;
   }
@@ -79,7 +84,11 @@ export function parseAutotrim(flags: AutotrimFlags): AutotrimCuts | undefined {
 
   if (flags.json) throw new Error('--autotrim writes a video; --json prints a report: use one or the other');
 
-  return { ...spokenCuts(flags), keepPauses: Boolean(flags.keepPauses) };
+  return {
+    ...spokenCuts(flags),
+    keepPauses: Boolean(flags.keepPauses),
+    ...(flags.hardCuts && { hardCuts: true }),
+  };
 }
 
 /** `<dir>/<name>.trimmed.mp4` next to the input (the engine writes MP4 whatever the input is), or `--out` as given. */
@@ -96,7 +105,7 @@ export function autotrimOutput(input: string, out?: string): string {
  * when the clip's pauses cannot be told from its speech (no silence is cut then). Undefined when nothing is left to cut.
  */
 export function autotrimOption(
-  { hesitations, language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName },
+  { hesitations, language, keepPauses, hardCuts, model }: AutotrimCuts & { model?: WhisperModelName },
   threshold: number | null
 ): TrimSilence | undefined {
   const silences = !keepPauses && threshold !== null;
@@ -107,6 +116,7 @@ export function autotrimOption(
     edges: silences,
     ...(silences && { gaps: { threshold } }),
     crossfade: true,
+    ...(!hardCuts && { dissolve: true }),
     ...(hesitations && { fillers: { ...(language && { language }), ...(model && { model }) } }),
   };
 }
@@ -137,9 +147,18 @@ function languageLine(record: TakeTrim['record']): string[] {
   return [step(`language detected: ${record.language} (confidence ${record.languageConfidence.toFixed(2)})`)];
 }
 
+/** How many joins blend the picture, and over how many frames. */
+function blendedLine(dissolve: TakeTrim['dissolve']): string[] {
+  const soft = (dissolve ?? []).filter((frames) => frames > 0);
+
+  if (!dissolve || soft.length === 0) return [];
+
+  return [step(`picture blended over ${soft[0]} frames at ${soft.length} of ${plural(dissolve.length, 'join')}`)];
+}
+
 /** The summary lines: silences and hesitations apart (count, seconds, each cut), then the total removed. */
 export function formatAutotrim(
-  trim: Pick<TakeTrim, 'silences' | 'fillers' | 'removed' | 'record'>,
+  trim: Pick<TakeTrim, 'silences' | 'fillers' | 'removed' | 'record' | 'dissolve'>,
   asked: AutotrimCuts,
   output: string
 ): string[] {
@@ -168,6 +187,7 @@ export function formatAutotrim(
         ]
       : []),
     success(`${trim.removed.toFixed(2)} s removed in all`),
+    ...blendedLine(trim.dissolve),
     step(`wrote ${output}`),
     hint('Times are in the original clip’s seconds.'),
   ];
@@ -208,11 +228,12 @@ interface TrimPlan {
 }
 
 // What to cut from the staged clip. The threshold is written in the option, so the render makes the reported cuts.
-async function planRun(run: AutotrimRun, clip: string, infos: Infos): Promise<TrimPlan> {
+async function planRun(run: AutotrimRun, clip: string, infos: Infos, fps?: number): Promise<TrimPlan> {
   const threshold = run.keepPauses ? null : await clipSilenceThreshold(clip);
   const option = autotrimOption(run, threshold);
   const trim = await planTakeTrim(clip, option ?? { edges: false }, {
     infos,
+    ...(fps && { fps }),
     ...(run.service && { service: run.service }),
   });
 
@@ -245,7 +266,7 @@ export async function autotrimVideo(run: AutotrimRun): Promise<AutotrimResult> {
 
     await fs.copyFile(input, clip, constants.COPYFILE_FICLONE);
 
-    const { option, trim } = await planRun(run, clip, infos);
+    const { option, trim } = await planRun(run, clip, infos, frame.fps);
     const template: TemplateDescriptor = {
       meta: { name: 'autotrim' },
       global: { musicEnabled: false },

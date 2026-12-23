@@ -18,6 +18,7 @@ export const TrimSilenceSchema = z
       .strict()
       .optional(),
     crossfade: z.boolean().optional(),
+    dissolve: z.boolean().optional(),
     fillers: z
       .object({
         language: z

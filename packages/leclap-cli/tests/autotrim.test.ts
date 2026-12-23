@@ -52,7 +52,7 @@ describe('autotrimOutput', () => {
 
 describe('autotrimOption', () => {
   it('turns each mode into its trimSilence option', () => {
-    const silences = { edges: true, gaps: { threshold: -42 }, crossfade: true };
+    const silences = { edges: true, gaps: { threshold: -42 }, crossfade: true, dissolve: true };
 
     expect(autotrimOption({ hesitations: false, keepPauses: false }, -42)).toEqual(silences);
     expect(autotrimOption({ hesitations: true, keepPauses: false, language: 'fr', model: 'tiny' }, -42)).toEqual({
@@ -62,9 +62,16 @@ describe('autotrimOption', () => {
     expect(autotrimOption({ hesitations: true, keepPauses: true, language: 'fr' }, null)).toEqual({
       edges: false,
       crossfade: true,
+      dissolve: true,
       fillers: { language: 'fr' },
     });
     expect(autotrimOption({ hesitations: true, keepPauses: true }, null)).toMatchObject({ fillers: {} });
+  });
+
+  it('leaves every join a hard cut when asked', () => {
+    expect(autotrimOption({ hesitations: false, keepPauses: false, hardCuts: true }, -42)).not.toHaveProperty(
+      'dissolve'
+    );
   });
 
   it('cuts no silence when the threshold cannot be found', () => {

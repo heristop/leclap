@@ -1,6 +1,6 @@
 # Credits
 
-The evidence video plays an excerpt (1:18 to 1:58) of:
+The evidence video plays an excerpt (1:18 to 1:49) of:
 
 - "David Korten, The Green Interview", by The Green Interview.
 - Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/

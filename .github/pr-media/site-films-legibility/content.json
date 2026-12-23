@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "SITE FILMS",
+  "summary": "The two films show the work instead of waiting screens",
+  "intro": {
+    "headline": "FILMS YOU CAN READ"
+  },
+  "outro": {
+    "headline": "WATCH THE TWO FILMS",
+    "subtitle": "Home, then the evidence page"
+  },
+  "theme": {
+    "letterbox": "#0b0a14"
+  },
+  "viewports": [
+    {
+      "name": "template",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2.9
+      },
+      "sides": [
+        {
+          "capture": "template-before.mp4",
+          "highlight": {
+            "x": 1070,
+            "y": 300,
+            "w": 800,
+            "h": 480
+          },
+          "pane": {
+            "title": "Waiting for a template"
+          }
+        },
+        {
+          "capture": "template-after.mp4",
+          "highlight": {
+            "x": 1070,
+            "y": 300,
+            "w": 800,
+            "h": 480
+          },
+          "pane": {
+            "title": "The plan builds up"
+          }
+        }
+      ]
+    },
+    {
+      "name": "everywhere",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 3
+      },
+      "sides": [
+        {
+          "capture": "everywhere-before.mp4",
+          "highlight": {
+            "x": 120,
+            "y": 400,
+            "w": 1680,
+            "h": 560
+          },
+          "pane": {
+            "title": "Three icons"
+          }
+        },
+        {
+          "capture": "everywhere-after.mp4",
+          "highlight": {
+            "x": 120,
+            "y": 400,
+            "w": 1680,
+            "h": 560
+          },
+          "pane": {
+            "title": "One film, three screens"
+          }
+        }
+      ]
+    },
+    {
+      "name": "collect",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2.3
+      },
+      "sides": [
+        {
+          "capture": "collect-before.mp4",
+          "highlight": {
+            "x": 80,
+            "y": 320,
+            "w": 1760,
+            "h": 600
+          },
+          "pane": {
+            "title": "Both play, nothing to follow"
+          }
+        },
+        {
+          "capture": "collect-after.mp4",
+          "highlight": {
+            "x": 80,
+            "y": 320,
+            "w": 1760,
+            "h": 600
+          },
+          "pane": {
+            "title": "One at a time, with the voice"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dive",
+      "clipSeconds": 4.2,
+      "freeze": {
+        "at": 3.4
+      },
+      "sides": [
+        {
+          "capture": "dive-before.mp4",
+          "highlight": {
+            "x": 60,
+            "y": 400,
+            "w": 960,
+            "h": 1100
+          },
+          "pane": {
+            "title": "Ends on a jacket"
+          }
+        },
+        {
+          "capture": "dive-after.mp4",
+          "highlight": {
+            "x": 60,
+            "y": 400,
+            "w": 960,
+            "h": 1100
+          },
+          "pane": {
+            "title": "Ends on her smile"
+          }
+        }
+      ],
+      "orientation": "portrait",
+      "width": 1080,
+      "height": 1920
+    }
+  ]
+}

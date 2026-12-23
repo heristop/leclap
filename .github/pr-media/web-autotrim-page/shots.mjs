@@ -50,9 +50,10 @@ for (const [w, viewport] of Object.entries(SIZES)) {
 
     const { ctx, page } = await open(AFTER, viewport, theme);
     await page.screenshot({ path: path.join(OUT, `after-hero-${w}-${theme}.png`) });
-    // The fold is done once the take is halfway through the viewport: put it there.
+    // The fold is done once the take is halfway through the viewport: its middle at the viewport's.
     const strip = await sectionTop(page, '.take-strip');
-    await scrollTo(page, Math.max(0, strip - Math.round(viewport.height * 0.22)));
+    const height = await page.evaluate(() => document.querySelector('.take-strip').offsetHeight);
+    await scrollTo(page, Math.max(0, strip - Math.round((viewport.height - height) / 2) + 8));
     await page.screenshot({ path: path.join(OUT, `after-fold-${w}-${theme}.png`) });
     for (const id of ['demo', 'quality', 'use']) {
       await scrollTo(page, (await sectionTop(page, `#${id}`)) + (w === '390' ? 60 : 100));

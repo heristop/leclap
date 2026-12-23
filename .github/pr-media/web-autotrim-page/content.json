@@ -12,109 +12,129 @@
   "viewports": [
     {
       "name": "autotrim",
-      "width": 1024,
-      "height": 768,
+      "width": 1280,
+      "height": 600,
       "mode": "walkthrough",
       "title": "The /autotrim page",
-      "clipSeconds": 48,
+      "clipSeconds": 54,
       "steps": [
         {
           "at": 0.2,
-          "text": "A new page: the claim, then the take itself",
+          "text": "A new page: the claim, then a real take",
           "focus": {
-            "x": 0,
+            "x": 64,
             "y": 0,
-            "w": 1015,
-            "h": 768
+            "w": 1152,
+            "h": 600
           }
         },
         {
           "at": 2.4,
           "text": "Scroll down: the hesitations fold out of the take",
           "focus": {
-            "x": 27,
-            "y": 549,
-            "w": 961,
-            "h": 219
+            "x": 136,
+            "y": 563,
+            "w": 1008,
+            "h": 37
           }
         },
         {
-          "at": 6.2,
+          "at": 6.1,
           "text": "Scroll back up: they come back, frame by frame",
           "focus": {
-            "x": 27,
-            "y": 150,
-            "w": 961,
-            "h": 473
+            "x": 136,
+            "y": 0,
+            "w": 1008,
+            "h": 600
           }
         },
         {
-          "at": 11.3,
+          "at": 10.6,
           "text": "Or pick a side with the toggle",
           "focus": {
-            "x": 27,
-            "y": 150,
-            "w": 961,
-            "h": 473
+            "x": 136,
+            "y": 0,
+            "w": 1008,
+            "h": 600
           }
         },
         {
-          "at": 17.8,
+          "at": 13.7,
+          "text": "Press a cut: that join, as filmed, then autotrimmed",
+          "focus": {
+            "x": 172,
+            "y": 26,
+            "w": 936,
+            "h": 339
+          }
+        },
+        {
+          "at": 23.1,
           "text": "A real interview, before and after, played on request",
           "focus": {
             "x": 0,
             "y": 0,
-            "w": 1015,
-            "h": 768
+            "w": 1280,
+            "h": 600
           }
         },
         {
-          "at": 23.6,
+          "at": 29.4,
           "text": "Three passes: Whisper points, the audio decides",
           "focus": {
             "x": 0,
             "y": 0,
-            "w": 1015,
-            "h": 601
+            "w": 1280,
+            "h": 586
           }
         },
         {
-          "at": 29.1,
+          "at": 34.5,
           "text": "The measured numbers, for hesitations",
           "focus": {
             "x": 0,
             "y": 0,
-            "w": 1015,
-            "h": 677
+            "w": 1280,
+            "h": 600
           }
         },
         {
-          "at": 35,
+          "at": 39.8,
           "text": "One flag, two jobs: silences, hesitations, or both",
           "focus": {
             "x": 0,
             "y": 0,
-            "w": 1015,
-            "h": 768
+            "w": 1280,
+            "h": 600
           }
         },
         {
-          "at": 44.8,
+          "at": 45.5,
+          "text": "What it needs, and what happens without Whisper",
+          "focus": {
+            "x": 136,
+            "y": 33,
+            "w": 1008,
+            "h": 410
+          }
+        },
+        {
+          "at": 51,
           "text": "Hesitations by language, from the engine's lexicon",
           "focus": {
             "x": 27,
-            "y": 13,
-            "w": 961,
-            "h": 282
+            "y": 33,
+            "w": 1226,
+            "h": 387
           }
         }
       ],
       "sides": [
         {
           "capture": "../../../build/autotrim-evidence/walk.webm",
-          "trim": 1.9,
+          "trim": 2.9,
           "pane": {
-            "title": "/autotrim, 1024 px, light"
+            "title": "/autotrim, 1280 px, light"
           },
           "cursor": "../../../build/autotrim-evidence/walk.cursor.json"
         }

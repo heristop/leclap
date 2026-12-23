@@ -1,6 +1,6 @@
-// Records the new /autotrim page for the PR video: one walkthrough capture at 1024x768 (what the evidence template
-// fills a pane with), motion on, so the scroll-driven fold and settle play. The take folds its hesitations away as
-// the page scrolls down and unfolds them as it scrolls back up, the toggle is pressed, then the film, the passes, the numbers,
+// Records the new /autotrim page for the PR video: one walkthrough capture at 1280x600 (the evidence
+// pane is wide: a 4:3 capture would sit small between two bars), motion on, so the scroll-driven fold and settle play. The take folds its hesitations away as
+// the page scrolls down and unfolds them as it scrolls back up, a side is picked and a cut is pressed, then the film, the passes, the numbers,
 // the command and the languages. The mouse goes through the engine's pointer recorder (recordCursor), so the capture
 // gets its track: <out>/walk.webm and walk.cursor.json. Step times and focus regions are written into content.json.
 //
@@ -17,10 +17,11 @@ const { chromium } = require('@playwright/test');
 
 const OUT = path.resolve(process.argv[2] ?? 'build/autotrim-evidence');
 const AFTER = process.env.AFTER ?? 'http://127.0.0.1:5391';
-const SIZE = { width: 1024, height: 768 };
+const SIZE = { width: 1280, height: 600 };
 const CONTENT = path.join(import.meta.dirname, 'content.json');
 const GLIDE_STEPS = 10;
-const LANGUAGES = '#use .settle.mt-16';
+const NEEDS = '#use .settle:has(> dl)';
+const LANGUAGES = '#use .settle:has(> h3):not(:has(> dl))';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tenth = (s) => Math.round(s * 10) / 10;
@@ -92,32 +93,41 @@ await sleep(2200);
 // Down: the strip folds its hesitations away as it rises. Up: they come back.
 const strip = page.locator('.take-strip');
 const stripTop = await top(page, '.take-strip');
+// Its hesitations have all folded out once its middle is at the viewport's.
+const folded = stripTop + Math.round(((await box(strip)).h - SIZE.height) / 2) + 8;
 await step(strip);
-await glide(page, stripTop - 150, 2600);
-await sleep(1200);
+await glide(page, folded, 2600);
+await sleep(1000);
 await step(strip);
-await glide(page, 0, 2200);
-await sleep(900);
-await glide(page, stripTop - 150, 1400);
-await sleep(500);
+await glide(page, Math.max(0, stripTop - 330), 2000);
+await sleep(700);
+await glide(page, folded, 1400);
+await sleep(400);
 
 // Or pick a side.
 await step(strip);
 await cursor.click(page.getByRole('tab', { name: /as filmed/i }), { steps: GLIDE_STEPS });
-await sleep(1600);
-await cursor.click(page.getByRole('tab', { name: /autotrimmed/i }), { steps: GLIDE_STEPS });
-await sleep(1600);
+await sleep(1300);
+
+// The cuts, up close: press one and it plays as filmed, then autotrimmed, a playhead crossing each lane.
+const firstCut = page.getByRole('button', { name: /^Cut 1 of/ });
+await glide(page, (await top(page, '.take-strip ul')) - 90, 1200);
+await sleep(200);
+await step(page.locator('.take-strip div:has(> ul)'));
+await cursor.click(firstCut, { steps: GLIDE_STEPS });
+await sleep(6700);
 
 for (const [sel, offset, hold] of [
-  ['#demo', 120, 3400],
-  ['#how', 120, 3200],
-  ['#quality', 120, 3600],
+  ['#demo', 120, 3000],
+  ['#how', 120, 2800],
+  ['#quality', 120, 3000],
   ['#use', 120, 3400],
-  [LANGUAGES, -40, 3400],
+  [NEEDS, -60, 3200],
+  [LANGUAGES, -40, 3200],
 ]) {
   await glide(page, (await top(page, sel)) + offset, 1800);
   await sleep(300);
-  const target = sel === LANGUAGES ? page.locator(LANGUAGES) : page.locator(sel).locator('> div').first();
+  const target = [NEEDS, LANGUAGES].includes(sel) ? page.locator(sel) : page.locator(sel).locator('> div').first();
   await step(target);
   const b = await box(target);
   await cursor.move(b.x + Math.min(b.w * 0.5, 600), Math.min(b.y + 60, SIZE.height - 60), { steps: GLIDE_STEPS });

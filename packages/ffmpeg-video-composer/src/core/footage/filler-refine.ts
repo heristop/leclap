@@ -163,13 +163,13 @@ export function refineFillerCut(
   const limits = { threshold, ceiling };
   // A run the room cuts short while speech as loud as the run goes on past it is a neighbouring word: only a
   // last resort.
-  const clipped = (run: readonly [number, number]): boolean => {
+  function clipped(run: readonly [number, number]): boolean {
     const loud = peakOf(levels, run[0], run[1]) - params.dipDb;
 
     return (
       (run[0] <= from && from > 0 && levels[from - 1] >= loud) || (run[1] >= to && (levels[to] ?? -Infinity) >= loud)
     );
-  };
+  }
   const runs = voicedRuns(levels, [from, to], limits, frameOf(params.bridge)).filter(
     (run) => run[1] > near[0] && run[0] < near[1]
   );

@@ -61,15 +61,48 @@ export const TranscriptRecordSchema = z
   .strict()
   .describe("How a section's pinned words were transcribed.");
 
+const CutWindowSchema = z
+  .tuple([z.number().min(0), z.number().positive()])
+  .refine(([from, to]) => to > from, 'a window ends after it starts');
+
+export const FillerRecordSchema = z
+  .object({
+    from: z.string().describe('The section whose clip was analysed.'),
+    engine: z.string().describe('Recogniser that found the hesitation hints.'),
+    model: z.string().optional().describe('Whisper model used.'),
+    language: z.string().describe('Language the hesitations were looked for in.'),
+    digest: z
+      .string()
+      .describe('sha256:<hex> of the source clip; a different clip makes the pin stale (fillers_stale).'),
+    params: z
+      .string()
+      .describe('Fingerprint of the filler options and the refinement the cuts came from; other ones make it stale.'),
+    cuts: z.array(CutWindowSchema).max(400).describe('Source windows cut out of the take, ascending (seconds).'),
+    protect: z
+      .array(CutWindowSchema)
+      .max(4000)
+      .describe('Source spans of the real words around the cuts: a kept piece over one is never dropped.'),
+    dropped: z.number().int().min(0).optional().describe('Hesitation hints no plausible stretch was found for.'),
+    at: z.string().optional().describe('When the cuts were pinned (ISO 8601).'),
+  })
+  .strict()
+  .describe("How a section's spoken-hesitation cuts were found.");
+
 export const ResolvedRecordsSchema = z
   .object({
     transcripts: z
       .record(z.string(), TranscriptRecordSchema)
       .optional()
       .describe('Pinned transcripts by section name, written by the transcription pass.'),
+    fillers: z
+      .record(z.string(), FillerRecordSchema)
+      .optional()
+      .describe('Pinned spoken-hesitation cuts by section name (trimSilence.fillers), written by `leclap transcribe`.'),
   })
   .strict()
   .describe('What resolve passes pinned into this descriptor; renders only read the pinned values.');
 
+export type TranscribeModelName = (typeof TRANSCRIBE_MODELS)[number];
 export type TranscribeRequest = z.infer<typeof TranscribeSchema>;
+export type FillerRecord = z.infer<typeof FillerRecordSchema>;
 export type TranscriptRecord = z.infer<typeof TranscriptRecordSchema>;

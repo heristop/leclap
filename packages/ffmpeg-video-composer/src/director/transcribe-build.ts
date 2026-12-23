@@ -7,6 +7,8 @@ import type { Section } from '@/core/types';
 import type Project from '../core/models/Project';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import { footageSource, type FootageSourceDeps } from './footage-source';
+import { fillerRecords } from '@/core/footage/filler-pin';
+import { createFillerContext, type FillerContext } from './filler-cuts';
 import { TRANSCRIPTION_SERVICE, transcribeSections, type TranscriptionService } from './transcribe-sections';
 
 // tsyringe is loaded on use, as in beats-analysis.ts.
@@ -18,18 +20,34 @@ async function registeredService(): Promise<TranscriptionService | null> {
     : null;
 }
 
+/**
+ * The build's spoken-hesitation context: the descriptor's pinned cuts, the registered service and the emitter whose
+ * `task-cancelled` kills a running whisper.
+ */
+export function buildFillerContext(
+  descriptor: unknown,
+  logger: FootageSourceDeps['logger'],
+  events?: IEventEmitter
+): FillerContext {
+  return createFillerContext({ service: registeredService, pins: fillerRecords(descriptor), logger, events });
+}
+
 // The transcription step's view of the build: its clips, probed lengths, kept windows and logger.
 async function transcribeWith<T extends { meta?: unknown; sections?: unknown }>(
   descriptor: T,
   sections: Section[],
-  deps: FootageSourceDeps,
+  deps: FootageSourceDeps & { fillers?: FillerContext },
   project: Pick<Project, 'buildInfos' | 'config'>,
   signal: AbortSignal
 ): Promise<T> {
+  const { fillers } = deps;
   const all = (Array.isArray(descriptor.sections) ? descriptor.sections : []) as Section[];
+  const service = await registeredService();
+  // A clip the hesitation pass already transcribed (prompted) gives its captions without a second Whisper run.
+  const shared = service && fillers && Object.keys(fillers.fresh).length > 0;
 
   return transcribeSections(descriptor, sections, {
-    service: await registeredService(),
+    service: shared ? { ...service, transcribe: fillers.transcribe(service) } : service,
     sourceOf: async (name) => {
       const section = all.find((candidate) => candidate.name === name);
 
@@ -53,7 +71,7 @@ async function transcribeWith<T extends { meta?: unknown; sections?: unknown }>(
 export async function transcribeBuild<T extends { meta?: unknown; sections?: unknown }>(
   template: { descriptor: T },
   sections: Section[],
-  deps: FootageSourceDeps & { events?: IEventEmitter },
+  deps: FootageSourceDeps & { events?: IEventEmitter; fillers?: FillerContext },
   project: Pick<Project, 'buildInfos' | 'config'>
 ): Promise<T> {
   const cancellation = new AbortController();

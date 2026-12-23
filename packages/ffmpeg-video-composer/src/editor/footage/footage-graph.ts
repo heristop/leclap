@@ -21,6 +21,12 @@ export interface FootageGraphInput {
   /** The main audio pad (`0:a`, `2:a`), or null when the clip has none (silence is generated). */
   audioIn: string | null;
   keep?: KeepRange[];
+  /**
+   * Seconds each kept window's audio fades out into a join and in out of it. The video concat counts frames,
+   * so the audio legs keep their length (acrossfade would shorten them and drift off the picture); the
+   * fade-out/in pair takes the signal through zero at every cut, which a hard join cannot do.
+   */
+  joinFade?: number;
   tonemap?: boolean;
   cutaways: ResolvedCutaway[];
   /** Output frame `W:H`; the main clip is framed to it before a cutaway composites over it. */
@@ -46,6 +52,20 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
+// The afade filters of window `index`: in after a join (every window but the first), out before one (all but the last).
+function joinFades(input: FootageGraphInput, keep: KeepRange[], index: number): string {
+  const fade = input.joinFade;
+
+  if (fade === undefined || fade <= 0) return '';
+
+  const [from, to] = keep[index];
+  const length = Number((to - from).toFixed(3));
+  const fadeIn = index > 0 ? [`afade=t=in:st=0:d=${fade}`] : [];
+  const fadeOut = index < keep.length - 1 ? [`afade=t=out:st=${Number((length - fade).toFixed(3))}:d=${fade}`] : [];
+
+  return [...fadeIn, ...fadeOut].map((filter) => `,${filter}`).join('');
+}
+
 // Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
 function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
   const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
@@ -57,7 +77,11 @@ function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
 
   const nodes = keep.flatMap(([from, to], i) => [
     `[${input.videoIn}:v]trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
-    ...(withAudio ? [`[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${label(i, 'a')}]`] : []),
+    ...(withAudio
+      ? [
+          `[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS${joinFades(input, keep, i)}[${label(i, 'a')}]`,
+        ]
+      : []),
   ]);
 
   if (keep.length > 1) {

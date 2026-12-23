@@ -5,15 +5,19 @@
 
 import type { FFMpegInfos, KeepRange, ProjectBuildInfos, Section, SectionFootage } from '@/core/types';
 import { TONEMAP_FILTERS, type FootageAnalyzer } from '@/core/footage/analyzer';
-import { clipKeepRanges, computeKeepRanges, keptDuration, resolveTrimSilence } from '@/core/footage/keep-ranges';
+import { clipKeepRanges, keptDuration } from '@/core/footage/keep-ranges';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import { footageSource, probeFootage, type FootageSourceDeps } from './footage-source';
 import { recordRedactSources } from './redact-probe';
+import type { FillerContext } from './filler-cuts';
+import { trimKeep, type TrimKeep } from './trim-keep';
 
 export interface FootagePlanDeps extends FootageSourceDeps {
   analyzer: FootageAnalyzer | null;
   /** The build's emitter: long host work (the transcription pass) stops on its `task-cancelled`. */
   events?: IEventEmitter;
+  /** The spoken-hesitation cuts' context (pins, one Whisper run per clip); absent where the host has no transcriber. */
+  fillers?: FillerContext;
 }
 
 /** Advisory code logged when an HDR clip renders on the SDR pipeline without a tone-map. */
@@ -54,7 +58,7 @@ async function trimmedRanges(
   section: Section,
   source: string | null,
   sourceDuration: number | null
-): Promise<KeepRange[] | undefined> {
+): Promise<TrimKeep | undefined> {
   const option = section.options?.trimSilence;
 
   if (!option) return undefined;
@@ -68,9 +72,7 @@ async function trimmedRanges(
     return undefined;
   }
 
-  const params = resolveTrimSilence(option);
-
-  return computeKeepRanges(await deps.analyzer.silences(source, params), sourceDuration, params);
+  return trimKeep({ analyzer: deps.analyzer, fillers: deps.fillers }, section, source, sourceDuration, option);
 }
 
 // Length of the edited take: a project_video is its kept length (the QC caps it by the declared
@@ -104,18 +106,22 @@ async function probeSection(deps: FootagePlanDeps, section: Section, probed: num
   return { source, duration: infos?.duration ?? null };
 }
 
-async function planSection(deps: FootagePlanDeps, section: Section, probed: number): Promise<SectionFootage> {
-  const plan: SectionFootage = {};
+// The take edit of a section: its explicit windows, or the trimSilence analysis (plus the hesitation cuts).
+async function takeEdit(deps: FootagePlanDeps, section: Section, probed: number): Promise<TrimKeep | undefined> {
   const explicit = section.options?.keep;
+  const { source, duration } = await probeSection(deps, section, probed);
 
-  if (explicit || section.options?.trimSilence) {
-    const { source, duration } = await probeSection(deps, section, probed);
-    const keep = explicit ? clipKeepRanges(explicit, duration) : await trimmedRanges(deps, section, source, duration);
+  if (explicit) return { keep: clipKeepRanges(explicit, duration) };
 
-    if (keep) plan.keep = keep;
-  }
+  return trimmedRanges(deps, section, source, duration);
+}
 
-  return plan;
+async function planSection(deps: FootagePlanDeps, section: Section, probed: number): Promise<SectionFootage> {
+  if (!section.options?.keep && !section.options?.trimSilence) return {};
+
+  const edit = await takeEdit(deps, section, probed);
+
+  return { ...(edit?.keep && { keep: edit.keep }), ...(edit?.joinFade && { joinFade: edit.joinFade }) };
 }
 
 /**

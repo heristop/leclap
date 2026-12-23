@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FRAME_SECONDS,
+  frameLevels,
+  planFillerCuts,
+  refineFillerCut,
+  REFINE_DEFAULTS,
+} from '@/core/footage/filler-refine';
+
+// One level per 10 ms frame: `quiet` dB everywhere, `loud` dB inside each [from, to] stretch.
+function levels(seconds: number, voiced: Array<[number, number, number?]>, quiet = -70): number[] {
+  const frames = Array.from({ length: Math.round(seconds / FRAME_SECONDS) }, () => quiet);
+
+  for (const [from, to, level = -20] of voiced) {
+    for (let i = Math.round(from / FRAME_SECONDS); i < Math.round(to / FRAME_SECONDS); i++) frames[i] = level;
+  }
+
+  return frames;
+}
+
+const near = (value: number | undefined, expected: number) => expect(value).toBeCloseTo(expected, 2);
+
+describe('frameLevels', () => {
+  it('reports one dB level per 10 ms of signal', () => {
+    const rate = 16000;
+    const samples = new Float32Array(rate / 2).fill(0.5);
+    const result = frameLevels(samples, rate);
+
+    expect(result).toHaveLength(50);
+    expect(result[0]).toBeCloseTo(-6.02, 1);
+  });
+
+  it('reads silence as a very low level', () => {
+    expect(frameLevels(new Float32Array(1600), 16000)[0]).toBeLessThan(-100);
+  });
+});
+
+describe('refineFillerCut', () => {
+  const bounds = { from: 0, to: 5 };
+
+  it('snaps a late hint onto the voiced hesitation around it', () => {
+    // Real hesitation voiced 1.00 to 1.40 s; Whisper put it at 0.90 to 1.20.
+    const cut = refineFillerCut({ start: 0.9, end: 1.2 }, levels(3, [[1, 1.4]]), bounds, REFINE_DEFAULTS);
+
+    near(cut?.[0], 1);
+    near(cut?.[1], 1.4);
+  });
+
+  it('finds the hesitation from a zero-length hint', () => {
+    const cut = refineFillerCut({ start: 1.15, end: 1.15 }, levels(3, [[1, 1.4]]), bounds, REFINE_DEFAULTS);
+
+    near(cut?.[0], 1);
+    near(cut?.[1], 1.4);
+  });
+
+  it('stops at the neighbouring real words, whatever the energy does', () => {
+    // Voiced from 0.5 to 2.0 with no dip: a word, the hesitation, a word. The words end at 0.9 and start at 1.5.
+    const cut = refineFillerCut(
+      { start: 1, end: 1.4 },
+      levels(3, [[0.5, 2]]),
+      { from: 0.9 + REFINE_DEFAULTS.margin, to: 1.5 - REFINE_DEFAULTS.margin },
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 0.93);
+    near(cut?.[1], 1.47);
+  });
+
+  it('drops a hint with no voiced stretch near it', () => {
+    expect(refineFillerCut({ start: 1, end: 1.3 }, levels(3, [[2.5, 2.9]]), bounds, REFINE_DEFAULTS)).toBeNull();
+  });
+
+  it('drops a voiced stretch that is too short to be a hesitation', () => {
+    expect(refineFillerCut({ start: 1, end: 1.05 }, levels(3, [[1, 1.05]]), bounds, REFINE_DEFAULTS)).toBeNull();
+  });
+
+  it('drops a voiced stretch that is too long to be one', () => {
+    expect(refineFillerCut({ start: 1, end: 1.5 }, levels(5, [[0.5, 2.5]]), bounds, REFINE_DEFAULTS)).toBeNull();
+  });
+
+  it('bridges a breath-sized dip inside the hesitation', () => {
+    const cut = refineFillerCut(
+      { start: 1, end: 1.4 },
+      levels(3, [
+        [1, 1.18],
+        [1.2, 1.5],
+      ]),
+      bounds,
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 1);
+    near(cut?.[1], 1.5);
+  });
+
+  it('picks the stretch closest to the hint when two are voiced', () => {
+    const cut = refineFillerCut(
+      { start: 1.9, end: 2.1 },
+      levels(4, [
+        [1.1, 1.4],
+        [1.95, 2.3],
+      ]),
+      bounds,
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 1.95);
+    near(cut?.[1], 2.3);
+  });
+
+  it('never searches farther than the window', () => {
+    const far = REFINE_DEFAULTS.search + 0.4;
+
+    expect(
+      refineFillerCut({ start: 1, end: 1.2 }, levels(4, [[1.2 + far, 1.6 + far]]), bounds, REFINE_DEFAULTS)
+    ).toBeNull();
+  });
+
+  it('keeps the quiet tail of the hesitation, not only its loudest frames', () => {
+    // A -20 dB onset decaying to -32 dB: still within the relative window of its own peak.
+    const cut = refineFillerCut(
+      { start: 1, end: 1.2 },
+      levels(3, [
+        [1, 1.2, -20],
+        [1.2, 1.4, -32],
+      ]),
+      bounds,
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[1], 1.4);
+  });
+});
+
+describe('planFillerCuts', () => {
+  const duration = 6;
+  const word = (text: string, start: number, end: number) => ({ text, start, end });
+
+  it('cuts each refined hesitation and protects the real words', () => {
+    const words = [word('so', 0.2, 0.6), word('uh', 0.8, 1.1), word('then', 1.5, 1.9)];
+    const plan = planFillerCuts({
+      hints: [words[1]],
+      real: [words[0], words[2]],
+      levels: levels(duration, [
+        [0.2, 0.6],
+        [0.9, 1.3],
+        [1.5, 1.9],
+      ]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts).toHaveLength(1);
+    near(plan.cuts[0][0], 0.9);
+    near(plan.cuts[0][1], 1.3);
+    // "so" ends 0.3 s before the cut, far enough to need no protection; "then" starts 0.2 s after it.
+    expect(plan.protect).toEqual([[1.5, 1.9]]);
+    expect(plan.dropped).toEqual([]);
+  });
+
+  it('drops a hint that sits inside a real word of the transcript', () => {
+    const words = [word('uh', 0.9, 1.1), word('really', 0.8, 1.6)];
+    const plan = planFillerCuts({
+      hints: [words[0]],
+      real: [words[1]],
+      levels: levels(duration, [[0.8, 1.6]]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts).toEqual([]);
+    expect(plan.dropped).toHaveLength(1);
+  });
+
+  it('merges back-to-back hesitations into one cut', () => {
+    const words = [word('so', 0.2, 0.6), word('uh', 0.8, 1.0), word('uh', 1.05, 1.3), word('then', 1.8, 2.2)];
+    const plan = planFillerCuts({
+      hints: [words[1], words[2]],
+      real: [words[0], words[3]],
+      levels: levels(duration, [
+        [0.2, 0.6],
+        [0.8, 1.35],
+        [1.8, 2.2],
+      ]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts).toHaveLength(1);
+    near(plan.cuts[0][0], 0.8);
+    near(plan.cuts[0][1], 1.35);
+  });
+
+  it('keeps two hesitations apart when a real word sits between them', () => {
+    const words = [word('uh', 0.5, 0.9), word('well', 1.05, 1.4), word('uh', 1.55, 1.95)];
+    const plan = planFillerCuts({
+      hints: [words[0], words[2]],
+      real: [words[1]],
+      levels: levels(duration, [
+        [0.5, 0.95],
+        [1.05, 1.4],
+        [1.55, 2],
+      ]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts).toHaveLength(2);
+    expect(plan.protect).toEqual([[1.05, 1.4]]);
+  });
+
+  it('clamps the cuts to the clip', () => {
+    const words = [word('uh', 0, 0.3), word('so', 0.6, 0.9)];
+    const plan = planFillerCuts({
+      hints: [words[0]],
+      real: [words[1]],
+      levels: levels(duration, [
+        [0, 0.35],
+        [0.6, 0.9],
+      ]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts[0][0]).toBeGreaterThanOrEqual(0);
+  });
+});

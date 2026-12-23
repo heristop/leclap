@@ -19,6 +19,8 @@ export interface TranscriptionService {
   transcribe: Transcriber;
   /** sha256:<hex> of a clip file. */
   digest: (file: string) => Promise<string>;
+  /** Mono PCM of a clip's audio, for the hesitation cuts to read the energy of (Node). */
+  pcm?: (file: string) => Promise<{ samples: Float32Array; sampleRate: number }>;
 }
 
 export interface TranscribeSectionsDeps {

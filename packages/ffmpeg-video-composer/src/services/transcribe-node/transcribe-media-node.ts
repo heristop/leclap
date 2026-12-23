@@ -145,9 +145,11 @@ export function nodeTranscriptionService(ffmpeg?: () => string | undefined): Tra
       transcribeMediaFile(file, {
         language: request.language,
         model: request.model,
+        ...(request.hesitations === undefined ? {} : { hesitations: request.hesitations }),
         ffmpeg: ffmpeg?.(),
         signal: request.signal,
       }),
     digest: fileDigest,
+    pcm: (file) => decodeMonoPcm(file, { ffmpeg: ffmpeg?.(), sampleRate: WHISPER_RATE }),
   };
 }

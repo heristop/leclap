@@ -6,14 +6,16 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { TranscribeRequest, TranscriptRecord } from '../../schemas/transcribe.schemas';
+import type { FillerRecord, TranscribeRequest, TranscriptRecord } from '../../schemas/transcribe.schemas';
 import { sectionTranscriptEdit, type TranscriptEdit } from '@/core/captions/transcript-time';
 import { sourceLengthKey } from '@/core/footage/source-length';
 import { staleTranscripts, transcriptRecords } from '@/core/captions/transcript-pin';
-import { computeKeepRanges, resolveTrimSilence } from '@/core/footage/keep-ranges';
+import { fillerRecords, pinFillers } from '@/core/footage/filler-pin';
 import type { MotionWarning } from '../motion-lint';
 import { resolveTranscripts, type TranscriptPin } from '../../director/transcription';
 import type { TranscriptionService } from '../../director/transcribe-sections';
+import { createFillerContext, type FillerContext } from '../../director/filler-cuts';
+import { trimKeep } from '../../director/trim-keep';
 import { createFootageAnalyzer } from '../footage-analysis-node';
 import { runProcess } from './whisper-run';
 import { nodeTranscriptionService } from './transcribe-media-node';
@@ -140,22 +142,25 @@ async function probedLength(file: string, ffprobe: string): Promise<number | und
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 }
 
-// The kept windows of a trimSilence take, analysed on the section's own clip.
+// The kept windows of a trimSilence take, analysed on the section's own clip: the render's own function
+// (director/trim-keep.ts), so the captions follow the cut the render makes.
 async function keptWindows(
+  section: LooseSection,
   file: string | null,
-  trimSilence: unknown,
+  fillers: FillerContext,
   options: TranscribeTemplateOptions
 ): Promise<Array<[number, number]> | undefined> {
+  const trimSilence = section.options?.trimSilence;
+
   if (!file || (trimSilence !== true && (typeof trimSilence !== 'object' || trimSilence === null))) return undefined;
 
   const sourceLength = await probedLength(file, options.ffprobe ?? 'ffprobe');
 
   if (!sourceLength) return undefined;
 
-  const params = resolveTrimSilence(trimSilence);
-  const silences = await createFootageAnalyzer(options.ffmpeg ?? 'ffmpeg').silences(file, params);
+  const analyzer = createFootageAnalyzer(options.ffmpeg ?? 'ffmpeg');
 
-  return computeKeepRanges(silences, sourceLength, params);
+  return (await trimKeep({ analyzer, fillers }, section, file, sourceLength, trimSilence)).keep;
 }
 
 // The section's edit as the render pass builds it: the probed length only where the lowering scales by
@@ -164,22 +169,45 @@ async function editOf(
   section: LooseSection,
   clipOf: (name: string) => string | null,
   options: TranscribeTemplateOptions,
-  fps: number
+  fps: number,
+  fillers: FillerContext
 ): Promise<TranscriptEdit> {
   const opts = section.options ?? {};
   const key = sourceLengthKey(section);
   const keyFile = key === null || typeof opts.speedRamp !== 'string' ? null : clipOf(key);
   const length = keyFile === null ? undefined : await probedLength(keyFile, options.ffprobe ?? 'ffprobe');
   const lengths = key !== null && length !== undefined ? { [key]: length } : {};
-  const keep = await keptWindows(clipOf(section.name), opts.trimSilence, options);
+  const keep = await keptWindows(section, clipOf(section.name), fillers, options);
 
   return sectionTranscriptEdit(section, { fps, lengths, keep });
+}
+
+// Looks for the hesitation cuts of every selected section that asks for them (one Whisper run at a time: the
+// context queues them), pinning them into `fillers.fresh`.
+async function findFillerCuts(
+  sections: readonly LooseSection[],
+  fillers: FillerContext,
+  options: TranscribeTemplateOptions,
+  clipOf: (name: string) => string | null
+): Promise<void> {
+  const asking = sections.filter((section) => {
+    const trim = section.options?.trimSilence as { fillers?: unknown } | true | undefined;
+    const selected = !options.sections || options.sections.includes(section.name);
+
+    return selected && typeof trim === 'object' && trim.fillers !== undefined;
+  });
+
+  await Promise.all(asking.map((section) => keptWindows(section, clipOf(section.name), fillers, options)));
 }
 
 export interface TranscribeTemplateResult<T> {
   descriptor: T;
   pins: TranscriptPin[];
   stale: MotionWarning[];
+  /** The spoken-hesitation cuts found (not reused from a pin) and pinned into `meta.resolved.fillers`. */
+  fillers: Record<string, FillerRecord>;
+  /** What the hesitation pass reported (`[fillers_stale]`, `[fillers_unavailable]`…). */
+  fillerWarnings: string[];
 }
 
 async function staleOf(descriptor: Descriptor, service: TranscriptionService, clipOf: (name: string) => string | null) {
@@ -209,15 +237,39 @@ export async function transcribeTemplate<T extends Descriptor>(
     return section ? clipOfSection(section, options) : null;
   }
 
-  const { descriptor: pinned, pins } = await resolveTranscripts(withRequests(descriptor, options), {
-    transcribe: service.transcribe,
+  const fillerWarnings: string[] = [];
+  const fillers = createFillerContext({
+    service: async () => service,
+    pins: options.force ? {} : fillerRecords(descriptor),
+    logger: {
+      info: () => null,
+      warn: (message) => {
+        fillerWarnings.push(message);
+      },
+    },
+    ...(options.now && { now: options.now }),
+    ...(options.signal && { signal: options.signal }),
+  });
+
+  // Hesitation cuts first, so the pins are in the descriptor before the captions are mapped through them.
+  await findFillerCuts(descriptor.sections, fillers, options, clipOf);
+
+  const withFillers = pinFillers(descriptor, fillers.fresh);
+  const { descriptor: pinned, pins } = await resolveTranscripts(withRequests(withFillers, options), {
+    transcribe: fillers.transcribe(service),
     digestOf: service.digest,
     sourceOf: async (name) => clipOf(name),
-    editOf: (section) => editOf(section as LooseSection, clipOf, options, fps),
+    editOf: (section) => editOf(section as LooseSection, clipOf, options, fps, fillers),
     sections: options.sections,
     signal: options.signal,
     now: options.now,
   });
 
-  return { descriptor: pinned as T, pins, stale: await staleOf(pinned, service, clipOf) };
+  return {
+    descriptor: pinned as T,
+    pins,
+    stale: await staleOf(pinned, service, clipOf),
+    fillers: fillers.fresh,
+    fillerWarnings,
+  };
 }

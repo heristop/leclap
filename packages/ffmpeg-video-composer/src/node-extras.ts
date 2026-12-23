@@ -99,6 +99,7 @@ export {
   type WhisperBackend,
 } from './services/transcribe-node/whisper-detect';
 export type { TranscriptPin } from './director/transcription';
+export type { FillerRecord } from './schemas/transcribe.schemas';
 // The project file (leclap.config.json), the evidence config and the content-file schemas.
 export { ProjectFileSchema, PROJECT_BLOCK_SCHEMAS, projectFileJsonSchema } from './schemas/project-file.schemas';
 export { EvidenceConfigSchema, evidenceConfigJsonSchema, type EvidenceConfig } from './schemas/evidence.schemas';

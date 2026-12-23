@@ -81,6 +81,97 @@
                 "additionalProperties": false,
                 "description": "How a section's pinned words were transcribed."
               }
+            },
+            "fillers": {
+              "description": "Pinned spoken-hesitation cuts by section name (trimSilence.fillers), written by `leclap transcribe`.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "The section whose clip was analysed."
+                  },
+                  "engine": {
+                    "type": "string",
+                    "description": "Recogniser that found the hesitation hints."
+                  },
+                  "model": {
+                    "description": "Whisper model used.",
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Language the hesitations were looked for in."
+                  },
+                  "digest": {
+                    "type": "string",
+                    "description": "sha256:<hex> of the source clip; a different clip makes the pin stale (fillers_stale)."
+                  },
+                  "params": {
+                    "type": "string",
+                    "description": "Fingerprint of the filler options and the refinement the cuts came from; other ones make it stale."
+                  },
+                  "cuts": {
+                    "maxItems": 400,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "description": "Source windows cut out of the take, ascending (seconds)."
+                  },
+                  "protect": {
+                    "maxItems": 4000,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "description": "Source spans of the real words around the cuts: a kept piece over one is never dropped."
+                  },
+                  "dropped": {
+                    "description": "Hesitation hints no plausible stretch was found for.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "at": {
+                    "description": "When the cuts were pinned (ISO 8601).",
+                    "type": "string"
+                  }
+                },
+                "required": ["from", "engine", "language", "digest", "params", "cuts", "protect"],
+                "additionalProperties": false,
+                "description": "How a section's spoken-hesitation cuts were found."
+              }
             }
           },
           "additionalProperties": false,
@@ -5121,6 +5212,41 @@
                               }
                             },
                             "additionalProperties": false
+                          },
+                          "fillers": {
+                            "description": "Also cut the spoken hesitations (\"euh\", \"um\", \"äh\"). Whisper is prompted to write them down and only hints where they are; each cut is recomputed on the audio (the voiced stretch around the hint, never into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins the cuts in meta.resolved.fillers so a render repeats them without running Whisper.",
+                            "type": "object",
+                            "properties": {
+                              "language": {
+                                "description": "Spoken language: en, fr, es, de or it (BCP-47 accepted). Defaults to subtitles.transcribe.language; one of the two is required, since Whisper is prompted in the language to write the hesitations down.",
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 35,
+                                "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+                              },
+                              "model": {
+                                "description": "Whisper model (default base). `small` finds more hesitations than `base`; `tiny` is not advised.",
+                                "type": "string",
+                                "enum": ["tiny", "base", "small"]
+                              },
+                              "words": {
+                                "description": "Extra entries to cut, such as discourse markers (\"du coup\", \"you know\"). They carry meaning, so none is cut unless listed here.",
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 40
+                                }
+                              },
+                              "margin": {
+                                "description": "Seconds kept between a cut and the neighbouring real words, 0..0.2 (default 0.03).",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 0.2
+                              }
+                            },
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -8384,6 +8510,41 @@
                                 "type": "number",
                                 "minimum": -90,
                                 "maximum": -10
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "fillers": {
+                            "description": "Also cut the spoken hesitations (\"euh\", \"um\", \"äh\"). Whisper is prompted to write them down and only hints where they are; each cut is recomputed on the audio (the voiced stretch around the hint, never into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins the cuts in meta.resolved.fillers so a render repeats them without running Whisper.",
+                            "type": "object",
+                            "properties": {
+                              "language": {
+                                "description": "Spoken language: en, fr, es, de or it (BCP-47 accepted). Defaults to subtitles.transcribe.language; one of the two is required, since Whisper is prompted in the language to write the hesitations down.",
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 35,
+                                "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+                              },
+                              "model": {
+                                "description": "Whisper model (default base). `small` finds more hesitations than `base`; `tiny` is not advised.",
+                                "type": "string",
+                                "enum": ["tiny", "base", "small"]
+                              },
+                              "words": {
+                                "description": "Extra entries to cut, such as discourse markers (\"du coup\", \"you know\"). They carry meaning, so none is cut unless listed here.",
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 40
+                                }
+                              },
+                              "margin": {
+                                "description": "Seconds kept between a cut and the neighbouring real words, 0..0.2 (default 0.03).",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 0.2
                               }
                             },
                             "additionalProperties": false

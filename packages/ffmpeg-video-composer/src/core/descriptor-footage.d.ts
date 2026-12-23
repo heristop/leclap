@@ -18,6 +18,8 @@ export interface TrimSilence {
   edges?: boolean;
   /** Also cut pauses inside the take; `{}` enables it with the defaults. */
   gaps?: { minSilence?: number; margin?: number; threshold?: number };
+  /** Also cut the spoken hesitations ("euh", "um"): found by Whisper, cut where the audio says (opt-in). */
+  fillers?: { language?: string; model?: 'tiny' | 'base' | 'small'; words?: string[]; margin?: number };
 }
 
 /** One kept window `[from, to]` of the source clip, in source seconds. */
@@ -55,6 +57,8 @@ export interface SectionFootage {
   traits?: MediaTraits;
   /** False when the probed source has no audio stream. */
   hasAudio?: boolean;
+  /** Seconds faded out/in around each internal join of `keep` (spoken-hesitation cuts), so a cut never clicks. */
+  joinFade?: number;
 }
 
 /** Take-editing options of video / project_video sections (merged into SectionOptions). */

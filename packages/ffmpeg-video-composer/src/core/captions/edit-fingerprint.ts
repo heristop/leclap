@@ -4,7 +4,7 @@
 // tell a section re-cut since its words were pinned. Pure, and its only import (the trim defaults of
 // core/footage/keep-ranges.ts) is pure too, so the on-device app fingerprints its pins the same way.
 
-import { TRIM_SILENCE_DEFAULTS } from '../footage/keep-ranges';
+import { FILLER_DEFAULTS, TRIM_SILENCE_DEFAULTS } from '../footage/keep-ranges';
 
 /** The section options a transcript's source-to-section mapping reads (core/captions/transcript-time.ts). */
 const EDIT_FIELDS = ['clip', 'keep', 'trimSilence', 'speedRamp', 'freeze', 'speed', 'duration'] as const;
@@ -57,6 +57,20 @@ function editFields(options: unknown): Record<string, unknown> {
   return Object.fromEntries(EDIT_FIELDS.map((field) => [field, source[field]]));
 }
 
+/** Hash of any JSON-like value, the way the edit fingerprint prints it (sorted keys), as `fnv1a:<hex>`. */
+export function fingerprintOf(value: unknown): string {
+  return `fnv1a:${fnv1a(canonical(value))}`;
+}
+
+// The filler request with its defaults spelled out, so authoring them or not hashes the same.
+function foldFillers(trim: unknown): unknown {
+  const fillers = (trim as { fillers?: Record<string, unknown> } | null)?.fillers;
+
+  if (typeof trim !== 'object' || trim === null || fillers === undefined) return trim;
+
+  return { ...trim, fillers: { margin: FILLER_DEFAULTS.margin, words: [], ...fillers } };
+}
+
 function usesDefaultTrim(trim: unknown): boolean {
   return trim === true || (typeof trim === 'object' && trim !== null && DEFAULT_TRIM_KEYS.has(canonical(trim)));
 }
@@ -70,6 +84,8 @@ export function editFingerprint(options: unknown): string {
   const fields = editFields(options);
 
   if (usesDefaultTrim(fields.trimSilence)) fields.trimSilence = { gaps: {} };
+
+  fields.trimSilence = foldFillers(fields.trimSilence);
 
   return fingerprint(fields);
 }

@@ -3,7 +3,8 @@
 //
 // - look_strength_unsupported: `strength` on a look that is neither LUT-backed nor retro (nothing to dial).
 // - keep_and_trim_silence: both the explicit windows and the analysis on one section.
-// - trim_silence_noop: `edges: false` without `gaps` cuts nothing.
+// - trim_silence_noop: `edges: false` without `gaps` or `fillers` cuts nothing.
+// - trim_fillers_language: `fillers` without a language the lexicon covers (its own, or the section's transcription one).
 // - keep_range_invalid: a window that ends before it starts, or windows out of order / overlapping.
 // - cutaway_overlap: cutaways out of order or overlapping (one B-roll clip at a time).
 // - cutaway_out_of_range: a cutaway that runs past the section's known length.
@@ -14,6 +15,7 @@
 import { LUT_LOOK_PRESETS, RETRO_LOOK_PRESETS } from '../schemas/effects.schemas';
 import type { Section, TemplateDescriptor } from '../schemas/template.schemas';
 import { knownDuration } from '@/core/timing/timeline';
+import { fillerLanguage } from '@/core/footage/fillers';
 import type { ValidationError } from './validation/types';
 
 // The retro looks scale every component by strength (editor/presets/retro-looks.ts).
@@ -60,7 +62,7 @@ function keepErrors(keep: Array<[number, number]>, path: string): ValidationErro
 
 function trimErrors(section: Section, path: string): ValidationError[] {
   const options = section.options as
-    | { trimSilence?: true | { edges?: boolean; gaps?: unknown }; keep?: unknown }
+    | { trimSilence?: true | { edges?: boolean; gaps?: unknown; fillers?: { language?: string } }; keep?: unknown }
     | undefined;
   const trim = options?.trimSilence;
 
@@ -71,7 +73,7 @@ function trimErrors(section: Section, path: string): ValidationError[] {
     return [{ path: `${path}.options.trimSilence`, message, code: 'keep_and_trim_silence', hint, kind: 'judgement' }];
   }
 
-  if (trim !== true && trim?.edges === false && trim.gaps === undefined) {
+  if (trim !== true && trim?.edges === false && trim.gaps === undefined && trim.fillers === undefined) {
     const message = `Section "${section.name}": trimSilence with edges false and no gaps cuts nothing`;
 
     return [
@@ -79,7 +81,31 @@ function trimErrors(section: Section, path: string): ValidationError[] {
     ];
   }
 
-  return [];
+  return fillerErrors(section, path, trim);
+}
+
+function fillerErrors(section: Section, path: string, trim: unknown): ValidationError[] {
+  const fillers =
+    typeof trim === 'object' && trim !== null ? (trim as { fillers?: { language?: string } }).fillers : undefined;
+
+  if (fillers === undefined) return [];
+
+  const subtitles = (section as { subtitles?: { transcribe?: { language?: string } } }).subtitles;
+  const language = fillers.language ?? subtitles?.transcribe?.language;
+
+  if (fillerLanguage(language) !== null) return [];
+
+  const message = `Section "${section.name}": trimSilence.fillers needs a language of en, fr, es, de or it (got ${language ?? 'none'})`;
+
+  return [
+    {
+      path: `${path}.options.trimSilence.fillers.language`,
+      message,
+      code: 'trim_fillers_language',
+      hint: 'Set fillers.language (or subtitles.transcribe.language): Whisper is prompted in that language to write the hesitations down.',
+      kind: 'judgement',
+    },
+  ];
 }
 
 type CutawayLike = { at: number | string; duration: number };

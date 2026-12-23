@@ -97,6 +97,11 @@ export function keepAwareRetime(
   return options?.keep ? { ...retime, duration: options.duration } : retime;
 }
 
+// What the footage graph reads of the plan: the kept windows, the fade at their joins, the tone-map.
+function graphPlan(plan: SectionFootage | undefined) {
+  return { keep: plan?.keep, joinFade: plan?.joinFade, tonemap: plan?.tonemap };
+}
+
 /**
  * The input part with the cutaway clips appended, and the `-filter_complex … -map … -map …` args that
  * replace the section's own filters, audio map and `-af`; null for a section without footage edits.
@@ -121,8 +126,7 @@ export function footageArgs(
     mapsList: host.segment.mapsList,
     videoIn: host.videoIn,
     audioIn: audio.input,
-    keep: plan?.keep,
-    tonemap: plan?.tonemap,
+    ...graphPlan(plan),
     cutaways: resolveCutaways(cutaways, countInputs(`${before} ${inputs}`)),
     scale: config.videoConfig?.scale ?? DefaultConfig.SCALE,
     frameFit: frameFitOf(host.section.options),

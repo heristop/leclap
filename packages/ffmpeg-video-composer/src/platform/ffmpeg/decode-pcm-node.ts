@@ -2,6 +2,7 @@
 // imported by the browser or React Native entries (they decode with Web Audio, or not at all).
 
 import { STEADY_CLOCK } from '@/core/audio/steady-clock';
+import { FILE_CLOCK } from './file-clock-node';
 import { MAX_ANALYSIS_SECONDS, MAX_SAMPLE_BYTES, spokenLength } from '@/core/footage/analysis-limits';
 import { FRAME_SECONDS } from '@/core/footage/frame-seconds';
 import { frameLevels } from '@/core/footage/sound-levels';
@@ -30,7 +31,7 @@ export interface DecodeOptions extends StreamOptions {
 export function steadyInput(file: string): string[] {
   const bounded = ['-hide_banner', '-nostdin', '-max_alloc', String(HOLE_BYTES), '-v', 'error'];
 
-  return [...bounded, '-i', file, '-vn', '-af', STEADY_CLOCK];
+  return [...bounded, '-i', file, ...FILE_CLOCK, '-map', '0:a:0', '-af', STEADY_CLOCK];
 }
 
 /** FFmpeg goes on after a hole it cannot fill, and every later time would be wrong: its log is what tells. */

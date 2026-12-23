@@ -5,6 +5,7 @@
 // requests when the build has zscale/tonemap (director/footage-plan.ts). Pure: same plan, same graph.
 
 import type { KeepRange } from '@/core/types';
+import { pictureClock, STEADY_CLOCK } from '@/core/audio/steady-clock';
 import DefaultConfig from '@/core/default.config';
 import { TONEMAP_CHAIN } from '@/core/footage/analyzer';
 import { cutawayAudio, cutawayVideo, type FootageLegs as Legs, type ResolvedCutaway } from './cutaway-graph';
@@ -31,7 +32,7 @@ export interface FootageGraphInput {
   joinFade?: number;
   /** Frames of the picture blended at each join, 0 for a hard cut (core/footage/soft-joins.ts). */
   dissolve?: number[];
-  /** Output frame rate, the grid the picture legs are cut on under a join fade (see join-graph.ts). */
+  /** Output frame rate, the grid the picture legs are cut on. */
   fps?: number;
   tonemap?: boolean;
   cutaways: ResolvedCutaway[];
@@ -58,6 +59,18 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
+// The trim/atrim legs of the kept windows, both read on the clock of the file. One window feeds the edited legs
+// directly; several get numbered legs and a concat.
+function windowNodes({ videoIn, audioIn, fps = DefaultConfig.FPS }: FootageGraphInput, keep: KeepRange[]): string[] {
+  return keep.flatMap(([from, to], i) => {
+    const leg = keep.length === 1 ? 'fk' : `fk${i}`;
+    const picture = `[${videoIn}:v]${pictureClock(fps)},trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${leg}v]`;
+    const sound = `[${audioIn}]${STEADY_CLOCK},atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${leg}a]`;
+
+    return audioIn === null ? [picture] : [picture, sound];
+  });
+}
+
 // Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
 function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
   if (input.audioIn !== null && keep.length > 1 && input.joinFade) {
@@ -75,15 +88,7 @@ function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
 
   const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
   const withAudio = input.audioIn !== null;
-  // One window feeds the edited legs directly; several get numbered legs and a concat.
-  function label(i: number, kind: 'v' | 'a'): string {
-    return keep.length === 1 ? `fk${kind}` : `fk${i}${kind}`;
-  }
-
-  const nodes = keep.flatMap(([from, to], i) => [
-    `[${input.videoIn}:v]trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
-    ...(withAudio ? [`[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${label(i, 'a')}]`] : []),
-  ]);
+  const nodes = windowNodes(input, keep);
 
   if (keep.length > 1) {
     const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');

@@ -49,8 +49,18 @@ function noise(seconds: number): Buffer {
   return Buffer.from(samples.buffer);
 }
 
-/** Writes the take. `fps` is a rate FFmpeg reads; `uneven` moves every frame off its grid by up to 40% of a frame. */
-export function writeSyncTake(file: string, take: { seconds: number; fps: string; uneven?: boolean }): void {
+export interface SyncTake {
+  seconds: number;
+  /** A rate FFmpeg reads. */
+  fps: string;
+  /** Moves every frame off its grid by up to 40% of a frame. */
+  uneven?: boolean;
+  /** Seconds the picture, or the sound, starts after the other. */
+  pictureStart?: number;
+  soundStart?: number;
+}
+
+export function writeSyncTake(file: string, take: SyncTake): void {
   const [num, den = 1] = take.fps.split('/').map(Number);
   const raw = `${file}.gray`;
   const size = `${WIDTH}x${HEIGHT}`;
@@ -77,8 +87,12 @@ export function writeSyncTake(file: string, take: { seconds: number; fps: string
       String(RATE),
       '-ac',
       '1',
+      '-itsoffset',
+      String(take.soundStart ?? 0),
       '-i',
       '-',
+      '-itsoffset',
+      String(take.pictureStart ?? 0),
       '-i',
       `${raw}.mkv`,
       '-map',
@@ -95,6 +109,30 @@ export function writeSyncTake(file: string, take: { seconds: number; fps: string
     ],
     noise(take.seconds)
   );
+}
+
+function probed(file: string, args: string[]): number[] {
+  return run('ffprobe', ['-v', 'error', ...args, '-of', 'csv=p=0', file])
+    .toString()
+    .split('\n')
+    .map((line) => Number.parseFloat(line))
+    .filter(Number.isFinite);
+}
+
+/** The second a file starts at: what its players, and FFmpeg, call zero. */
+function zeroOf(file: string): number {
+  return probed(file, ['-show_entries', 'format=start_time'])[0];
+}
+
+/** The samples of a file from its zero, silent until its sound starts. */
+function placedSamplesOf(file: string): Float32Array {
+  const first = ['-select_streams', 'a', '-read_intervals', '%+0.5', '-show_entries', 'frame=pts_time'];
+  const late = Math.max(0, Math.round((probed(file, first)[0] - zeroOf(file)) * RATE));
+  const heard = samplesOf(file);
+  const placed = new Float32Array(late + heard.length);
+  placed.set(heard, late);
+
+  return placed;
 }
 
 function samplesOf(file: string): Float32Array {
@@ -135,14 +173,18 @@ function numbersOf(file: string): number[] {
 }
 
 function frameTimes(file: string): number[] {
-  const args = ['-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file];
+  const zero = zeroOf(file);
 
-  return run('ffprobe', args)
-    .toString()
-    .split('\n')
-    .map((line) => Number.parseFloat(line))
-    .filter(Number.isFinite)
+  return probed(file, ['-select_streams', 'v', '-show_entries', 'packet=pts_time'])
+    .map((time) => time - zero)
     .sort((a, b) => a - b);
+}
+
+/** The numbers of the frames a file shows before `end` seconds. */
+export function shownBefore(file: string, end: number): number[] {
+  const numbers = numbersOf(file);
+
+  return frameTimes(file).flatMap((time, index) => (time < end ? [numbers[index]] : []));
 }
 
 /** Length in seconds of the picture and the sound of a file, decoded. */
@@ -153,12 +195,25 @@ export function streamLengths(file: string): { picture: number; sound: number } 
   return { picture: Math.max(...times) - first + (second - first), sound: samplesOf(file).length / RATE };
 }
 
-// How far (samples) `needle`, taken at `from` in the source, sits from `at` in `heard`, up to 120 ms either way.
+function energy(samples: Float32Array, start: number, length: number): number {
+  let sum = 0;
+
+  for (let i = 0; i < length; i++) sum += (samples[start + i] ?? 0) ** 2;
+
+  return sum;
+}
+
+// How far (samples) the sound at `from` in the source sits from `at` in `heard`: infinite past 120 ms either way.
 function displaced(source: Float32Array, heard: Float32Array, from: number, at: number): number {
   const length = 1200;
   const reach = 5760;
-  let best = 0;
-  let found = 0;
+  const own = energy(source, from, length);
+
+  // Nothing is heard there: it must be as quiet in the copy.
+  if (own < 1) return energy(heard, at, length) < 1 ? 0 : Number.POSITIVE_INFINITY;
+
+  let best = own / 2;
+  let found = Number.POSITIVE_INFINITY;
 
   for (let shift = -reach; shift <= reach; shift++) {
     let sum = 0;
@@ -173,7 +228,7 @@ function displaced(source: Float32Array, heard: Float32Array, from: number, at: 
 
 /** Where the sound and the picture of each kept piece of `source` really sit in `output`. */
 export function pieceOffsets(source: string, output: string, keep: readonly KeepRange[]): PieceOffset[] {
-  const [before, after] = [samplesOf(source), samplesOf(output)];
+  const [before, after] = [placedSamplesOf(source), placedSamplesOf(output)];
   const [shot, shown] = [frameTimes(source), frameTimes(output)];
   const numbers = numbersOf(output);
   let at = 0;
@@ -186,7 +241,9 @@ export function pieceOffsets(source: string, output: string, keep: readonly Keep
     const sound = displaced(before, after, Math.round((from + middle) * RATE), Math.round((start + middle) * RATE));
     // Blended frames carry two numbers: leave those next to a join out.
     const clear = shown.flatMap((time, index) =>
-      time > start + 0.09 && time < at - 0.09 ? [time - start - (shot[numbers[index]] - from)] : []
+      time > start + 0.09 && time < at - 0.09 && time - start + from > shot[0] + 0.05
+        ? [time - start - (shot[numbers[index]] - from)]
+        : []
     );
 
     return {

@@ -2,10 +2,12 @@
 // per file content + parameters, and the build's filter list (`ffmpeg -filters`), probed once per binary.
 // Never imported by the browser or React Native entries.
 
+import { STEADY_CLOCK } from '@/core/audio/steady-clock';
 import type { FootageAnalyzer } from '@/core/footage/analyzer';
 import { parseSilencedetect, silencedetectFilter, type SilenceSpan } from '@/core/footage/keep-ranges';
 import type { PictureSteps } from '@/core/footage/soft-joins';
 import { runMeasurement } from '../platform/ffmpeg/analyze-node';
+import { FILE_CLOCK } from '../platform/ffmpeg/file-clock-node';
 import { fileDigest } from './command-inputs-node';
 import { measurePictureSteps } from './picture-steps-node';
 import { rememberBounded } from '../utils/bounded-cache';
@@ -48,10 +50,11 @@ async function detectSilences(ffmpeg: string, file: string, filter: string): Pro
     '-nostats',
     '-i',
     file,
+    ...FILE_CLOCK,
     '-map',
     '0:a:0',
     '-af',
-    filter,
+    `${STEADY_CLOCK},${filter}`,
     '-f',
     'null',
     '-',

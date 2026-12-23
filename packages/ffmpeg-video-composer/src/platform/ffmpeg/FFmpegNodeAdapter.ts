@@ -81,7 +81,7 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
         videoCodec: videoStream?.codec_name ?? null,
         audioCodec: audioStream?.codec_name ?? null,
         sampleRate: audioStream?.sample_rate ? parseInt(audioStream.sample_rate, 10) : null,
-        ...reportedTraits(videoStream),
+        ...reportedTraits(videoStream, info.streams),
       };
     } catch (error) {
       const execError = error as ExecException & { stderr: string };

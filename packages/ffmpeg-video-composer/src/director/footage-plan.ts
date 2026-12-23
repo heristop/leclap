@@ -6,6 +6,7 @@
 import type { FFMpegInfos, KeepRange, ProjectBuildInfos, Section, SectionFootage } from '@/core/types';
 import { TONEMAP_FILTERS, type FootageAnalyzer } from '@/core/footage/analyzer';
 import { clipKeepRanges, keptDuration } from '@/core/footage/keep-ranges';
+import { pictureEnd } from '@/core/footage/media-traits';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import { footageSource, probeFootage, type FootageSourceDeps } from './footage-source';
 import { recordRedactSources } from './redact-probe';
@@ -31,7 +32,12 @@ export function editsFootageLength(section: Section): boolean {
 /** Record what the length probe of a project_video learnt about its clip (traits, audio). */
 export function recordProbe(buildInfos: ProjectBuildInfos, name: string, infos: FFMpegInfos): void {
   buildInfos.footage ??= {};
-  buildInfos.footage[name] = { ...buildInfos.footage[name], traits: infos.traits, hasAudio: infos.audioCodec !== null };
+  buildInfos.footage[name] = {
+    ...buildInfos.footage[name],
+    traits: infos.traits,
+    hasAudio: infos.audioCodec !== null,
+    ...(infos.pictureStart && { pictureStart: infos.pictureStart }),
+  };
 }
 
 async function tonemapFor(deps: FootagePlanDeps, section: Section, plan: SectionFootage): Promise<boolean> {
@@ -93,11 +99,11 @@ interface SectionProbe {
 
 // project_video clips were probed for their length already; a video section is probed here only when
 // its length edit needs the clip (silence analysis or clipping explicit windows).
-async function probeSection(deps: FootagePlanDeps, section: Section, probed: number): Promise<SectionProbe> {
+async function probeSection(deps: FootagePlanDeps, section: Section, probed: number | null): Promise<SectionProbe> {
   const needsSource = section.options?.trimSilence !== undefined;
 
   if (section.type === 'project_video') {
-    return { source: needsSource ? await footageSource(deps, section) : null, duration: probed || null };
+    return { source: needsSource ? await footageSource(deps, section) : null, duration: probed };
   }
 
   if (!needsSource) return { source: null, duration: null };
@@ -105,14 +111,14 @@ async function probeSection(deps: FootagePlanDeps, section: Section, probed: num
   const source = await footageSource(deps, section);
   const infos = source ? await probeFootage(deps, source) : null;
 
-  return { source, duration: infos?.duration ?? null };
+  return { source, duration: infos ? pictureEnd(infos) : null };
 }
 
 // The take edit of a section: its explicit windows, or the trimSilence analysis (plus the hesitation cuts).
 async function takeEdit(
   deps: FootagePlanDeps,
   section: Section,
-  probed: number
+  probed: number | null
 ): Promise<Omit<TrimKeep, 'silences'> | undefined> {
   const explicit = section.options?.keep;
   const { source, duration } = await probeSection(deps, section, probed);
@@ -122,7 +128,7 @@ async function takeEdit(
   return trimmedRanges(deps, section, source, duration);
 }
 
-async function planSection(deps: FootagePlanDeps, section: Section, probed: number): Promise<SectionFootage> {
+async function planSection(deps: FootagePlanDeps, section: Section, probed: number | null): Promise<SectionFootage> {
   if (!section.options?.keep && !section.options?.trimSilence) return {};
 
   const edit = await takeEdit(deps, section, probed);
@@ -149,7 +155,9 @@ export async function planFootage(
   async function resolve(section: Section, index: number): Promise<SectionFootage | null> {
     if (section.type !== 'video' && section.type !== 'project_video') return null;
 
-    const plan: SectionFootage = { ...footage[section.name], ...(await planSection(deps, section, durations[index])) };
+    const known = footage[section.name] as SectionFootage | undefined;
+    const probed = pictureEnd({ duration: durations[index] || null, pictureStart: known?.pictureStart });
+    const plan: SectionFootage = { ...known, ...(await planSection(deps, section, probed)) };
     plan.tonemap = await tonemapFor(deps, section, plan);
 
     if (plan.traits?.vfr) deps.logger.info(`[Footage] ${section.name}: variable-frame-rate source, conformed to CFR`);

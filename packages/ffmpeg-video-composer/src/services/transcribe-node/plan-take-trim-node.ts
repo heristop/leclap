@@ -3,6 +3,7 @@
 
 import type { FFMpegInfos, KeepRange, TrimSilence } from '@/core/types';
 import { hesitationCuts, keptDuration, resolveTrimSilence } from '@/core/footage/keep-ranges';
+import { pictureEnd } from '@/core/footage/media-traits';
 import { silenceThreshold } from '@/core/footage/silence-threshold';
 import { decodeLevels } from '../../platform/ffmpeg/decode-pcm-node';
 import FFmpegNodeAdapter from '../../platform/ffmpeg/FFmpegNodeAdapter';
@@ -46,7 +47,7 @@ export interface PlanTakeTrimOptions {
 
 // The length the render reads, refusing a clip with nothing to listen to.
 function soundLength(file: string, infos: FFMpegInfos): number {
-  const duration = infos.duration ?? infos.tagDuration;
+  const duration = pictureEnd(infos) ?? infos.tagDuration;
 
   if (!duration) throw new Error(`${file}: the length of its picture cannot be read`);
 

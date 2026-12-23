@@ -61,6 +61,8 @@ export interface SectionFootage {
   traits?: MediaTraits;
   /** False when the probed source has no audio stream. */
   hasAudio?: boolean;
+  /** Seconds the picture starts after the file does (see ProbedTraits). */
+  pictureStart?: number;
   /** Seconds faded out/in around each internal join of `keep` (spoken-hesitation cuts), so a cut never clicks. */
   joinFade?: number;
   /** Frames of the picture blended at each internal join of `keep`, 0 for a hard cut (trimSilence.dissolve). */
@@ -97,6 +99,8 @@ export interface ProbedTraits {
   frameRate?: number;
   /** The stream's DURATION tag in seconds: set for WebM/MKV recordings whose stream carries no `duration`. */
   tagDuration?: number;
+  /** Seconds the picture starts after the file does, when its sound comes first. `duration` does not count them. */
+  pictureStart?: number;
 }
 
 export type Media = {

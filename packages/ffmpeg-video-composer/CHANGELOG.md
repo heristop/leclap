@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `keep` and `trimSilence` read picture and sound on the clock of the file. When one stream starts after the other, the take keeps that delay (the picture holds its first frame until it starts) and its last frames; the picture used to come early by the delay.
 - `decodeMonoPcm` and the passes that analyse a recording read FFmpeg's output as it comes: a transcript works on up to 6 hours of sound, where it stopped at 256 MB of samples. Each pass stops with an error past its limit, when FFmpeg writes nothing for a minute, or after 30 minutes (2 hours for the picture).
 - Pinned captions never show a hesitation: `subtitles.transcribe` drops the filler words of the transcript's language before mapping and pinning them, and the pin's confidence is the mean of the words kept. A language without a hesitation list pins every word, as before.
 

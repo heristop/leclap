@@ -1,8 +1,10 @@
 // Node-only: how much the picture of a clip changes from frame to frame, and at each join of its trimmed take
 // (core/footage/soft-joins.ts). One decode of the clip at thumbnail size, read as it comes.
 
+import { pictureClock } from '@/core/audio/steady-clock';
 import { MAX_ANALYSIS_SECONDS, spokenLength } from '@/core/footage/analysis-limits';
 import type { PictureSteps } from '@/core/footage/soft-joins';
+import { FILE_CLOCK } from '../platform/ffmpeg/file-clock-node';
 import { inBlocks, streamOutput } from '../platform/ffmpeg/stream-output-node';
 
 const WIDTH = 160;
@@ -46,8 +48,9 @@ export async function measurePictureSteps(
   let previous: Uint8Array | null = null;
   let frame = 0;
 
-  const filter = `fps=${fps},scale=${WIDTH}:${HEIGHT}:flags=area,format=gray`;
-  const args = ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-an', '-vf', filter, '-f', 'rawvideo', '-'];
+  const filter = `${pictureClock(fps)},scale=${WIDTH}:${HEIGHT}:flags=area,format=gray`;
+  const input = ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, ...FILE_CLOCK];
+  const args = [...input, '-map', '0:v:0', '-vf', filter, '-f', 'rawvideo', '-'];
 
   await streamOutput(
     args,

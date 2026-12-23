@@ -28,7 +28,9 @@ interface FFProbeData {
   streams: FFProbeStream[];
 }
 
-function infosFromStreams(videoStream: FFProbeStream | undefined, audioStream: FFProbeStream | undefined): FFMpegInfos {
+function infosFromStreams(streams: FFProbeStream[]): FFMpegInfos {
+  const videoStream = streams.find((s) => s.codec_type === 'video');
+  const audioStream = streams.find((s) => s.codec_type === 'audio');
   const parsedDuration = videoStream ? parseFloat(videoStream.duration) : NaN;
 
   return {
@@ -36,7 +38,7 @@ function infosFromStreams(videoStream: FFProbeStream | undefined, audioStream: F
     videoCodec: videoStream?.codec_name ?? null,
     audioCodec: audioStream?.codec_name ?? null,
     sampleRate: audioStream?.sample_rate ? parseInt(audioStream.sample_rate, 10) : null,
-    ...reportedTraits(videoStream),
+    ...reportedTraits(videoStream, streams),
   };
 }
 
@@ -118,10 +120,7 @@ class FFmpegStaticAdapter extends AbstractFFmpeg {
 
       const info = JSON.parse(stdout) as FFProbeData;
 
-      const videoStream = info.streams.find((s) => s.codec_type === 'video');
-      const audioStream = info.streams.find((s) => s.codec_type === 'audio');
-
-      return infosFromStreams(videoStream, audioStream);
+      return infosFromStreams(info.streams);
     } catch (error) {
       const execError = error as ExecException & { stderr: string };
 

@@ -2,7 +2,7 @@
 // kept window: every read decodes and walks the whole clip, so a cut-heavy interview cost windows × length.
 
 import type { KeepRange } from '@/core/types';
-import { STEADY_CLOCK } from '@/core/audio/steady-clock';
+import { pictureClock, STEADY_CLOCK } from '@/core/audio/steady-clock';
 import { pictureFrames } from '@/core/footage/picture-frames';
 
 /** The parts of a take joined with a crossfade. */
@@ -165,7 +165,7 @@ export function joinedLegs(input: JoinInput): string[] {
   const { keep, fps, fade } = input;
   const picture = pictureLegs(input);
   const sound = soundWindows(input);
-  const frames = sharedReads(`[${input.videoIn}]fps=${fps}`, picture.windows, PICTURE);
+  const frames = sharedReads(`[${input.videoIn}]${pictureClock(fps)}`, picture.windows, PICTURE);
   const samples = sharedReads(`[${input.audioIn}]${STEADY_CLOCK}`, sound, SOUND);
 
   return [

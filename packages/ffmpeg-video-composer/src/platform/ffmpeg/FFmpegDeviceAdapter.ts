@@ -65,13 +65,16 @@ function probeSampleRate(audio: ProbeStream | undefined): number | null {
   return audio?.sample_rate ? parseInt(audio.sample_rate, 10) : null;
 }
 
-function infosFromProbeStreams(video: ProbeStream | undefined, audio: ProbeStream | undefined): FFMpegInfos {
+function infosFromProbeStreams(streams: ProbeStream[]): FFMpegInfos {
+  const video = streams.find((s) => s.codec_type === 'video');
+  const audio = streams.find((s) => s.codec_type === 'audio');
+
   return {
     duration: probeDuration(video, audio),
     videoCodec: video?.codec_name ?? null,
     audioCodec: audio?.codec_name ?? null,
     sampleRate: probeSampleRate(audio),
-    ...reportedTraits(video),
+    ...reportedTraits(video, streams),
   };
 }
 
@@ -207,10 +210,7 @@ class FFmpegDeviceAdapter extends AbstractFFmpeg {
 
     const streams = this.parseProbeStreams(output, source);
 
-    const video = streams.find((s) => s.codec_type === 'video');
-    const audio = streams.find((s) => s.codec_type === 'audio');
-
-    return infosFromProbeStreams(video, audio);
+    return infosFromProbeStreams(streams);
   };
 }
 

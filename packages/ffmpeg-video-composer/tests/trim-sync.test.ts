@@ -10,7 +10,7 @@ import { TRANSCRIPTION_SERVICE, type TranscriptionService } from '@/director/tra
 import { joinedLegs } from '@/editor/footage/join-graph';
 import { planTakeTrim } from '@/services/transcribe-node/plan-take-trim-node';
 import { testBuildDir } from './fixtures/build-dir';
-import { pieceOffsets, streamLengths, writeSyncTake } from './fixtures/sync-take';
+import { pieceOffsets, shownBefore, streamLengths, writeSyncTake, type SyncTake } from './fixtures/sync-take';
 
 // Lips and voice: after any number of joins, each piece shows its picture within half a frame of its sound.
 
@@ -139,5 +139,108 @@ describe('a template render over 60 hesitations', () => {
     expect(plan.keep.length).toBeGreaterThan(55);
     expect(plan.dissolve?.some((frames) => frames > 0) ?? false).toBe('dissolve' in trimSilence);
     expectInSync(source, output!, plan.keep, HALF_FRAME + 0.5);
+  });
+}, 120_000);
+
+// A phone, a re-muxed file: one stream starts after the other. The take keeps that gap, on the clock of the file.
+describe('a take whose streams do not start together', () => {
+  const RATE = 16000;
+  const LENGTH = 8;
+  const spoken = [
+    [0.1, 1.7],
+    [2.6, 4.1],
+    [5.2, 6.4],
+  ] as const;
+  const hesitations = [{ text: 'euh,', start: 2, end: 2.3, confidence: 0.8 }];
+  const samples = new Float32Array(LENGTH * RATE);
+
+  for (const [start, end] of [...spoken, ...hesitations.map((word) => [word.start, word.end] as const)]) {
+    for (let i = Math.round(start * RATE); i < Math.round(end * RATE); i++) {
+      samples[i] = 0.4 * Math.sin((2 * Math.PI * 220 * i) / RATE);
+    }
+  }
+
+  const words = [...spoken.map(([start, end]) => ({ text: 'mot', start, end, confidence: 0.9 })), ...hesitations];
+  const service: TranscriptionService = {
+    transcribe: async () => ({
+      engine: 'whisper.cpp',
+      model: 'base',
+      language: 'fr',
+      words: words.toSorted((a, b) => a.start - b.start),
+    }),
+    digest: async (file) => `sha256:${path.basename(file)}`,
+    pcm: async () => ({ samples, sampleRate: RATE }),
+  };
+
+  const starts: Array<{ name: string; late: Pick<SyncTake, 'pictureStart' | 'soundStart'> }> = [
+    { name: 'picture 1 frame late', late: { pictureStart: 1 / FPS } },
+    { name: 'picture 3 frames late', late: { pictureStart: 3 / FPS } },
+    { name: 'picture 0.5 s late', late: { pictureStart: 0.5 } },
+    { name: 'sound 0.5 s late', late: { soundStart: 0.5 } },
+  ];
+  // What `--autotrim --fillers` asks for, what a template may, and windows given by hand.
+  const edits: Array<{ edit: string; options: { trimSilence?: TrimSilence; keep?: KeepRange[] } }> = [
+    {
+      edit: 'autotrim',
+      options: { trimSilence: { edges: false, crossfade: true, dissolve: true, fillers: { language: 'fr' } } },
+    },
+    {
+      edit: 'hard joins',
+      options: {
+        keep: [
+          [0, 1.8],
+          [2.4, 4.3],
+          [5, 7.5],
+        ],
+      },
+    },
+  ];
+  const cases = ['mp4', 'ts'].flatMap((container) =>
+    starts.flatMap((start) => edits.map((edit) => ({ container, ...start, ...edit })))
+  );
+
+  beforeAll(() => {
+    container.registerInstance(TRANSCRIPTION_SERVICE, service);
+  });
+
+  it.each(cases)('$container, $name, $edit: every piece keeps the gap', async ({ container: type, late, options }) => {
+    const id = `${type}-${Object.keys(late)[0]}-${Math.round(Object.values(late)[0] * 1000)}`;
+    const source = path.join(buildDir, `gap-${id}.${type}`);
+
+    if (!fs.existsSync(source)) writeSyncTake(source, { seconds: LENGTH, fps: '30', ...late });
+
+    const keep = options.keep ?? (await planTakeTrim(source, options.trimSilence!, { service })).keep;
+    const output = await compile(
+      {
+        buildDir,
+        assetsDir: buildDir,
+        currentLocale: 'en',
+        userVideoPaths: { take: source },
+        audioConfig: { sampleRate: 48000, channelLayout: 'stereo' },
+        videoConfig: { orientation: 'landscape', scale: '320:180', fps: FPS },
+        skipValidation: true,
+      } as unknown as ProjectConfig,
+      {
+        meta: { name: 'gap' },
+        global: { musicEnabled: false },
+        sections: [{ type: 'project_video', name: 'take', options }],
+      } as unknown as TemplateDescriptor
+    );
+
+    // MPEG-TS does not hide the 21 ms an AAC encoder starts with: the picture falls between two frames of the output.
+    const tolerance = HALF_FRAME + (type === 'ts' ? 16.7 : 1);
+
+    expect(keep.length).toBeGreaterThan(1);
+
+    for (const { sound, picture } of pieceOffsets(source, output!, keep)) {
+      expect(Math.abs(sound)).toBeLessThan(options.keep ? 40 : 1);
+      expect(Math.abs(picture - sound)).toBeLessThan(tolerance);
+    }
+
+    // The last picture of the source is kept, however late the first one came.
+    expect(keep.at(-1)![1]).toBeGreaterThan(options.keep ? 0 : LENGTH + (late.pictureStart ?? 0) - 0.04);
+    // Until the picture starts, the take shows its first frame.
+    expect(new Set(shownBefore(output!, (late.pictureStart ?? 0) - 0.02)).size).toBeLessThan(2);
+    expect(shownBefore(output!, 0.02)).toEqual([0]);
   });
 }, 120_000);

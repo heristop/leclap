@@ -971,6 +971,7 @@
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",
             "letterbox": "{{ evidence.theme.letterbox }}",
+            "screenRadius": "{{ evidence.layout.screenRadius }}",
             "paneBorderColor": "{{ evidence.theme.hairline }}",
             "header": "{{ evidence.header.show }}",
             "icon": "{{ evidence.header.icon }}",

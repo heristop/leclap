@@ -431,6 +431,10 @@
         {
           "$when": "cursorOn",
           "on": true
+        },
+        {
+          "$when": "screenRadius",
+          "on": true
         }
       ]
     },
@@ -811,6 +815,7 @@
     "monoFont": "Roboto Mono",
     "fallbackFont": null,
     "paneBorderColor": "#323337",
+    "screenRadius": null,
     "signature": null,
     "signatureSize": 14,
     "cornerMark": null,
@@ -1784,6 +1789,7 @@
           "top": "{{ top }}",
           "bottom": "{{ bottom }}",
           "pane": "{{ pane }}",
+          "radius": "{{ screenRadius }}",
           "letterbox": "{{ letterbox }}"
         },
         "focus": {

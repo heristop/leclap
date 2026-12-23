@@ -37,6 +37,11 @@ export interface WalkthroughPlace {
   fit: Fit | null;
 }
 
+/** The capture itself on the frame, without the letterbox around it; the pane when the size is unknown. */
+export function screenRect({ rect, fit }: WalkthroughPlace): Rect {
+  return fit ? { x: rect.x + fit.x, y: rect.y + fit.y, w: fit.w, h: fit.h } : rect;
+}
+
 export function walkthroughPlace(
   layout: WalkthroughLayout,
   env: Pick<LayoutEnv, 'width' | 'height' | 'sizes'>

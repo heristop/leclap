@@ -1367,6 +1367,30 @@ describe('evidence template: the wipe look', () => {
 });
 
 describe('evidence template: the walkthrough and synthesis branches', () => {
+  it('rounds the screen of a walkthrough with layout.screenRadius, focus or not, and never the panes of a compare', () => {
+    const [compare] = CONTENT.viewports;
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      steps: [{ at: 1, text: 'Open the cart' }],
+      sides: [compare.sides[1]],
+    };
+    const both = with_({ viewports: [compare, tour] });
+    const tourOf = (evidence: Bag) => section(expanded(both, { evidence }), 'compare_tour');
+
+    expect(tourOf({}).type).toBe('video');
+    expect(tourOf({ layout: { screenRadius: 20 } }).layout).toMatchObject({
+      type: 'walkthrough',
+      geometry: { radius: 20 },
+    });
+    // The panes of a comparison keep their own key.
+    expect(tourOf({ layout: { paneRadius: 20 } }).type).toBe('video');
+    expect(
+      section(expanded(both, { evidence: { layout: { screenRadius: 20 } } }), `compare_${compare.name}`).layout.panes[0]
+        .radius
+    ).toBe(8);
+  });
+
   // `motion.spotlight: null` switches the comparison spotlight off only: the walkthrough keeps its own dim, and a
   // partial `motion.spotlight` falls back per key, so the layout's focus never carries a null.
   describe('the walkthrough spotlight under motion.spotlight', () => {

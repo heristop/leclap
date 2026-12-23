@@ -10,10 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Spoken hesitations ("euh", "um", "äh") can be found in a transcript, in five languages (en, fr, es, de, it): `findFillers`, `isFiller`, `fillerPrompt` and `FILLER_LEXICON`, exported by every entry. Stretched spellings match ("Euuuh…", "emm"); discourse markers ("du coup", "like") are never fillers unless listed; a word under the confidence floor (0.4) is listed apart. A language outside the five finds nothing. `transcribeMediaFile` takes `hesitations: "<language>"` to prompt whisper.cpp to write them down (`--prompt … --carry-initial-prompt`); the FFmpeg `whisper` filter takes no prompt. Nothing is cut yet: this is the measuring step before `trimSilence` cuts them.
+- The `walkthrough` layout takes `geometry.radius` (0 to 64 px, default 0): the finished screen, with its dim, focus marks, zoom and cursor, is cut to rounded corners. The evidence block sets it with `layout.screenRadius`; `layout.paneRadius` stays the comparison's.
 
 ### Changed
 
 - Pinned captions never show a hesitation: `subtitles.transcribe` drops the filler words of the transcript's language before mapping and pinning them, and the pin's confidence is the mean of the words kept. A language outside the five pins every word, as before.
+
+### Fixed
+
+- A `walkthrough` layout whose pane has an odd side renders instead of failing. FFmpeg's `pad` rounds an odd side down for 4:2:0 video, so a 1024x768 capture in a 725 px pane was fitted to 725 and padded to 724 ("Padded dimensions cannot be smaller than input dimensions"), after `validate` had passed. The pane is brought to even sides, as a comparison's already is.
 
 ## [3.8.1] - 2026-12-21
 

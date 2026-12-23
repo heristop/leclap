@@ -36385,6 +36385,12 @@
                   "description": "Colour behind a capture that does not fill its pane (default #000000).",
                   "type": "string",
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "radius": {
+                  "description": "Corner radius of the pane in px, 0 to 64 (default 0: square). The dim, the focus marks, the zoom and the cursor are cut by the same corners; without alphamerge in the FFmpeg build the pane stays square, with a [walkthrough_radius_unavailable] warning.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 64
                 }
               },
               "additionalProperties": false

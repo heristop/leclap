@@ -2157,6 +2157,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [
           { $when: 'focusOn', on: true },
           { $when: 'cursorOn', on: true },
+          { $when: 'screenRadius', on: true },
         ],
       },
       stepFocus: [
@@ -2353,6 +2354,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       monoFont: 'Roboto Mono',
       fallbackFont: null,
       paneBorderColor: '#323337',
+      screenRadius: null,
       signature: null,
       signatureSize: 14,
       cornerMark: null,

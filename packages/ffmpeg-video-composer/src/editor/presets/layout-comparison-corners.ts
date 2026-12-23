@@ -2,7 +2,7 @@
 // rounds the composed pane once, after the after is laid over the before, because overlay drops alpha.
 
 import type { FilterGraphChain } from '@/core/types';
-import type { Rect } from '@/core/layout/comparison-geometry';
+import type { Rect, Size } from '@/core/layout/comparison-geometry';
 import type { LayoutEnv } from './layout-env';
 
 const P = 'cmp_';
@@ -15,6 +15,26 @@ export interface PaneBuild {
 
 export function relabel(chain: FilterGraphChain, from: string, to: string): FilterGraphChain {
   return { ...chain, outputs: chain.outputs?.map((output) => (output === from ? to : output)) };
+}
+
+/** A mask of `size`: black, with the generated white plate laid at `at`, in grey for alphamerge. */
+export function plateMask(
+  mask: { plate: string; size: Size; at: { x: number; y: number }; fps: number },
+  pads: { canvas: string; out: string }
+): FilterGraphChain[] {
+  const { plate, size, at, fps } = mask;
+
+  return [
+    { filters: [{ type: 'color', value: `c=black:s=${size.w}x${size.h}:r=${fps}` }], outputs: [pads.canvas] },
+    {
+      inputs: [pads.canvas, plate],
+      filters: [
+        { type: 'overlay', value: `${at.x}:${at.y}:format=rgb` },
+        { type: 'format', value: 'gray' },
+      ],
+      outputs: [pads.out],
+    },
+  ];
 }
 
 /**
@@ -40,18 +60,10 @@ export function roundedChains(
   return {
     chains: [
       ...inner,
-      {
-        filters: [{ type: 'color', value: `c=black:s=${rect.w}x${rect.h}:r=${env.fps}` }],
-        outputs: [`${P}z${tag}`],
-      },
-      {
-        inputs: [`${P}z${tag}`, mask],
-        filters: [
-          { type: 'overlay', value: '0:0:format=rgb' },
-          { type: 'format', value: 'gray' },
-        ],
-        outputs: [`${P}m${tag}`],
-      },
+      ...plateMask(
+        { plate: mask, size: rect, at: { x: 0, y: 0 }, fps: env.fps },
+        { canvas: `${P}z${tag}`, out: `${P}m${tag}` }
+      ),
       { inputs: [picture, `${P}m${tag}`], filters: [{ type: 'alphamerge' }], outputs: [out] },
     ],
     pad: out,

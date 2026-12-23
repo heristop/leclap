@@ -115,6 +115,7 @@ export const WalkthroughLayoutSchema = z
         bottom: z.number().min(0).max(1000).optional(),
         pane: z.tuple([Dimension, Dimension]).optional(),
         letterbox: ColorToken.optional(),
+        radius: z.number().min(0).max(64).optional(),
       })
       .strict()
       .optional(),

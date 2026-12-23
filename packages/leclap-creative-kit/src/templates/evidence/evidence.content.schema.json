@@ -789,6 +789,12 @@
           ],
           "description": "The colour of the rings; null (default): each ring takes the accent of its side."
         },
+        "screenRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Corner radius of the one screen of a walkthrough; default 0: square corners."
+        },
         "portrait": {
           "type": "object",
           "properties": {

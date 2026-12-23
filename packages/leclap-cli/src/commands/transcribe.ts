@@ -23,6 +23,7 @@ import { autotrimVideo, parseAutotrim } from '../autotrim.js';
 //   into `subtitles.words` (+ meta.resolved.transcripts), written back in place or to --out.
 // - A media file: its words, language and SRT are printed (--json / --srt). With --fillers <lang>, Whisper is
 //   prompted to write that language's hesitations down, and the ones found are listed (nothing is cut).
+//   With --autotrim the video is written without its silences, its hesitations (--fillers), or both.
 // The model is downloaded once, only with --download-model.
 
 const MODELS: readonly WhisperModelName[] = ['tiny', 'base', 'small'];
@@ -35,6 +36,7 @@ interface Flags {
   model?: string;
   fillers?: string;
   autotrim?: boolean;
+  keepPauses?: boolean;
   json?: boolean;
   srt?: boolean;
   downloadModel?: boolean;
@@ -251,7 +253,12 @@ export const transcribe = defineCommand({
     autotrim: {
       type: 'boolean',
       description:
-        'Media, with --fillers: write the video with its hesitations cut out (picture and sound) to <name>.trimmed.<ext>, or --out',
+        'Media: write the video without its leading and trailing silence and long pauses, and with --fillers without its hesitations, to <name>.trimmed.mp4 or --out',
+      default: false,
+    },
+    keepPauses: {
+      type: 'boolean',
+      description: 'With --autotrim --fillers: cut the hesitations only, leave every silence alone',
       default: false,
     },
     json: {
@@ -279,7 +286,7 @@ export const transcribe = defineCommand({
       const flags = args as unknown as Flags;
       const model = parseModel(flags.model);
       const hesitations = parseFillers(flags);
-      const trimLanguage = parseAutotrim(flags);
+      const cuts = parseAutotrim(flags);
       const stats = await fs.stat(flags.input);
 
       if (!stats.isFile()) throw new Error(`${flags.input} is not a file`);
@@ -292,19 +299,17 @@ export const transcribe = defineCommand({
         return;
       }
 
-      if (trimLanguage !== undefined) {
+      if (cuts) {
         process.stdout.write(wordmark());
-        console.log(
-          (
-            await autotrimVideo({
-              input: flags.input,
-              language: trimLanguage,
-              ...(model && { model }),
-              ...(flags.out && { out: flags.out }),
-              force: Boolean(flags.force),
-            })
-          ).lines.join('\n')
-        );
+
+        const { lines } = await autotrimVideo({
+          input: flags.input,
+          ...cuts,
+          ...(model && { model }),
+          ...(flags.out && { out: flags.out }),
+        });
+
+        console.log(lines.join('\n'));
 
         return;
       }

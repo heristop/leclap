@@ -5,10 +5,19 @@ type FFMpegInfos = Awaited<ReturnType<FFmpegNodeAdapter['getInfos']>>;
 
 type Probed = { width: number; height: number; duration?: number };
 
-// The display size (a rotated capture turned) and the length, when the container reports one.
-function probed(infos: FFMpegInfos & { width: number; height: number }): Probed {
-  const turned = (infos.traits?.rotation ?? 0) % 180 !== 0;
-  const size = turned ? { width: infos.height, height: infos.width } : { width: infos.width, height: infos.height };
+/** The size a probed clip displays at (a rotated one turned), or null when it reports none. */
+export function displaySize({ width, height, traits }: FFMpegInfos): { width: number; height: number } | null {
+  if (!width || !height) return null;
+
+  return (traits?.rotation ?? 0) % 180 === 0 ? { width, height } : { width: height, height: width };
+}
+
+// The display size and the length, when the container reports one.
+function probed(infos: FFMpegInfos): Probed | null {
+  const size = displaySize(infos);
+
+  if (!size) return null;
+
   const duration = infos.duration ?? infos.tagDuration;
 
   return typeof duration === 'number' && duration > 0 ? { ...size, duration } : size;
@@ -23,11 +32,7 @@ export async function engineCaptureProbe(file: string): Promise<Probed | null> {
   if (!path.isAbsolute(file)) return null;
 
   try {
-    const infos = await new FFmpegNodeAdapter().getInfos(file);
-
-    if (!infos.width || !infos.height) return null;
-
-    return probed({ ...infos, width: infos.width, height: infos.height });
+    return probed(await new FFmpegNodeAdapter().getInfos(file));
   } catch {
     return null;
   }

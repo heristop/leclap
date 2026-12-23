@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectConfig } from 'ffmpeg-video-composer';
-import { checkCopy } from '../src/render-fit';
+import { checkCopy, validationAdvisories } from '../src/render-fit';
 
 // A comparison label that fits a landscape pane but not a portrait one.
 const template = {
@@ -61,5 +61,17 @@ describe('checkCopy of html layers', () => {
 
   it('renders the same copy in a box that holds it', async () => {
     await expect(checkCopy(summaryCard(64), { fields } as ProjectConfig)).resolves.toEqual([]);
+  });
+});
+
+describe('validationAdvisories', () => {
+  it('leaves out what is only true of the other hosts: a render runs on Node, where trimSilence is applied', async () => {
+    const take = {
+      global: { musicEnabled: false },
+      sections: [{ type: 'project_video', name: 'take', options: { trimSilence: true } }],
+    };
+    const codes = (await validationAdvisories(take, {} as ProjectConfig)).map((found) => found.code);
+
+    expect(codes).not.toContain('trim_silence_host_only');
   });
 });

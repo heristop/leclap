@@ -1,24 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { autotrimOutput, autotrimTemplate, formatAutotrim, parseAutotrim } from '../src/autotrim';
+import { autotrimFrame, autotrimOption, autotrimOutput, formatAutotrim, parseAutotrim } from '../src/autotrim';
 
 describe('parseAutotrim', () => {
-  it('needs --fillers and names the flag', () => {
-    expect(() => parseAutotrim({ input: 'talk.mp4', autotrim: true })).toThrow(/--autotrim needs --fillers <language>/);
+  const on = { input: 'talk.mp4', autotrim: true };
+
+  it('cuts silences alone, without a language', () => {
+    expect(parseAutotrim(on)).toEqual({ keepPauses: false });
+  });
+
+  it('cuts silences and hesitations with --fillers, hesitations only with --keep-pauses', () => {
+    expect(parseAutotrim({ ...on, fillers: 'fr' })).toEqual({ language: 'fr', keepPauses: false });
+    expect(parseAutotrim({ ...on, fillers: 'fr', keepPauses: true })).toEqual({ language: 'fr', keepPauses: true });
+  });
+
+  it('refuses --keep-pauses when nothing would be cut', () => {
+    expect(() => parseAutotrim({ ...on, keepPauses: true })).toThrow(/leaves nothing to cut: add --fillers/);
+    expect(() => parseAutotrim({ input: 'talk.mp4', fillers: 'fr', keepPauses: true })).toThrow(/goes with --autotrim/);
   });
 
   it('refuses a template: it trims a video', () => {
-    expect(() => parseAutotrim({ input: 'promo.json', autotrim: true, fillers: 'fr' })).toThrow(
-      /--autotrim trims a video, not a template/
-    );
+    expect(() => parseAutotrim({ input: 'promo.json', autotrim: true })).toThrow(/trims a video, not a template/);
   });
 
   it('refuses --srt and --json, which print instead of writing a video', () => {
-    expect(() => parseAutotrim({ input: 'talk.mp4', autotrim: true, fillers: 'fr', srt: true })).toThrow(/--srt/);
-    expect(() => parseAutotrim({ input: 'talk.mp4', autotrim: true, fillers: 'fr', json: true })).toThrow(/--json/);
-  });
-
-  it('returns the language when the flags are complete', () => {
-    expect(parseAutotrim({ input: 'talk.mp4', autotrim: true, fillers: 'fr' })).toBe('fr');
+    expect(() => parseAutotrim({ ...on, srt: true })).toThrow(/--srt/);
+    expect(() => parseAutotrim({ ...on, json: true })).toThrow(/--json/);
   });
 
   it('is off without --autotrim', () => {
@@ -27,9 +33,9 @@ describe('parseAutotrim', () => {
 });
 
 describe('autotrimOutput', () => {
-  it('writes next to the input as <name>.trimmed.<ext>', () => {
+  it('writes an MP4 next to the input, whatever the input is', () => {
     expect(autotrimOutput('/clips/talk.mp4')).toBe('/clips/talk.trimmed.mp4');
-    expect(autotrimOutput('/clips/Take 2.MOV')).toBe('/clips/Take 2.trimmed.MOV');
+    expect(autotrimOutput('/clips/Take 2.webm')).toBe('/clips/Take 2.trimmed.mp4');
   });
 
   it('takes --out as given', () => {
@@ -37,44 +43,73 @@ describe('autotrimOutput', () => {
   });
 });
 
-describe('autotrimTemplate', () => {
-  it('is one footage section that cuts only the hesitations', () => {
-    const template = autotrimTemplate({ language: 'fr', model: 'small', orientation: 'portrait' });
+describe('autotrimOption', () => {
+  it('turns each mode into its trimSilence option', () => {
+    expect(autotrimOption({ keepPauses: false })).toEqual({ edges: true, gaps: {} });
+    expect(autotrimOption({ keepPauses: false, language: 'fr', model: 'tiny' })).toEqual({
+      edges: true,
+      gaps: {},
+      fillers: { language: 'fr', model: 'tiny' },
+    });
+    expect(autotrimOption({ keepPauses: true, language: 'fr' })).toEqual({ edges: false, fillers: { language: 'fr' } });
+  });
+});
 
-    expect(template.global).toMatchObject({ musicEnabled: false, orientation: 'portrait' });
-    expect(template.sections).toEqual([
-      {
-        type: 'project_video',
-        name: 'take',
-        options: { trimSilence: { edges: false, fillers: { language: 'fr', model: 'small' } } },
-      },
-    ]);
+describe('autotrimFrame', () => {
+  const infos = { duration: 1, videoCodec: 'h264', audioCodec: 'aac', sampleRate: 48000 };
+  const traits = {
+    hdr: null,
+    colorPrimaries: null,
+    colorTransfer: null,
+    bitDepth: 8,
+    vfr: false,
+    rotation: 90,
+  };
+
+  it('keeps the size and the frame rate of the clip, in even sides', () => {
+    expect(autotrimFrame({ ...infos, width: 641, height: 360, frameRate: 25 })).toEqual({ scale: '640:360', fps: 25 });
   });
 
-  it('leaves the model to the engine default when none is given', () => {
-    const template = autotrimTemplate({ language: 'en', orientation: 'landscape' });
+  it('turns a rotated phone clip the way it displays', () => {
+    expect(autotrimFrame({ ...infos, width: 1920, height: 1080, traits })).toEqual({ scale: '1080:1920' });
+  });
 
-    expect(template.sections[0].options.trimSilence.fillers).toEqual({ language: 'en' });
+  it('has no frame for a file without picture', () => {
+    expect(autotrimFrame({ ...infos, videoCodec: null })).toBeNull();
   });
 });
 
 describe('formatAutotrim', () => {
-  it('prints the count, the seconds removed and each cut', () => {
-    const lines = formatAutotrim({
-      cuts: [
-        [0.5, 0.75],
-        [2, 2.5],
-      ],
-      output: '/clips/talk.trimmed.mp4',
-    }).join('\n');
+  const silences: Array<[number, number]> = [[4, 5.5]];
+  const fillers: Array<[number, number]> = [
+    [0.5, 0.75],
+    [2, 2.5],
+  ];
+  const out = '/clips/talk.trimmed.mp4';
 
-    expect(lines).toContain('2 fillers cut, 0.75 s removed');
-    expect(lines).toContain('0.50 → 0.75 s');
-    expect(lines).toContain('2.00 → 2.50 s');
-    expect(lines).toContain('/clips/talk.trimmed.mp4');
+  it('counts silences and hesitations apart, then the total', () => {
+    const lines = formatAutotrim({ silences, fillers, removed: 2.25 }, { language: 'fr', keepPauses: false }, out);
+    const text = lines.join('\n');
+
+    expect(text).toContain('1 silence cut, 1.50 s');
+    expect(text).toContain('4.00 → 5.50 s');
+    expect(text).toContain('2 hesitations cut, 0.75 s');
+    expect(text).toContain('0.50 → 0.75 s');
+    expect(text).toContain('2.25 s removed in all');
+    expect(text).toContain(out);
+  });
+
+  it('says nothing of what it was not asked to look at', () => {
+    const quiet = formatAutotrim({ silences, fillers: [], removed: 1.5 }, { keepPauses: false }, out).join('\n');
+    const spoken = formatAutotrim({ silences: [], fillers, removed: 0.75 }, { language: 'fr', keepPauses: true }, out);
+
+    expect(quiet).not.toContain('hesitation');
+    expect(spoken.join('\n')).not.toContain('silence');
   });
 
   it('says so when there is nothing to cut', () => {
-    expect(formatAutotrim({ cuts: [], output: '/clips/talk.trimmed.mp4' }).join('\n')).toContain('no filler cut');
+    const lines = formatAutotrim({ silences: [], fillers: [], removed: 0 }, { keepPauses: false }, out);
+
+    expect(lines.join('\n')).toContain('nothing to cut');
   });
 });

@@ -1,158 +1,220 @@
-import { execFile } from 'node:child_process';
+import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
-import { runCommand } from 'citty';
-import { transcribeTemplate, type FillerRecord, type WhisperModelName } from 'ffmpeg-video-composer';
+import {
+  compile,
+  FFmpegNodeAdapter,
+  pinFillers,
+  planTakeTrim,
+  type PlanTakeTrimOptions,
+  type ProjectConfig,
+  type TakeTrim,
+  type TemplateDescriptor,
+  type WhisperModelName,
+} from 'ffmpeg-video-composer';
+import { displaySize } from './capture-probe.js';
+import { setEngineLogLevel } from './log.js';
+import { buildProjectConfig } from './render-args.js';
+import { compileFailure } from './render-errors.js';
+import { assertOutputIsNotInput, finalizeOutput } from './render-manifest.js';
 import { heading, hint, step, success } from './ui.js';
-import { render } from './commands/render.js';
 
-// `leclap transcribe <video> --fillers <lang> --autotrim`: the take with its spoken hesitations cut out.
-// It drives the engine rather than a hand-built ffmpeg command: a one-section footage template with
-// `trimSilence.fillers` is pinned (the Whisper pass runs once) and rendered by `leclap render`, so the file
-// is what a template render of the same clip produces, join crossfade included.
+// `leclap transcribe <video> --autotrim`: the take without its silences and, with `--fillers <lang>`, without its
+// spoken hesitations. It drives the engine rather than a hand-built ffmpeg command: a one-section footage template
+// with `trimSilence`, its hesitation cuts pinned (the Whisper pass runs once), compiled at the clip's own size and
+// frame rate, so the file is what a template render of the same clip produces.
 
-const execFileAsync = promisify(execFile);
+type Infos = Awaited<ReturnType<FFmpegNodeAdapter['getInfos']>>;
 
 export interface AutotrimFlags {
   input: string;
   autotrim?: boolean;
   fillers?: string;
+  keepPauses?: boolean;
   srt?: boolean;
   json?: boolean;
 }
 
-/** The hesitation language when `--autotrim` is on (null-safe: undefined when it is off). Throws on a bad mix. */
-export function parseAutotrim(flags: AutotrimFlags): string | undefined {
-  if (!flags.autotrim) return undefined;
+/** What `--autotrim` cuts: the silences, the hesitations of `language`, or both. */
+export interface AutotrimCuts {
+  language?: string;
+  /** Leave every silence alone, leading and trailing ones included. */
+  keepPauses: boolean;
+}
 
-  if (flags.fillers === undefined) {
-    throw new Error('--autotrim needs --fillers <language> (en, fr, es, de, it): the language is required');
+/** The cuts asked for when `--autotrim` is on, undefined when it is off. Throws on flags that do not go together. */
+export function parseAutotrim(flags: AutotrimFlags): AutotrimCuts | undefined {
+  if (!flags.autotrim) {
+    if (flags.keepPauses) throw new Error('--keep-pauses goes with --autotrim: nothing is cut without it');
+
+    return undefined;
   }
 
   if (flags.input.toLowerCase().endsWith('.json')) {
-    throw new Error('--autotrim trims a video, not a template: set trimSilence.fillers in the template instead');
+    throw new Error('--autotrim trims a video, not a template: set options.trimSilence in the template instead');
+  }
+
+  if (flags.keepPauses && flags.fillers === undefined) {
+    throw new Error('--keep-pauses leaves nothing to cut: add --fillers <language> to cut the hesitations');
   }
 
   if (flags.srt) throw new Error('--autotrim writes a video; --srt prints captions: use one or the other');
 
   if (flags.json) throw new Error('--autotrim writes a video; --json prints a report: use one or the other');
 
-  return flags.fillers;
+  return { ...(flags.fillers !== undefined && { language: flags.fillers }), keepPauses: Boolean(flags.keepPauses) };
 }
 
-/** `<dir>/<name>.trimmed<ext>` next to the input, or `--out` as given. */
+/** `<dir>/<name>.trimmed.mp4` next to the input (the engine writes MP4 whatever the input is), or `--out` as given. */
 export function autotrimOutput(input: string, out?: string): string {
   if (out !== undefined) return out;
 
-  const { dir, name, ext } = path.parse(input);
+  const { dir, name } = path.parse(input);
 
-  return path.join(dir, `${name}.trimmed${ext}`);
+  return path.join(dir, `${name}.trimmed.mp4`);
 }
 
-export interface AutotrimTemplateInput {
-  language: string;
-  model?: WhisperModelName;
-  orientation: 'landscape' | 'portrait';
-}
-
-/** The in-memory template: the clip as one footage section, only its hesitations cut. */
-export function autotrimTemplate({ language, model, orientation }: AutotrimTemplateInput) {
+/** The `trimSilence` option of a run: edges and long pauses, hesitations, or both. */
+export function autotrimOption({ language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName }) {
   return {
-    meta: { name: 'autotrim' },
-    global: { musicEnabled: false, orientation },
-    sections: [
-      {
-        type: 'project_video',
-        name: 'take',
-        options: {
-          trimSilence: { edges: false, fillers: { language, ...(model && { model }) } },
-        },
-      },
-    ],
+    edges: !keepPauses,
+    ...(!keepPauses && { gaps: {} }),
+    ...(language !== undefined && { fillers: { language, ...(model && { model }) } }),
   };
 }
 
-/** The summary lines: count, seconds removed, then each cut in the clip's own seconds. */
-export function formatAutotrim({ cuts, output }: { cuts: ReadonlyArray<[number, number]>; output: string }): string[] {
-  if (cuts.length === 0) return [step('no filler cut: the take is left as it is'), step(`wrote ${output}`)];
+/** The clip's own frame: the size it displays at (even, as H.264 needs) and its frame rate. */
+export function autotrimFrame(infos: Infos): { scale: string; fps?: number } | null {
+  const size = displaySize(infos);
 
-  const seconds = cuts.reduce((sum, [from, to]) => sum + (to - from), 0);
-  const lines = cuts.map(([from, to]) => `  ${from.toFixed(2)} → ${to.toFixed(2)} s`);
+  if (!size) return null;
+
+  const [width, height] = [size.width, size.height].map((side) => Math.max(2, Math.floor(side / 2) * 2));
+
+  return { scale: `${width}:${height}`, ...(infos.frameRate && { fps: infos.frameRate }) };
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function cutLines(cuts: ReadonlyArray<[number, number]>): string[] {
+  return cuts.map(([from, to]) => `  ${from.toFixed(2)} → ${to.toFixed(2)} s`);
+}
+
+/** The summary lines: silences and hesitations apart (count, seconds, each cut), then the total removed. */
+export function formatAutotrim(
+  trim: Pick<TakeTrim, 'silences' | 'fillers' | 'removed'>,
+  asked: AutotrimCuts,
+  output: string
+): string[] {
+  if (trim.removed === 0) return [step('nothing to cut: the video keeps its full length'), step(`wrote ${output}`)];
+
+  const hesitations = trim.fillers.reduce((sum, [from, to]) => sum + (to - from), 0);
+  // A hesitation inside a pause goes with it: its seconds count once, as the hesitation.
+  const silences = Math.max(0, trim.removed - hesitations);
 
   return [
-    success(`${cuts.length} filler${cuts.length === 1 ? '' : 's'} cut, ${seconds.toFixed(2)} s removed`),
-    ...lines,
+    ...(asked.keepPauses
+      ? []
+      : [
+          success(`${plural(trim.silences.length, 'silence')} cut, ${silences.toFixed(2)} s`),
+          ...cutLines(trim.silences),
+        ]),
+    ...(asked.language === undefined
+      ? []
+      : [
+          success(`${plural(trim.fillers.length, 'hesitation')} cut, ${hesitations.toFixed(2)} s`),
+          ...cutLines(trim.fillers),
+        ]),
+    success(`${trim.removed.toFixed(2)} s removed in all`),
     step(`wrote ${output}`),
     hint('Times are in the original clip’s seconds.'),
   ];
 }
 
-async function orientationOf(file: string): Promise<'landscape' | 'portrait'> {
-  const { stdout } = await execFileAsync('ffprobe', [
-    '-v',
-    'error',
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    'stream=width,height',
-    '-of',
-    'csv=p=0',
-    file,
-  ]);
-  const [width, height] = stdout.trim().split(',').map(Number);
-
-  return height > width ? 'portrait' : 'landscape';
-}
-
-export interface AutotrimRun {
+export interface AutotrimRun extends AutotrimCuts {
   input: string;
-  language: string;
   model?: WhisperModelName;
   out?: string;
-  force?: boolean;
+  /** The transcriber that hears the hesitations (default whisper.cpp). */
+  service?: PlanTakeTrimOptions['service'];
 }
 
 export interface AutotrimResult {
   lines: string[];
-  cuts: Array<[number, number]>;
+  trim: TakeTrim;
   output: string;
 }
 
-/** Pins the cuts, renders the trimmed clip and returns the lines to print with the cuts and the file. */
+async function renderTrimmed(template: TemplateDescriptor, config: ProjectConfig): Promise<string> {
+  const reported: { error?: Error } = {};
+  const result = await compile(config, template, {
+    onError: (error) => {
+      reported.error = error;
+    },
+  });
+
+  if (!result) throw compileFailure(reported.error);
+
+  return result;
+}
+
+/** Plans the cuts, renders the trimmed clip and returns the lines to print with the cuts and the file. */
 export async function autotrimVideo(run: AutotrimRun): Promise<AutotrimResult> {
   const input = path.resolve(run.input);
   const output = path.resolve(autotrimOutput(input, run.out));
+
+  assertOutputIsNotInput(output, [input]);
+
+  const infos = await new FFmpegNodeAdapter().getInfos(input);
+  const frame = autotrimFrame(infos);
+
+  if (!frame) throw new Error(`${run.input} has no picture: --autotrim trims a video`);
+
+  if (infos.audioCodec === null) {
+    throw new Error(`${run.input} has no audio track: there is no silence or hesitation to find`);
+  }
+
   const work = await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-autotrim-'));
 
   try {
-    const template = autotrimTemplate({
-      language: run.language,
-      ...(run.model && { model: run.model }),
-      orientation: await orientationOf(input),
+    // The engine refuses a source path with spaces, and stages clips in the assets dir: both stay in the work dir.
+    const clip = path.join(work, `source${path.extname(input).replace(/[^\w.]/g, '')}`);
+
+    await fs.copyFile(input, clip, constants.COPYFILE_FICLONE);
+
+    const option = autotrimOption(run);
+    const trim = await planTakeTrim(clip, option, { infos, ...(run.service && { service: run.service }) });
+    const template: TemplateDescriptor = {
+      meta: { name: 'autotrim' },
+      global: { musicEnabled: false },
+      sections: [
+        {
+          type: 'project_video',
+          name: 'take',
+          // A WebM or MKV recording has no stream length for the engine to read: give it the tag's.
+          options: { trimSilence: option, ...(infos.duration === null && { duration: trim.duration }) },
+        },
+      ],
+    };
+
+    setEngineLogLevel('silent');
+
+    const rendered = await renderTrimmed(trim.record ? pinFillers(template, { take: trim.record }) : template, {
+      ...buildProjectConfig(work, { build: work, assets: work, deterministic: true }),
+      userVideoPaths: { take: clip },
+      videoConfig: frame,
     });
-    const pinned = await transcribeTemplate(template, {
-      assetsDir: path.dirname(input),
-      userVideoPaths: { take: input },
-      ...(run.model && { model: run.model }),
-      force: Boolean(run.force),
-      now: () => new Date().toISOString(),
-    });
-    const file = path.join(work, 'autotrim.json');
 
-    await fs.writeFile(file, JSON.stringify(pinned.descriptor));
-    await runCommand(render, {
-      rawArgs: [file, '--video', `take=${input}`, '--assets', path.dirname(input), '--build', work, '-o', output, '-q'],
-    });
-    await fs.access(output);
+    await finalizeOutput(rendered, output);
 
-    const record: FillerRecord | undefined = Object.values(pinned.fillers).at(0);
-    const warnings = pinned.fillerWarnings.map((warning) => step(warning));
-
-    const cuts = record?.cuts ?? [];
-
-    return { lines: [heading(run.input), ...formatAutotrim({ cuts, output }), ...warnings], cuts, output };
+    return {
+      lines: [heading(run.input), ...formatAutotrim(trim, run, output), ...trim.warnings.map((line) => step(line))],
+      trim,
+      output,
+    };
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }

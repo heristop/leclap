@@ -301,7 +301,9 @@ leclap transcribe promo.json --force                 # re-transcribe sections th
 leclap transcribe talk.mov --srt                     # a media file: its SRT (--json: words, language, confidence)
 leclap transcribe talk.mov --download-model          # first run: fetch the whisper model once
 leclap transcribe take.mov --fillers fr              # list the hesitations (euh, hum…) with their times; nothing is cut
-leclap transcribe take.mov --fillers fr --autotrim   # write take.trimmed.mov with the hesitations cut out (picture and sound)
+leclap transcribe take.mov --autotrim                # write take.trimmed.mp4 without its silences (no model needed)
+leclap transcribe take.mov --autotrim --fillers fr   # ... and without its hesitations
+leclap transcribe take.mov --autotrim --fillers fr --keep-pauses   # hesitations only, every silence left alone
 ```
 
 Runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on this machine: the audio never leaves it.
@@ -317,11 +319,23 @@ download there too). Pinned captions never show a hesitation ("euh", "um", "äh"
 `--fillers <lang>` prompts whisper.cpp to write that language's hesitations down (it drops most of them
 otherwise) and lists each one with its start, end and confidence, in the file's own seconds, then those
 under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`. It only reports: nothing is
-cut. With `--autotrim` it does cut: the video is written to `<name>.trimmed.<ext>` next to the input (or
-`--out file`), picture and sound, and the number of fillers cut, the seconds removed and each cut are printed.
-The language is required (`--fillers`), `--model small` finds more than `base`, and `--force` looks again. It
-renders a one-section template with `trimSilence.fillers` through `leclap render`, so the file is what a
-template render of the same clip produces; see [cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).
+cut.
+
+`--autotrim` cuts, picture and sound, and writes `<name>.trimmed.mp4` next to the input (always an MP4, an
+existing one is replaced) or `--out file`, at the clip's own size and frame rate:
+
+| Flags                                       | Leading and trailing silence, pauses of 0.6 s or more | Hesitations |
+| ------------------------------------------- | ----------------------------------------------------- | ----------- |
+| `--autotrim`                                | cut                                                   | left        |
+| `--autotrim --fillers <lang>`               | cut                                                   | cut         |
+| `--autotrim --fillers <lang> --keep-pauses` | left                                                  | cut         |
+
+Silences and hesitations are reported apart (count, seconds, each cut), then the total removed; a video with
+nothing to cut says so and keeps its full length. Whisper runs only with `--fillers`, where `--model small` finds
+more than `base`. A video without an audio track is refused. It renders a one-section template with `trimSilence`,
+so the file is what a template render of the same clip produces; see
+[cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).
+
 See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
 
 ## `studio` — a production folder

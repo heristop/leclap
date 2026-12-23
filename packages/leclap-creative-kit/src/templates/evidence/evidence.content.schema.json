@@ -2463,8 +2463,8 @@
             "default": "compare"
           },
           "reveal": {
-            "enum": ["side-by-side", "wipe"],
-            "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side.",
+            "enum": ["side-by-side", "sequence", "wipe"],
+            "description": "side-by-side: the two captures next to each other. sequence: the before then the after, each over the full width, for a wide or dense screen whose text is unreadable at half the width. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side.",
             "default": "side-by-side"
           },
           "wipeFrom": {
@@ -2741,6 +2741,30 @@
                   "required": ["x", "y", "w", "h"],
                   "additionalProperties": false,
                   "description": "The changed region, in capture pixels: framed during the hold."
+                },
+                "closeUp": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "w": {
+                      "type": "number",
+                      "minimum": 2
+                    },
+                    "h": {
+                      "type": "number",
+                      "minimum": 2
+                    }
+                  },
+                  "required": ["x", "y", "w", "h"],
+                  "additionalProperties": false,
+                  "description": "A region of this capture to show large, in capture pixels, when the change is a line or a cell. Give it on both sides: a section after the comparison then holds the two regions one above the other, before over after, at freeze.at for the length of the hold."
                 },
                 "redact": {
                   "type": "array",

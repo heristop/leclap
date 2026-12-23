@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Spoken hesitations ("euh", "um", "äh") can be found in a transcript, in five languages (en, fr, es, de, it): `findFillers`, `isFiller`, `fillerPrompt` and `FILLER_LEXICON`, exported by every entry. Stretched spellings match ("Euuuh…", "emm"); discourse markers ("du coup", "like") are never fillers unless listed; a word under the confidence floor (0.4) is listed apart. A language outside the five finds nothing. `transcribeMediaFile` takes `hesitations: "<language>"` to prompt whisper.cpp to write them down (`--prompt … --carry-initial-prompt`); the FFmpeg `whisper` filter takes no prompt. Nothing is cut yet: this is the measuring step before `trimSilence` cuts them.
-- The `walkthrough` layout takes `geometry.radius` (0 to 64 px, default 0): the finished screen, with its dim, focus marks, zoom and cursor, is cut to rounded corners. The evidence block sets it with `layout.screenRadius`; `layout.paneRadius` stays the comparison's.
+- The `walkthrough` layout takes `geometry.radius` (0 to 64 px, default 0): the finished screen, with its dim, focus marks, zoom and cursor, is cut to rounded corners, with no letterbox round it. The evidence block sets it with `layout.screenRadius`; `layout.paneRadius` stays the comparison's.
+- The `comparison` layout takes `geometry.arrange: "stack"` (the after under the before), `panes[].crop` (a region of the capture, grown to the shape of its pane and never stretched) and `still` (one frame of each capture for the whole `duration`): two close-ups one above the other. Refused combinations: `comparison_still_alone`, `comparison_crop_alone`, `comparison_stack_wipe`.
+- Evidence content for wide and dense screens: `viewports[].reveal: "sequence"` plays the before then the after, each over the full width, and `sides[].closeUp` on both sides adds a section with the two regions one above the other. `evidence_close_up_sides` refuses a close-up on one side, `evidence_sequence_keys_unused` names what a sequence ignores.
 
 ### Changed
 

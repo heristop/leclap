@@ -57,11 +57,11 @@ describe('evidence content schema: viewport mode', () => {
     expect(viewport?.steps).toMatchObject({ maxItems: 12 });
   });
 
-  it('takes reveal side-by-side or wipe on a viewport, and refuses slide', () => {
+  it('takes reveal side-by-side, sequence or wipe on a viewport, and refuses slide', () => {
     const schema: SchemaNode = JSON.parse(read(path.join(SOURCE, 'evidence.content.schema.json')) ?? '{}');
     const viewport = schema.properties?.viewports?.items?.properties;
 
-    expect(viewport?.reveal).toMatchObject({ enum: ['side-by-side', 'wipe'], default: 'side-by-side' });
+    expect(viewport?.reveal).toMatchObject({ enum: ['side-by-side', 'sequence', 'wipe'], default: 'side-by-side' });
     expect(JSON.stringify(viewport?.reveal)).not.toContain('slide"');
   });
 

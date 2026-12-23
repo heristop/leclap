@@ -9,6 +9,7 @@ export interface CaptureFinding {
     | 'capture_size_mismatch'
     | 'evidence_rect_outside_capture'
     | 'evidence_redact_outside_capture'
+    | 'evidence_close_up_outside_capture'
     | 'walkthrough_capture_too_short'
     | 'capture_not_probed';
   /** Absent for a warning; `info` for a capture whose size could not be read. */
@@ -38,6 +39,7 @@ interface ViewportSide {
   trim?: unknown;
   highlight?: unknown;
   redact?: unknown;
+  closeUp?: unknown;
 }
 
 /** A `viewports[]` item of the content, as far as these checks read it. */
@@ -62,7 +64,11 @@ export interface ProjectViewport {
 }
 
 const MAX_SCALE = 4;
-const ERROR_CODES: readonly CaptureFinding['code'][] = ['capture_size_mismatch', 'evidence_redact_outside_capture'];
+const ERROR_CODES: readonly CaptureFinding['code'][] = [
+  'capture_size_mismatch',
+  'evidence_redact_outside_capture',
+  'evidence_close_up_outside_capture',
+];
 // Encoders round an odd size to even: a pixel or two either way is the same capture.
 const ROUNDING = 2;
 
@@ -107,6 +113,16 @@ function rectFinding(path: string, rect: Rect, capture: Size): CaptureFinding[] 
       hint: `The capture is ${capture.width}×${capture.height}: rects are in capture pixels, not CSS pixels (multiply by the device pixel ratio).`,
     },
   ];
+}
+
+// The render stops on a close-up that leaves its capture, so it is an error here, before anything encodes.
+function closeUpFindings(path: string, rect: unknown, capture: Size): CaptureFinding[] {
+  if (!isRect(rect)) return [];
+
+  return rectFinding(path, rect, capture).map((finding) => ({
+    ...finding,
+    code: 'evidence_close_up_outside_capture' as const,
+  }));
 }
 
 // A redact rect the engine would clamp is a half-covered secret: every rect must lie fully inside the capture.
@@ -261,6 +277,7 @@ async function viewportFindings(
       ...(sizeFound.length === 0 && isRect(side.highlight)
         ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size)
         : []),
+      ...(sizeFound.length === 0 ? closeUpFindings(`${at}.sides[${index}].closeUp`, side.closeUp, size) : []),
       ...(sizeFound.length === 0 ? redactFindings(`${at}.sides[${index}].redact`, side.redact, size) : []),
     ];
   });
@@ -291,7 +308,7 @@ function stepFocusRects(item: ViewportItem, at: string): Array<[string, unknown]
 
 /**
  * The findings on the captures of the content's viewports: a capture that is not its declared size times one
- * factor is an error, and so is a redact rect not fully inside it; any other rect past the capture is a warning. A capture that cannot be probed is not checked.
+ * factor is an error, and so is a redact or closeUp rect not fully inside it; any other rect past the capture is a warning. A capture that cannot be probed is not checked.
  * `measured` collects the walkthrough captures whose length was compared with their clip, short or not.
  */
 export async function captureChecks(

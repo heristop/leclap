@@ -35301,6 +35301,34 @@
                       "additionalProperties": false
                     }
                   },
+                  "crop": {
+                    "description": "The region of the capture this pane shows, in capture pixels: a close-up. It is grown to the shape of the pane, around its centre and inside the capture, so the picture fills the pane without stretching; cut after the redaction. A crop takes no focus, spotlight, outline, cursor nor wipe (comparison_crop_alone), and one that leaves the probed capture stops the render (comparison_rect_outside_source).",
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Left edge of the region, in capture pixels (0 or more)."
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Top edge of the region, in capture pixels (0 or more)."
+                      },
+                      "w": {
+                        "type": "number",
+                        "minimum": 2,
+                        "description": "Width of the region, in capture pixels, at least 2."
+                      },
+                      "h": {
+                        "type": "number",
+                        "minimum": 2,
+                        "description": "Height of the region, in capture pixels, at least 2."
+                      }
+                    },
+                    "required": ["x", "y", "w", "h"],
+                    "additionalProperties": false
+                  },
                   "cursor": {
                     "description": "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is drawn on the trimmed capture after the slow motion (timed on the capture clock, then slowed with it) and before the fit, the hold and the zoom, so each carries it (a hold freezes it without its blur trail, its ripple or its press); in a wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size ([cursor_unavailable] without it).",
                     "type": "object",
@@ -35676,6 +35704,12 @@
               "maximum": 60,
               "description": "Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added."
             },
+            "still": {
+              "description": "Shows one frame of each capture for the whole `duration`: the one that many seconds after its trim. The cues `hold` and `hold-end` mark the section start and end. It takes no hold, slow motion, focus, spotlight, outline, cursor nor wipe (comparison_still_alone).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600
+            },
             "hold": {
               "description": "Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.",
               "type": "object",
@@ -36015,6 +36049,11 @@
                   "description": "Colour of the pane border drawn by `border` (default #323337).",
                   "type": "string",
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "arrange": {
+                  "description": "row (default): the panes sit side by side. stack: the before above the after, each as wide as the padding leaves (or a fixed `pane`, centred), `gap` px apart, which leaves room for a label over the second. For wide, flat pictures: a table row, a toolbar, a close-up of a line. Not with a wipe (comparison_stack_wipe); `columns` is read in a row only.",
+                  "type": "string",
+                  "enum": ["row", "stack"]
                 },
                 "portrait": {
                   "description": "Geometry keys used instead of the shared ones when the panes are portrait.",
@@ -36387,7 +36426,7 @@
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                 },
                 "radius": {
-                  "description": "Corner radius of the pane in px, 0 to 64 (default 0: square). The dim, the focus marks, the zoom and the cursor are cut by the same corners; without alphamerge in the FFmpeg build the pane stays square, with a [walkthrough_radius_unavailable] warning.",
+                  "description": "Corner radius of the screen in px, 0 to 64 (default 0: square). The capture itself is rounded, so no letterbox is drawn round it; its dim, focus marks, zoom and cursor are cut by the same corners. Without alphamerge in the FFmpeg build the pane stays square, with a [walkthrough_radius_unavailable] warning.",
                   "type": "number",
                   "minimum": 0,
                   "maximum": 64

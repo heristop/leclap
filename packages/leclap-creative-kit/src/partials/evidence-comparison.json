@@ -1036,6 +1036,349 @@
     "bandIconPosition": "24:12",
     "bandTop": 17,
     "bandInset": 24,
+    "sequenceFade": 0.4,
+    "sequence": {
+      "$when": "reveal=sequence",
+      "on": true
+    },
+    "screenRadius": null,
+    "beforeCloseUp": null,
+    "afterCloseUp": null,
+    "closeUp": {
+      "$when": ["beforeCloseUp", "afterCloseUp", "holdAt"],
+      "on": true
+    },
+    "closeUpFor": {
+      "$first": [
+        { "$when": "holdLength", "value": "{{ holdLength }}" },
+        { "$when": "holdFor", "value": "{{ holdFor }}" },
+        { "value": 2.4 }
+      ]
+    },
+    "closeUpTop": 128,
+    "closeUpBottom": 32,
+    "closeUpGap": 12,
+    "closeUpPaneGap": 68,
+    "passWidth": 1216,
+    "passRowTop": 76,
+    "passTextTop": 652,
+    "passTextHeight": 60,
+    "passColumnPosition": "32:96",
+    "passColumnSize": [280, 600],
+    "passColumnBottom": 20,
+    "passColumnFrame": {
+      "css": " .c { width: {{ passColumnSize.0 }}px; height: {{ passColumnSize.1 }}px }"
+    },
+    "passTop": {
+      "$first": [
+        {
+          "$when": "orientation=landscape",
+          "value": 124
+        },
+        {
+          "value": "{{ top }}"
+        }
+      ]
+    },
+    "passBottom": {
+      "$first": [
+        {
+          "$when": ["orientation=landscape", "text", "beforeDescription"],
+          "value": 80
+        },
+        {
+          "$when": ["orientation=landscape", "text", "afterDescription"],
+          "value": 80
+        },
+        {
+          "$when": "orientation=landscape",
+          "value": 28
+        },
+        {
+          "value": "{{ passColumnBottom }}"
+        }
+      ]
+    },
+    "beforePass": {
+      "$when": "sequence",
+      "type": "walkthrough",
+      "source": "{{ beforeSource }}",
+      "trim": "{{ beforeTrim }}",
+      "redact": "{{ beforeRedact }}",
+      "redactBlock": "{{ redactBlock }}",
+      "geometry": {
+        "padding": "{{ padding }}",
+        "top": "{{ passTop.value }}",
+        "bottom": "{{ passBottom.value }}",
+        "radius": "{{ screenRadius }}",
+        "letterbox": "{{ letterbox }}"
+      },
+      "focus": {
+        "$when": ["highlight", "holdAt", "beforeRect"],
+        "style": "highlight",
+        "steps": [
+          {
+            "at": "{{ holdAt }}",
+            "rect": {
+              "x": "{{ beforeRect.0 }}",
+              "y": "{{ beforeRect.1 }}",
+              "w": "{{ beforeRect.2 }}",
+              "h": "{{ beforeRect.3 }}"
+            }
+          }
+        ],
+        "color": "{{ beforeHighlightColor }}",
+        "thickness": "{{ highlightThickness }}"
+      },
+      "cursor": {
+        "$when": "beforeCursorOn",
+        "track": "{{ beforeCursor }}",
+        "offset": "{{ cursorOffset }}",
+        "skin": "{{ cursorSkinOf.value }}",
+        "follow": "{{ cursorFollowOf.value }}",
+        "size": "{{ cursorSizeOf.value }}",
+        "color": "{{ cursorColorOf.value }}",
+        "outline": "{{ cursorOutlineOf.value }}",
+        "shadow": "{{ cursorShadowOf.value }}",
+        "smoothing": "{{ cursorSmoothingOf.value }}",
+        "click": {
+          "effect": "{{ cursorClickEffectOf.value }}",
+          "pressScale": "{{ cursorPressScale }}",
+          "color": "{{ cursorClickColor }}",
+          "sound": "{{ cursorClickSoundOf.value }}"
+        },
+        "idle": "{{ cursorIdleOf.value }}",
+        "loop": "{{ cursorLoopOf.value }}",
+        "motionBlur": "{{ cursorMotionBlur }}"
+      }
+    },
+    "beforePassMotion": {
+      "$when": ["holdAt", "callout", "beforeCalloutText"],
+      "map": {
+        "callout": {
+          "opacity": [
+            {
+              "t": "cue:hold + {{ calloutDelay }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ calloutFade }}",
+              "v": 1
+            }
+          ]
+        }
+      }
+    },
+    "beforePassRow": {
+      "$when": ["sequence", "orientation=landscape"],
+      "name": "before_row",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ labelHeight }}",
+      "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}<span class=\"g\"></span>{{ beforeRowCallout.html }}</div>",
+      "css": "{{ styles.row }}",
+      "options": {
+        "position": "32:{{ passRowTop }}"
+      },
+      "motion": "{{ beforePassMotion.map }}"
+    },
+    "beforePassText": {
+      "$when": ["sequence", "orientation=landscape", "text", "beforeDescription"],
+      "name": "before_text",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ passTextHeight }}",
+      "html": "<div class=\"t\"><p class=\"desc\">{{ beforeDescription }}</p></div>",
+      "css": "{{ styles.rowText }}",
+      "options": {
+        "position": "32:{{ passTextTop }}"
+      }
+    },
+    "beforePassColumn": {
+      "$when": ["sequence", "!orientation=landscape"],
+      "name": "before_column",
+      "type": "html",
+      "width": "{{ passColumnSize.0 }}",
+      "height": "{{ passColumnSize.1 }}",
+      "html": "<div class=\"c\">{{ beforeRowBadge.html }}{{ beforeColumnText.html }}{{ beforeRowCallout.html }}</div>",
+      "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+      "options": {
+        "position": "{{ passColumnPosition }}"
+      },
+      "motion": "{{ beforePassMotion.map }}"
+    },
+    "beforeCloseUpRow": {
+      "$when": "closeUp",
+      "name": "before_row",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ labelHeight }}",
+      "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}</div>",
+      "css": "{{ styles.row }}",
+      "options": {
+        "anchor": {
+          "pane": 0,
+          "edge": "above",
+          "gap": "{{ closeUpGap }}"
+        }
+      }
+    },
+    "beforeCloseUpFrame": {
+      "$when": ["closeUp", "highlight", "beforeRect"],
+      "type": "frame",
+      "target": "pane:0",
+      "frame": "{{ beforeRect }}",
+      "at": "{{ highlightDelay }}",
+      "until": "cue:hold-end",
+      "thickness": "{{ highlightThickness }}",
+      "radius": "{{ highlightRadius }}",
+      "clearance": "{{ highlightClearance }}",
+      "paneInset": "{{ highlightPaneInset }}",
+      "trace": "{{ highlightTrace }}",
+      "exit": "{{ highlightExit }}",
+      "contrast": "{{ highlightContrast }}",
+      "color": "{{ beforeHighlightColor }}"
+    },
+    "afterPass": {
+      "$when": "sequence",
+      "type": "walkthrough",
+      "source": "{{ afterSource }}",
+      "trim": "{{ afterTrim }}",
+      "redact": "{{ afterRedact }}",
+      "redactBlock": "{{ redactBlock }}",
+      "geometry": {
+        "padding": "{{ padding }}",
+        "top": "{{ passTop.value }}",
+        "bottom": "{{ passBottom.value }}",
+        "radius": "{{ screenRadius }}",
+        "letterbox": "{{ letterbox }}"
+      },
+      "focus": {
+        "$when": ["highlight", "holdAt", "afterRect"],
+        "style": "highlight",
+        "steps": [
+          {
+            "at": "{{ holdAt }}",
+            "rect": {
+              "x": "{{ afterRect.0 }}",
+              "y": "{{ afterRect.1 }}",
+              "w": "{{ afterRect.2 }}",
+              "h": "{{ afterRect.3 }}"
+            }
+          }
+        ],
+        "color": "{{ afterHighlightColor }}",
+        "thickness": "{{ highlightThickness }}"
+      },
+      "cursor": {
+        "$when": "afterCursorOn",
+        "track": "{{ afterCursor }}",
+        "offset": "{{ cursorOffset }}",
+        "skin": "{{ cursorSkinOf.value }}",
+        "follow": "{{ cursorFollowOf.value }}",
+        "size": "{{ cursorSizeOf.value }}",
+        "color": "{{ cursorColorOf.value }}",
+        "outline": "{{ cursorOutlineOf.value }}",
+        "shadow": "{{ cursorShadowOf.value }}",
+        "smoothing": "{{ cursorSmoothingOf.value }}",
+        "click": {
+          "effect": "{{ cursorClickEffectOf.value }}",
+          "pressScale": "{{ cursorPressScale }}",
+          "color": "{{ cursorClickColor }}",
+          "sound": "{{ cursorClickSoundOf.value }}"
+        },
+        "idle": "{{ cursorIdleOf.value }}",
+        "loop": "{{ cursorLoopOf.value }}",
+        "motionBlur": "{{ cursorMotionBlur }}"
+      }
+    },
+    "afterPassMotion": {
+      "$when": ["holdAt", "callout", "afterCalloutText"],
+      "map": {
+        "callout": {
+          "opacity": [
+            {
+              "t": "cue:hold + {{ calloutDelay }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ calloutFade }}",
+              "v": 1
+            }
+          ]
+        }
+      }
+    },
+    "afterPassRow": {
+      "$when": ["sequence", "orientation=landscape"],
+      "name": "after_row",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ labelHeight }}",
+      "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}<span class=\"g\"></span>{{ afterRowCallout.html }}</div>",
+      "css": "{{ styles.row }}",
+      "options": {
+        "position": "32:{{ passRowTop }}"
+      },
+      "motion": "{{ afterPassMotion.map }}"
+    },
+    "afterPassText": {
+      "$when": ["sequence", "orientation=landscape", "text", "afterDescription"],
+      "name": "after_text",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ passTextHeight }}",
+      "html": "<div class=\"t\"><p class=\"desc\">{{ afterDescription }}</p></div>",
+      "css": "{{ styles.rowText }}",
+      "options": {
+        "position": "32:{{ passTextTop }}"
+      }
+    },
+    "afterPassColumn": {
+      "$when": ["sequence", "!orientation=landscape"],
+      "name": "after_column",
+      "type": "html",
+      "width": "{{ passColumnSize.0 }}",
+      "height": "{{ passColumnSize.1 }}",
+      "html": "<div class=\"c\">{{ afterRowBadge.html }}{{ afterColumnText.html }}{{ afterRowCallout.html }}</div>",
+      "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+      "options": {
+        "position": "{{ passColumnPosition }}"
+      },
+      "motion": "{{ afterPassMotion.map }}"
+    },
+    "afterCloseUpRow": {
+      "$when": "closeUp",
+      "name": "after_row",
+      "type": "html",
+      "width": "{{ passWidth }}",
+      "height": "{{ labelHeight }}",
+      "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}</div>",
+      "css": "{{ styles.row }}",
+      "options": {
+        "anchor": {
+          "pane": 1,
+          "edge": "above",
+          "gap": "{{ closeUpGap }}"
+        }
+      }
+    },
+    "afterCloseUpFrame": {
+      "$when": ["closeUp", "highlight", "afterRect"],
+      "type": "frame",
+      "target": "pane:1",
+      "frame": "{{ afterRect }}",
+      "at": "{{ highlightDelay }}",
+      "until": "cue:hold-end",
+      "thickness": "{{ highlightThickness }}",
+      "radius": "{{ highlightRadius }}",
+      "clearance": "{{ highlightClearance }}",
+      "paneInset": "{{ highlightPaneInset }}",
+      "trace": "{{ highlightTrace }}",
+      "exit": "{{ highlightExit }}",
+      "contrast": "{{ highlightContrast }}",
+      "color": "{{ afterHighlightColor }}"
+    },
     "styles": {
       "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
       "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
@@ -1733,6 +2076,11 @@
     "landscapeCaptures": {},
     "portrait": {
       "orientation": "portrait",
+      "passColumnPosition": "32:868",
+      "passColumnSize": [656, 380],
+      "passColumnBottom": 440,
+      "closeUpTop": 168,
+      "closeUpBottom": 96,
       "top": 168,
       "pane": [312, 676],
       "headerSize": [612, 40],
@@ -1755,6 +2103,7 @@
     },
     "portraitCaptures": {
       "orientation": "portrait",
+      "closeUpTop": 144,
       "top": 76,
       "bottom": 20,
       "iconPosition": "32:12",
@@ -1786,6 +2135,7 @@
     },
     "portraitCapturesHouse": {
       "orientation": "portrait",
+      "closeUpTop": 144,
       "top": 76,
       "bottom": 20,
       "iconPosition": "32:12",
@@ -1815,6 +2165,60 @@
   "avoidWhen": "There is no capture of the old behaviour to put beside the new one.",
   "sections": [
     {
+      "$when": "sequence",
+      "name": "{{ sectionName }}_before",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "{{ surface }}",
+        "duration": "{{ duration }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "cues": {
+        "hold": "{{ holdAt }}"
+      },
+      "transition": {
+        "type": "fade",
+        "duration": "{{ sequenceFade }}"
+      },
+      "layout": "{{ beforePass }}",
+      "inputs": [
+        "{{ headerIcon }}",
+        "{{ headerText }}",
+        "{{ bandIcon }}",
+        "{{ headerBandText }}",
+        "{{ cornerMarkLayer }}",
+        "{{ beforePassRow }}",
+        "{{ beforePassText }}",
+        "{{ beforePassColumn }}"
+      ]
+    },
+    {
+      "$when": "sequence",
+      "name": "{{ sectionName }}_after",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "{{ surface }}",
+        "duration": "{{ duration }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "cues": {
+        "hold": "{{ holdAt }}",
+        "walkthrough": "{{ holdAt }}"
+      },
+      "layout": "{{ afterPass }}",
+      "inputs": [
+        "{{ headerIcon }}",
+        "{{ headerText }}",
+        "{{ bandIcon }}",
+        "{{ headerBandText }}",
+        "{{ cornerMarkLayer }}",
+        "{{ afterPassRow }}",
+        "{{ afterPassText }}",
+        "{{ afterPassColumn }}"
+      ]
+    },
+    {
+      "$when": "!sequence",
       "name": "{{ sectionName }}",
       "type": "color_background",
       "options": {
@@ -1950,6 +2354,61 @@
         "{{ afterCaptionText }}",
         "{{ beforePill }}",
         "{{ afterPill }}"
+      ]
+    },
+    {
+      "$when": "closeUp",
+      "name": "{{ sectionName }}_close_up",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "cues": {},
+      "layout": {
+        "type": "comparison",
+        "orientation": "landscape",
+        "duration": "{{ closeUpFor.value }}",
+        "still": "{{ holdAt }}",
+        "redactBlock": "{{ redactBlock }}",
+        "panes": [
+          {
+            "source": "{{ beforeSource }}",
+            "trim": "{{ beforeTrim }}",
+            "crop": "{{ beforeCloseUp }}",
+            "radius": "{{ paneRadius }}",
+            "size": "{{ beforeSize }}",
+            "redact": "{{ beforeRedact }}"
+          },
+          {
+            "source": "{{ afterSource }}",
+            "trim": "{{ afterTrim }}",
+            "crop": "{{ afterCloseUp }}",
+            "radius": "{{ paneRadius }}",
+            "size": "{{ afterSize }}",
+            "redact": "{{ afterRedact }}"
+          }
+        ],
+        "geometry": {
+          "arrange": "stack",
+          "padding": "{{ padding }}",
+          "gap": "{{ closeUpPaneGap }}",
+          "top": "{{ closeUpTop }}",
+          "bottom": "{{ closeUpBottom }}",
+          "letterbox": "{{ letterbox }}",
+          "border": "{{ paneBorder }}",
+          "borderColor": "{{ paneBorderColor }}"
+        }
+      },
+      "graphics": ["{{ beforeCloseUpFrame }}", "{{ afterCloseUpFrame }}"],
+      "inputs": [
+        "{{ headerIcon }}",
+        "{{ headerText }}",
+        "{{ bandIcon }}",
+        "{{ headerBandText }}",
+        "{{ cornerMarkLayer }}",
+        "{{ beforeCloseUpRow }}",
+        "{{ afterCloseUpRow }}"
       ]
     }
   ]

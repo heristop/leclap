@@ -49,6 +49,8 @@ export interface PanePlace {
   size: Size | null;
   fit: Fit | null;
   cover: boolean;
+  /** The window of the capture a close-up shows (`panes[].crop`); `size` and `fit` are then the window's. */
+  crop?: Rect;
   /** The pane's accent colour, the default colour of its outline. */
   accent?: string;
 }

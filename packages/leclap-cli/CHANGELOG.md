@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `leclap transcribe <media> --fillers <lang>` lists the spoken hesitations of a take ("euh", "um", "äh"; en, fr, es, de, it): whisper.cpp is prompted to write them down, and each one found is printed with its start, end and confidence, then those under the confidence floor. With `--json`, they are in `fillers` and `skipped`. Report only: nothing is cut.
+- `leclap validate` and `render` read the size of each capture and refuse a `sides[].closeUp` that is not fully inside it (`evidence_close_up_outside_capture`).
 
 ## [0.12.1] - 2026-12-21
 

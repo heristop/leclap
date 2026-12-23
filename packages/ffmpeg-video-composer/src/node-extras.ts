@@ -86,6 +86,8 @@ export {
   type TranscribeTemplateOptions,
   type TranscribeTemplateResult,
 } from './services/transcribe-node/transcribe-template-node';
+export { planTakeTrim, type TakeTrim, type PlanTakeTrimOptions } from './services/transcribe-node/plan-take-trim-node';
+export { pinFillers } from './core/footage/filler-pin';
 export {
   WHISPER_MODELS,
   DEFAULT_WHISPER_MODEL,

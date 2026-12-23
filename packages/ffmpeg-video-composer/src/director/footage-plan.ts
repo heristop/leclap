@@ -107,7 +107,11 @@ async function probeSection(deps: FootagePlanDeps, section: Section, probed: num
 }
 
 // The take edit of a section: its explicit windows, or the trimSilence analysis (plus the hesitation cuts).
-async function takeEdit(deps: FootagePlanDeps, section: Section, probed: number): Promise<TrimKeep | undefined> {
+async function takeEdit(
+  deps: FootagePlanDeps,
+  section: Section,
+  probed: number
+): Promise<Omit<TrimKeep, 'silences'> | undefined> {
   const explicit = section.options?.keep;
   const { source, duration } = await probeSection(deps, section, probed);
 

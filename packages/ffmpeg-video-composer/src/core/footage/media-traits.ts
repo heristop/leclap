@@ -76,13 +76,21 @@ export function displayRotation(stream: ProbeVideoStream): number {
 
 const TRAIT_KEYS = ['pix_fmt', 'color_transfer', 'color_primaries', 'r_frame_rate', 'side_data_list', 'tags'] as const;
 
-/** The coded size and the DURATION tag (seconds) of a probed video stream, when it reports them. */
-function reportedGeometry(video: ProbeVideoStream): Pick<ProbedTraits, 'width' | 'height' | 'tagDuration'> {
+function reportedRate(video: ProbeVideoStream): number | null {
+  const average = frameRate(video.avg_frame_rate);
+
+  return isVfr(video) ? average : (frameRate(video.r_frame_rate) ?? average);
+}
+
+/** The coded size, the frame rate and the DURATION tag (seconds) of a probed video stream, when it reports them. */
+function reportedGeometry(video: ProbeVideoStream): Omit<ProbedTraits, 'traits'> {
+  const rate = reportedRate(video);
   const tag = parseTagDuration(video.tags?.DURATION ?? video.tags?.duration);
 
   return {
     ...(typeof video.width === 'number' && video.width > 0 ? { width: video.width } : {}),
     ...(typeof video.height === 'number' && video.height > 0 ? { height: video.height } : {}),
+    ...(rate === null ? {} : { frameRate: rate }),
     ...(tag === null ? {} : { tagDuration: tag }),
   };
 }
@@ -97,7 +105,7 @@ function parseTagDuration(value: string | undefined): number | null {
 }
 
 /**
- * `{ traits, width, height, tagDuration }` to spread into an adapter's FFMpegInfos: the traits when the probe
+ * `{ traits, width, height, frameRate, tagDuration }` to spread into an adapter's FFMpegInfos: the traits when the probe
  * reported any trait field (a probe that printed only codec/duration — a minimal mock, a stripped engine —
  * claims nothing), the size and the DURATION tag when present.
  */

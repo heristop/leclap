@@ -4,11 +4,13 @@
 
 import type { KeepRange, TrimSilence } from '@/core/types';
 import type { FootageAnalyzer } from '@/core/footage/analyzer';
-import { computeKeepRanges, FILLER_JOIN_FADE, resolveTrimSilence } from '@/core/footage/keep-ranges';
+import { computeKeepRanges, FILLER_JOIN_FADE, resolveTrimSilence, silenceCuts } from '@/core/footage/keep-ranges';
 import { resolveFillerCuts, type FillerContext, type FillerSection } from './filler-cuts';
 
 export interface TrimKeep {
   keep: KeepRange[];
+  /** The silences cut (the hesitations are in the filler record), for a report. */
+  silences: KeepRange[];
   /** Set when hesitations were cut: the audio fades at the joins (editor/footage/footage-graph.ts). */
   joinFade?: number;
 }
@@ -34,5 +36,9 @@ export async function trimKeep(
       : null;
   const keep = computeKeepRanges(silences, duration, params, found?.cuts);
 
-  return { keep, ...(found && found.cuts.cuts.length > 0 ? { joinFade: FILLER_JOIN_FADE } : {}) };
+  return {
+    keep,
+    silences: silenceCuts(silences, duration, params),
+    ...(found && found.cuts.cuts.length > 0 ? { joinFade: FILLER_JOIN_FADE } : {}),
+  };
 }

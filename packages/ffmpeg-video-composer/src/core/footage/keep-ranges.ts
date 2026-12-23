@@ -121,25 +121,34 @@ function cutOf(span: SilenceSpan, duration: number, params: TrimSilenceParams): 
 // A hesitation cut next to a silence the analysis found is one cut with it (the pause the "euh" sat in).
 const TOUCH_SECONDS = 0.1;
 
+/** The parts of the clip's silences that `params` cuts, ascending. */
+export function silenceCuts(spans: readonly SilenceSpan[], duration: number, params: TrimSilenceParams): KeepRange[] {
+  return [...spans]
+    .sort((a, b) => a.start - b.start)
+    .map((span) => cutOf(span, duration, params))
+    .filter((cut): cut is KeepRange => cut !== null);
+}
+
 // The windows of the hesitation cuts; with gaps on, each one grows over the silence cut touching it, so the
-// pause around a removed "euh" goes with it instead of leaving two short pauses that never qualified.
+// pause around a removed "euh" goes with it instead of leaving two short pauses that never qualified. It never
+// grows over a real word that sits between the two.
 function fillerWindows(
-  cuts: readonly KeepRange[],
-  spans: readonly SilenceSpan[],
-  duration: number,
+  { cuts, protect }: FillerCuts,
+  silences: readonly KeepRange[],
   params: TrimSilenceParams
 ): KeepRange[] {
   if (!params.gaps) return cuts.map(([from, to]): KeepRange => [from, to]);
 
-  const silences = spans.flatMap((span) => {
-    const cut = cutOf(span, duration, params);
-
-    return cut === null ? [] : [cut];
-  });
+  function touching(left: number, right: number): boolean {
+    return (
+      Math.abs(right - left) <= TOUCH_SECONDS + params.margin &&
+      !protect.some(([start, end]) => end > left && start < right)
+    );
+  }
 
   return cuts.map(([from, to]): KeepRange => {
-    const before = silences.find(([, end]) => Math.abs(end - from) <= TOUCH_SECONDS + params.margin);
-    const after = silences.find(([start]) => Math.abs(start - to) <= TOUCH_SECONDS + params.margin);
+    const before = silences.find(([, end]) => touching(end, from));
+    const after = silences.find(([start]) => touching(to, start));
 
     return [Math.min(from, before?.[0] ?? from), Math.max(to, after?.[1] ?? to)];
   });
@@ -180,14 +189,10 @@ export function computeKeepRanges(
   params: TrimSilenceParams,
   fillers?: FillerCuts
 ): KeepRange[] {
-  const silences = [...spans]
-    .sort((a, b) => a.start - b.start)
-    .map((span) => cutOf(span, duration, params))
-    .filter((cut): cut is KeepRange => cut !== null);
-  const cuts = [...silences, ...widened(fillerWindows(fillers?.cuts ?? [], spans, duration, params), duration)].sort(
-    (a, b) => a[0] - b[0]
-  );
-  const protect = fillers?.protect ?? [];
+  const silences = silenceCuts(spans, duration, params);
+  const found = fillers ?? { cuts: [], protect: [] };
+  const cuts = [...silences, ...widened(fillerWindows(found, silences, params), duration)].sort((a, b) => a[0] - b[0]);
+  const { protect } = found;
   const keep = complement(cuts, duration)
     .map(([from, to]): KeepRange => [round(from), round(to)])
     .filter(([from, to]) => to - from >= MIN_KEEP_SECONDS || protect.some(([start, end]) => end > from && start < to));

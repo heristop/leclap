@@ -119,6 +119,15 @@ describe('resolveFillerCuts', () => {
     });
   });
 
+  it('never takes a real word Whisper timed inside the hesitation for a part of it', async () => {
+    // Whisper gives short words no length and drops them on the hint's end: "et" is still a word to stop at.
+    const words = [...WORDS.slice(0, 2), { text: 'et', start: 1.1, end: 1.1, confidence: 0.7 }, WORDS[2]];
+    const { full } = service({ transcribe: async () => ({ words, language: 'fr', engine: 'whisper.cpp' }) });
+    const result = await resolveFillerCuts(context(full).ctx, section, '/take.mp4', 3, params);
+
+    expect(result?.cuts.cuts).toEqual([[0.9, 1.07]]);
+  });
+
   it('reuses a valid pin without running Whisper', async () => {
     const first = service();
     const pinned = await resolveFillerCuts(context(first.full).ctx, section, '/take.mp4', 3, params);

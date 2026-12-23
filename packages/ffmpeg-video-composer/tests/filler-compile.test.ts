@@ -8,7 +8,9 @@ import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import type { RenderManifest } from '@/core/determinism/manifest';
 import { TRANSCRIPTION_SERVICE, type TranscriptionService } from '@/director/transcribe-sections';
 import { transcribeTemplate } from '@/services/transcribe-node/transcribe-template-node';
+import { keptDuration } from '@/core/footage/keep-ranges';
 import { fillerRecords } from '@/core/footage/filler-pin';
+import { planTakeTrim } from '@/services/transcribe-node/plan-take-trim-node';
 import { testBuildDir } from './fixtures/build-dir';
 
 // `trimSilence.fillers` on a real render: a clip with a "euh" (a tone burst) between two words, a fake
@@ -117,8 +119,8 @@ describe('trimSilence.fillers on a real render', () => {
     // 3 s take minus the 0.4 s "euh" the audio holds at 0.9-1.3 (not Whisper's 0.8-1.1).
     expect(duration(output)).toBeGreaterThan(2.55);
     expect(duration(output)).toBeLessThan(2.7);
-    expect(commands).toContain('trim=start=0:end=0.895');
-    expect(commands).toContain('trim=start=1.305:end=3');
+    expect(commands).toContain('atrim=start=0:end=0.9,');
+    expect(commands).toContain('atrim=start=1.3:end=3,');
     expect(commands).toContain('acrossfade=d=0.01:c1=qsin:c2=qsin');
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(transcribe).toHaveBeenCalledWith(clip, expect.objectContaining({ language: 'fr', hesitations: 'fr' }));
@@ -174,4 +176,47 @@ describe('trimSilence.fillers on a real render', () => {
     expect(commands).not.toContain('acrossfade');
     expect(transcribe).not.toHaveBeenCalled();
   });
-});
+}, 60_000);
+
+describe('planTakeTrim', () => {
+  const combined = { edges: true, gaps: { minSilence: 0.25, margin: 0.05 }, fillers: { language: 'fr' } } as const;
+
+  it('reports silences and hesitations apart, and the render makes the very cut it planned', async () => {
+    const plan = await planTakeTrim(clip, combined, { service });
+    const { output } = await render(template(combined));
+
+    expect(plan.fillers).toEqual([[0.9, 1.3]]);
+    expect(plan.silences.length).toBeGreaterThanOrEqual(1);
+    expect(plan.removed).toBeCloseTo(3 - keptDuration(plan.keep), 2);
+    expect(Math.abs(duration(output) - keptDuration(plan.keep))).toBeLessThan(1 / 30 + 0.02);
+
+    // The words of the take are all still there.
+    for (const [from, to] of [
+      [0.2, 0.6],
+      [1.6, 2],
+    ]) {
+      expect(plan.keep.some(([start, end]) => start <= from && to <= end)).toBe(true);
+    }
+  });
+
+  it('cuts silences without a transcription service call', async () => {
+    transcribe.mockClear();
+
+    const plan = await planTakeTrim(clip, { edges: true, gaps: { minSilence: 0.25, margin: 0.05 } }, { service });
+
+    expect(plan.fillers).toEqual([]);
+    expect(plan.removed).toBeGreaterThan(0);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it('removes nothing from a take with nothing but silence', async () => {
+    const silent = path.join(assetsDir, 'silent.mp4');
+    const inputs = ['-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=2', '-f', 'lavfi', '-i', 'anullsrc=d=2'];
+
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...inputs, '-pix_fmt', 'yuv420p', '-shortest', silent]);
+
+    const plan = await planTakeTrim(silent, { edges: true, gaps: {} }, { service });
+
+    expect(plan).toMatchObject({ silences: [], fillers: [], removed: 0 });
+  });
+}, 60_000);

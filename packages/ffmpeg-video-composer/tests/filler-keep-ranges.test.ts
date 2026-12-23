@@ -77,6 +77,30 @@ describe('computeKeepRanges with filler cuts', () => {
   });
 });
 
+describe('a hesitation next to a pause', () => {
+  const params = resolveTrimSilence({ edges: true, gaps: {}, fillers: { language: 'fr' } });
+  const pause = [{ start: 2, end: 3 }];
+
+  it('merges with the pause it touches: one cut, one join', () => {
+    expect(computeKeepRanges(pause, 5, params, { cuts: [[1.6, 1.98]], protect: [] })).toEqual([
+      [0, 1.595],
+      [2.855, 5],
+    ]);
+  });
+
+  it('keeps a short real word that sits between the two', () => {
+    const word: [number, number] = [1.92, 2];
+    const keep = computeKeepRanges(pause, 5, params, { cuts: [[1.6, 1.9]], protect: [word] });
+
+    expect(keep.some(([from, to]) => from <= word[0] && word[1] <= to)).toBe(true);
+    expect(keep).toEqual([
+      [0, 1.595],
+      [1.905, 2.15],
+      [2.85, 5],
+    ]);
+  });
+});
+
 describe('footage graph joins', () => {
   const base: FootageGraphInput = {
     videoIn: 0,
@@ -109,5 +133,23 @@ describe('footage graph joins', () => {
     expect(graph).toContain('[fk0a][fk1a]acrossfade=d=0.01:c1=qsin:c2=qsin[fkx0]');
     expect(graph).toContain('[fkx0][fk2a]acrossfade=d=0.01:c1=qsin:c2=qsin[fka]');
     expect(graph).toContain('concat=n=3:v=1:a=0[fkv]');
+  });
+
+  it('keeps the picture on the sound over a hundred joins: each leg holds the frames its audio lasts', () => {
+    // Windows of 1.013 s every 1.4 s: rounded leg by leg, every one gains a frame fraction the sound does not have.
+    const keep = Array.from({ length: 100 }, (_, i): [number, number] => [i * 1.4, i * 1.4 + 1.013]);
+    const graph = footageFilterArgs({ ...base, keep, joinFade: 0.01, fps: 30 });
+    const legs = [...graph.matchAll(/\[0:v\]fps=30,trim=start=([\d.]+):end=([\d.]+)/g)].map(
+      ([, from, to]) => Math.ceil(Number(to) * 30) - Math.ceil(Number(from) * 30)
+    );
+
+    expect(legs).toHaveLength(100);
+
+    let shown = 0;
+
+    for (const [index, frames] of legs.entries()) {
+      shown += frames;
+      expect(Math.abs(shown / 30 - (index + 1) * 1.013)).toBeLessThan(1 / 60 + 1e-6);
+    }
   });
 });

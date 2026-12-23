@@ -127,6 +127,7 @@ export function footageArgs(
     videoIn: host.videoIn,
     audioIn: audio.input,
     ...graphPlan(plan),
+    fps: config.videoConfig?.fps ?? DefaultConfig.FPS,
     cutaways: resolveCutaways(cutaways, countInputs(`${before} ${inputs}`)),
     scale: config.videoConfig?.scale ?? DefaultConfig.SCALE,
     frameFit: frameFitOf(host.section.options),

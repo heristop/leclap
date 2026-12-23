@@ -119,16 +119,25 @@ function matchLength(keys: readonly string[], index: number, lang: CaptionLangua
   return NORMALIZED[lang].has(keys[index]) ? 1 : 0;
 }
 
-/** The hesitations of a transcript, in its source seconds; those under the confidence floor go to `skipped`. */
-export function findFillers(
+// A word without a score is trusted.
+function isSure(filler: Filler, floor: number): boolean {
+  return filler.confidence === undefined || filler.confidence >= floor;
+}
+
+/**
+ * A transcript split into its hesitations (source seconds) and the real words: every word that is not one of
+ * `fillers`, those under the confidence floor (`skipped`) included.
+ */
+export function splitFillers(
   words: readonly TranscriptWord[],
   options: FindFillersOptions
-): { fillers: Filler[]; skipped: Filler[] } {
+): { fillers: Filler[]; skipped: Filler[]; real: TranscriptWord[] } {
   const lang = fillerLanguage(options.language);
   const fillers: Filler[] = [];
   const skipped: Filler[] = [];
+  const real: TranscriptWord[] = [];
 
-  if (lang === null) return { fillers, skipped };
+  if (lang === null) return { fillers, skipped, real: [...words] };
 
   const extra = phrases(options.words ?? []);
   const floor = options.minConfidence ?? DEFAULT_MIN_CONFIDENCE;
@@ -137,18 +146,26 @@ export function findFillers(
 
   while (index < words.length) {
     const length = matchLength(keys, index, lang, extra);
+    const span = words.slice(index, index + Math.max(1, length));
+    const filler = length > 0 ? fillerOf(span) : null;
+    const sure = filler !== null && isSure(filler, floor);
 
-    if (length === 0) {
-      index += 1;
-      continue;
-    }
+    if (filler) (sure ? fillers : skipped).push(filler);
 
-    const filler = fillerOf(words.slice(index, index + length));
-    const low = filler.confidence !== undefined && filler.confidence < floor;
+    if (!sure) real.push(...span);
 
-    (low ? skipped : fillers).push(filler);
-    index += length;
+    index += span.length;
   }
+
+  return { fillers, skipped, real };
+}
+
+/** The hesitations of a transcript, in its source seconds; those under the confidence floor go to `skipped`. */
+export function findFillers(
+  words: readonly TranscriptWord[],
+  options: FindFillersOptions
+): { fillers: Filler[]; skipped: Filler[] } {
+  const { fillers, skipped } = splitFillers(words, options);
 
   return { fillers, skipped };
 }

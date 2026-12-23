@@ -7,15 +7,15 @@
 
 import type { Transcriber, Transcript } from '@/core/captions/transcript';
 import { fingerprintOf } from '@/core/captions/edit-fingerprint';
-import { fillerLanguage, findFillers, type Filler } from '@/core/footage/fillers';
-import { frameLevels, planFillerCuts, REFINE_DEFAULTS, type Span } from '@/core/footage/filler-refine';
+import { fillerLanguage, splitFillers } from '@/core/footage/fillers';
+import { frameLevels, planFillerCuts, REFINE_DEFAULTS } from '@/core/footage/filler-refine';
 import type { FillerCuts, FillerParams } from '@/core/footage/keep-ranges';
 import type { FillerRecord } from '../schemas/transcribe.schemas';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import type { TranscriptionService } from './transcribe-sections';
 
 /** Bump when the refinement changes what it cuts: every older pin turns stale. */
-export const FILLER_ALGORITHM = 4;
+export const FILLER_ALGORITHM = 5;
 
 export interface FillerContext {
   /** The host's transcription service (resolved on first use), null when the host has none. */
@@ -127,11 +127,6 @@ function languageOf(section: FillerSection, params: FillerParams): string | null
   return fillerLanguage(params.language ?? transcribe?.language);
 }
 
-// Words that belong to a hint (a hesitation entry can span several words): they are not "real" words.
-function insideHint(word: Span, hints: readonly Filler[]): boolean {
-  return hints.some((hint) => hint.start <= word.start && word.end <= hint.end);
-}
-
 function summary(name: string, record: FillerRecord, reused: boolean): string {
   const seconds = record.cuts.reduce((sum, [from, to]) => sum + (to - from), 0).toFixed(1);
   const dropped = record.dropped ? `, ${record.dropped} hint${record.dropped === 1 ? '' : 's'} left alone` : '';
@@ -165,8 +160,7 @@ async function compute(
     return null;
   }
 
-  const { fillers } = findFillers(transcript.words, { language, words: params.words });
-  const real = transcript.words.filter((word) => !insideHint(word, fillers));
+  const { fillers, real } = splitFillers(transcript.words, { language, words: params.words });
   const { samples, sampleRate } = await service.pcm(file);
   const plan = planFillerCuts({
     hints: fillers,

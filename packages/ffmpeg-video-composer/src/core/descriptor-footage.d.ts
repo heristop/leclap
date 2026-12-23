@@ -87,6 +87,8 @@ export interface ProbedTraits {
   /** Coded size of the video stream, before the display rotation in `traits.rotation`. */
   width?: number;
   height?: number;
+  /** Frames per second: the stream's rate, or its average for a variable-frame-rate clip. */
+  frameRate?: number;
   /** The stream's DURATION tag in seconds: set for WebM/MKV recordings whose stream carries no `duration`. */
   tagDuration?: number;
 }

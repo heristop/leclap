@@ -47,6 +47,20 @@ function pcm(): { samples: Float32Array; sampleRate: number } {
 
 const service: TranscriptionService = { transcribe, digest: async () => 'sha256:take', pcm: async () => pcm() };
 
+const OUT_RATE = 16000;
+
+function monoSamples(file: string): Float32Array {
+  const raw = execFileSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(OUT_RATE), '-f', 'f32le', '-'],
+    {
+      maxBuffer: 64 * 1024 * 1024,
+    }
+  );
+
+  return new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
+}
+
 function duration(file: string): number {
   const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]);
 
@@ -56,7 +70,9 @@ function duration(file: string): number {
 beforeAll(() => {
   fs.mkdirSync(assetsDir, { recursive: true });
 
-  const speech = "aevalsrc='0.5*sin(2*PI*440*t)*(between(t,0.2,0.6)+between(t,0.9,1.3)+between(t,1.6,2))':s=44100:d=3";
+  // Words over a room tone: the dip between them is quiet, not digital silence.
+  const speech =
+    "aevalsrc='0.5*sin(2*PI*440*t)*(clip(min((t-0.2)/0.02,(0.6-t)/0.02),0,1)+clip(min((t-0.9)/0.02,(1.3-t)/0.02),0,1)+clip(min((t-1.6)/0.02,(2-t)/0.02),0,1))+0.01*(2*random(0)-1)':s=44100:d=3";
 
   const inputs = ['-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=3', '-f', 'lavfi', '-i', speech];
   const encode = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', clip];
@@ -93,7 +109,7 @@ async function render(descriptor: TemplateDescriptor): Promise<{ output: string;
 }
 
 describe('trimSilence.fillers on a real render', () => {
-  it('cuts the hesitation out of the take, at the audio bounds, with the audio fading at the join', async () => {
+  it('cuts the hesitation out of the take, at the audio bounds, with the audio crossfading at the join', async () => {
     transcribe.mockClear();
 
     const { output, commands } = await render(template({ edges: false, fillers: { language: 'fr' } }));
@@ -101,12 +117,28 @@ describe('trimSilence.fillers on a real render', () => {
     // 3 s take minus the 0.4 s "euh" the audio holds at 0.9-1.3 (not Whisper's 0.8-1.1).
     expect(duration(output)).toBeGreaterThan(2.55);
     expect(duration(output)).toBeLessThan(2.7);
-    expect(commands).toContain('trim=start=0:end=0.9');
-    expect(commands).toContain('trim=start=1.3:end=3');
-    expect(commands).toContain('afade=t=out:st=0.89:d=0.01');
-    expect(commands).toContain('afade=t=in:st=0:d=0.01');
+    expect(commands).toContain('trim=start=0:end=0.895');
+    expect(commands).toContain('trim=start=1.305:end=3');
+    expect(commands).toContain('acrossfade=d=0.01:c1=qsin:c2=qsin');
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(transcribe).toHaveBeenCalledWith(clip, expect.objectContaining({ language: 'fr', hesitations: 'fr' }));
+  });
+
+  it('keeps the room tone through the join: no dropout a listener would hear as a cut', async () => {
+    const { output } = await render(template({ edges: false, fillers: { language: 'fr' } }));
+    const samples = monoSamples(output);
+    const rms = (from: number, to: number): number => {
+      const part = samples.slice(Math.round(from * OUT_RATE), Math.round(to * OUT_RATE));
+
+      return 20 * Math.log10(Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length) + 1e-9);
+    };
+    // The join is at 0.9 s of the output, between the two quiet stretches of the room tone.
+    const floor = rms(0.65, 0.85);
+    const join = rms(0.897, 0.903);
+
+    // A fade through zero would sit 20 dB or more under the floor here; a crossfade stays at it.
+    expect(join).toBeGreaterThan(floor - 6);
+    expect(join).toBeLessThan(floor + 8);
   });
 
   it('renders from the pinned cuts without running Whisper', async () => {
@@ -139,7 +171,7 @@ describe('trimSilence.fillers on a real render', () => {
 
     const { commands } = await render(template({ edges: false, gaps: { minSilence: 0.3 } }));
 
-    expect(commands).not.toContain('afade');
+    expect(commands).not.toContain('acrossfade');
     expect(transcribe).not.toHaveBeenCalled();
   });
 });

@@ -54,7 +54,24 @@ describe('refineFillerCut', () => {
   });
 
   it('stops at the neighbouring real words, whatever the energy does', () => {
-    // Voiced from 0.5 to 2.0 with no dip: a word, the hesitation, a word. The words end at 0.9 and start at 1.5.
+    // Voiced from 0.5 to 2.0 with a dip on the left only (a quiet 0.1 s before): a word, the hesitation, a word.
+    // The words end at 0.9 and start at 1.5.
+    const cut = refineFillerCut(
+      { start: 1, end: 1.4 },
+      levels(3, [
+        [0.5, 0.85],
+        [0.95, 2],
+      ]),
+      { from: 0.9 + REFINE_DEFAULTS.margin, to: 1.5 - REFINE_DEFAULTS.margin },
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 0.95);
+    near(cut?.[1], 1.47);
+  });
+
+  it('drops a stretch that runs into speech on both sides with no dip: the join would be heard', () => {
+    // Voiced from 0.5 to 2.0 at one level: nowhere to put a cut that a listener would not notice.
     const cut = refineFillerCut(
       { start: 1, end: 1.4 },
       levels(3, [[0.5, 2]]),
@@ -62,8 +79,7 @@ describe('refineFillerCut', () => {
       REFINE_DEFAULTS
     );
 
-    near(cut?.[0], 0.93);
-    near(cut?.[1], 1.47);
+    expect(cut).toBeNull();
   });
 
   it('drops a hint with no voiced stretch near it', () => {

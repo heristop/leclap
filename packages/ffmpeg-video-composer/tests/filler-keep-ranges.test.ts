@@ -30,8 +30,8 @@ describe('computeKeepRanges with filler cuts', () => {
     const only = resolveTrimSilence({ edges: false, fillers: { language: 'fr' } });
 
     expect(computeKeepRanges([], 5, only, { cuts: [[1, 1.4]], protect: [] })).toEqual([
-      [0, 1],
-      [1.4, 5],
+      [0, 0.995],
+      [1.405, 5],
     ]);
   });
 
@@ -43,21 +43,21 @@ describe('computeKeepRanges with filler cuts', () => {
     ];
 
     expect(computeKeepRanges([], 5, only, { cuts, protect: [] })).toEqual([
-      [0, 1],
-      [1.9, 5],
+      [0, 0.995],
+      [1.905, 5],
     ]);
     expect(computeKeepRanges([], 5, only, { cuts, protect: [[1.42, 1.53]] })).toEqual([
-      [0, 1],
-      [1.4, 1.55],
-      [1.9, 5],
+      [0, 0.995],
+      [1.405, 1.545],
+      [1.905, 5],
     ]);
   });
 
   it('extends a cut over the pause next to it when gaps are on', () => {
     // A 0.8 s pause from 2.0 to 2.8, a hesitation from 2.8 to 3.2: one cut from 2.15 (pause margin) to 3.2.
     expect(computeKeepRanges([{ start: 2, end: 2.8 }], 6, gaps, { cuts: [[2.8, 3.2]], protect: [] })).toEqual([
-      [0, 2.15],
-      [3.2, 6],
+      [0, 2.145],
+      [3.205, 6],
     ]);
   });
 
@@ -65,8 +65,8 @@ describe('computeKeepRanges with filler cuts', () => {
     const only = resolveTrimSilence({ edges: false, fillers: { language: 'fr' } });
 
     expect(computeKeepRanges([{ start: 2, end: 2.8 }], 6, only, { cuts: [[2.8, 3.2]], protect: [] })).toEqual([
-      [0, 2.8],
-      [3.2, 6],
+      [0, 2.795],
+      [3.205, 6],
     ]);
   });
 
@@ -101,11 +101,13 @@ describe('footage graph joins', () => {
     expect(footageFilterArgs(base)).not.toContain('afade');
   });
 
-  it('fades the audio out and in around every internal join', () => {
+  it('crossfades the audio at every internal join, reading half a fade past each cut', () => {
     const graph = footageFilterArgs({ ...base, joinFade: 0.01 });
 
-    expect(graph).toContain('[0:a]atrim=start=0:end=1,asetpts=PTS-STARTPTS,afade=t=out:st=0.99:d=0.01[fk0a]');
-    expect(graph).toContain('afade=t=in:st=0:d=0.01,afade=t=out:st=1.59:d=0.01[fk1a]');
-    expect(graph).toContain('afade=t=in:st=0:d=0.01[fk2a]');
+    expect(graph).toContain('[0:a]atrim=start=0:end=1.005,asetpts=PTS-STARTPTS[fk0a]');
+    expect(graph).toContain('atrim=start=1.395:end=3.005,asetpts=PTS-STARTPTS[fk1a]');
+    expect(graph).toContain('[fk0a][fk1a]acrossfade=d=0.01:c1=qsin:c2=qsin[fkx0]');
+    expect(graph).toContain('[fkx0][fk2a]acrossfade=d=0.01:c1=qsin:c2=qsin[fka]');
+    expect(graph).toContain('concat=n=3:v=1:a=0[fkv]');
   });
 });

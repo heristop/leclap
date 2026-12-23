@@ -22,9 +22,10 @@ export interface FootageGraphInput {
   audioIn: string | null;
   keep?: KeepRange[];
   /**
-   * Seconds each kept window's audio fades out into a join and in out of it. The video concat counts frames,
-   * so the audio legs keep their length (acrossfade would shorten them and drift off the picture); the
-   * fade-out/in pair takes the signal through zero at every cut, which a hard join cannot do.
+   * Seconds of equal-power crossfade at every join of the audio. Each leg reads half of it past the cut
+   * (the cut sits in a dip, so it is room tone) and acrossfade overlaps the legs by it: the audio keeps the
+   * length of the picture, whose concat counts frames, and the join never drops below the room tone the way a
+   * fade through zero does.
    */
   joinFade?: number;
   tonemap?: boolean;
@@ -52,18 +53,27 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
-// The afade filters of window `index`: in after a join (every window but the first), out before one (all but the last).
-function joinFades(input: FootageGraphInput, keep: KeepRange[], index: number): string {
-  const fade = input.joinFade;
-
-  if (fade === undefined || fade <= 0) return '';
-
+// The window a leg reads: half a crossfade past each join it takes part in.
+function audioWindow(input: FootageGraphInput, keep: KeepRange[], index: number): KeepRange {
+  const half = (input.joinFade ?? 0) / 2;
   const [from, to] = keep[index];
-  const length = Number((to - from).toFixed(3));
-  const fadeIn = index > 0 ? [`afade=t=in:st=0:d=${fade}`] : [];
-  const fadeOut = index < keep.length - 1 ? [`afade=t=out:st=${Number((length - fade).toFixed(3))}:d=${fade}`] : [];
 
-  return [...fadeIn, ...fadeOut].map((filter) => `,${filter}`).join('');
+  return [
+    Number((index > 0 ? from - half : from).toFixed(4)),
+    Number((index < keep.length - 1 ? to + half : to).toFixed(4)),
+  ];
+}
+
+// The acrossfade chain that joins the audio legs, each pair overlapping by the join fade.
+function crossfades(input: FootageGraphInput, count: number): string[] {
+  const fade = input.joinFade ?? 0;
+
+  return Array.from({ length: count - 1 }, (_, i) => {
+    const left = i === 0 ? 'fk0a' : `fkx${i - 1}`;
+    const out = i === count - 2 ? 'fka' : `fkx${i}`;
+
+    return `[${left}][fk${i + 1}a]acrossfade=d=${fade}:c1=qsin:c2=qsin[${out}]`;
+  });
 }
 
 // Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
@@ -75,18 +85,22 @@ function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
     return keep.length === 1 ? `fk${kind}` : `fk${i}${kind}`;
   }
 
+  const crossfaded = withAudio && keep.length > 1 && (input.joinFade ?? 0) > 0;
   const nodes = keep.flatMap(([from, to], i) => [
     `[${input.videoIn}:v]trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
     ...(withAudio
       ? [
-          `[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS${joinFades(input, keep, i)}[${label(i, 'a')}]`,
+          `[${input.audioIn}]atrim=start=${crossfaded ? audioWindow(input, keep, i)[0] : from}:end=${crossfaded ? audioWindow(input, keep, i)[1] : to},asetpts=PTS-STARTPTS[${label(i, 'a')}]`,
         ]
       : []),
   ]);
 
   if (keep.length > 1) {
-    const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');
-    nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${withAudio ? 1 : 0}[fkv]${withAudio ? '[fka]' : ''}`);
+    const audioInConcat = withAudio && !crossfaded;
+    const pads = keep.map((_, i) => `[fk${i}v]${audioInConcat ? `[fk${i}a]` : ''}`).join('');
+    nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${audioInConcat ? 1 : 0}[fkv]${audioInConcat ? '[fka]' : ''}`);
+
+    if (crossfaded) nodes.push(...crossfades(input, keep.length));
   }
 
   if (!withAudio) nodes.push(`${silence(input.audioFormat, Number(total.toFixed(3)))}[fka]`);

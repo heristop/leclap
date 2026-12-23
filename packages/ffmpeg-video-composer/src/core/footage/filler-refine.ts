@@ -26,6 +26,8 @@ export interface RefineParams {
   floorDb: number;
   /** Dips shorter than this (seconds) stay inside the stretch. */
   bridge: number;
+  /** One side of a cut must be this many dB under the stretch's peak, or the join lands in running speech. */
+  dipDb: number;
 }
 
 export const REFINE_DEFAULTS: RefineParams = {
@@ -36,6 +38,7 @@ export const REFINE_DEFAULTS: RefineParams = {
   relativeDb: 15,
   floorDb: -55,
   bridge: 0.03,
+  dipDb: 6,
 };
 
 /** The room a cut may use: between the neighbouring real words. */
@@ -108,6 +111,23 @@ function distanceTo(run: readonly [number, number], middle: number): number {
   return Math.min(Math.abs(run[0] - middle), Math.abs(run[1] - middle));
 }
 
+// Mean level of two frames (20 ms) just outside the run on each side; a side with no frames counts as silence.
+function sideLevel(levels: readonly number[], from: number, to: number): number {
+  const frames = levels.slice(Math.max(0, from), Math.max(0, to));
+
+  return frames.length === 0 ? Number.NEGATIVE_INFINITY : frames.reduce((sum, level) => sum + level, 0) / frames.length;
+}
+
+// A cut a listener cannot hear needs a quieter side to join at: with speech at the same level before and
+// after the stretch the two sides cannot be told apart from the hesitation, and the join would click through it.
+function hasDip(levels: readonly number[], run: readonly [number, number], params: RefineParams): boolean {
+  const peak = peakOf(levels, run[0], run[1]);
+  const before = sideLevel(levels, run[0] - 2, run[0]);
+  const after = sideLevel(levels, run[1], run[1] + 2);
+
+  return Math.min(before, after) <= peak - params.dipDb;
+}
+
 /**
  * The cut of one hesitation hint: the voiced stretch of `levels` nearest to it within `params.search`,
  * bounded to `bounds` (the room between the neighbouring real words), or null when no stretch is a
@@ -138,6 +158,8 @@ export function refineFillerCut(
   const length = (run[1] - run[0]) * FRAME_SECONDS;
 
   if (length < params.minLength - 1e-6 || length > params.maxLength + 1e-6) return null;
+
+  if (!hasDip(levels, run, params)) return null;
 
   return [round(run[0] * FRAME_SECONDS), round(run[1] * FRAME_SECONDS)];
 }

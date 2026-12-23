@@ -145,6 +145,14 @@ function fillerWindows(
   });
 }
 
+// Each hesitation cut grows by half a join crossfade per side. The audio legs read that half back across the
+// join, so the crossfade covers exactly the signal around the pinned bounds and none of the hesitation itself.
+function widened(cuts: KeepRange[], duration: number): KeepRange[] {
+  const half = FILLER_JOIN_FADE / 2;
+
+  return cuts.map(([from, to]): KeepRange => [Math.max(0, from - half), Math.min(duration, to + half)]);
+}
+
 /** Complement of the cut windows inside [0, duration], walked with a monotone cursor. */
 function complement(cuts: KeepRange[], duration: number): KeepRange[] {
   const keep: KeepRange[] = [];
@@ -176,7 +184,7 @@ export function computeKeepRanges(
     .sort((a, b) => a.start - b.start)
     .map((span) => cutOf(span, duration, params))
     .filter((cut): cut is KeepRange => cut !== null);
-  const cuts = [...silences, ...fillerWindows(fillers?.cuts ?? [], spans, duration, params)].sort(
+  const cuts = [...silences, ...widened(fillerWindows(fillers?.cuts ?? [], spans, duration, params), duration)].sort(
     (a, b) => a[0] - b[0]
   );
   const protect = fillers?.protect ?? [];

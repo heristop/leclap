@@ -26,7 +26,9 @@ export interface RefineParams {
   floorDb: number;
   /** Dips shorter than this (seconds) stay inside the stretch. */
   bridge: number;
-  /** One side of a cut must be this many dB under the stretch's peak, or the join lands in running speech. */
+  /** A frame this many dB above the hint's own level is a louder word, never part of the hesitation. */
+  ceilingDb: number;
+  /** One side of a cut must differ from the stretch's peak by this many dB, or the join lands in running speech. */
   dipDb: number;
 }
 
@@ -38,6 +40,7 @@ export const REFINE_DEFAULTS: RefineParams = {
   relativeDb: 15,
   floorDb: -55,
   bridge: 0.03,
+  ceilingDb: 12,
   dipDb: 6,
 };
 
@@ -88,11 +91,17 @@ function peakOf(levels: readonly number[], from: number, to: number): number {
 }
 
 // Voiced runs of levels[from, to) as [firstFrame, endFrame), dips of at most `bridge` frames bridged.
-function voicedRuns(levels: readonly number[], from: number, to: number, threshold: number, bridge: number) {
+function voicedRuns(
+  levels: readonly number[],
+  window: readonly [number, number],
+  limits: { threshold: number; ceiling: number },
+  bridge: number
+) {
+  const [from, to] = window;
   const runs: Array<[number, number]> = [];
 
   for (let index = Math.max(0, from); index < Math.min(levels.length, to); index++) {
-    if (levels[index] < threshold) continue;
+    if (levels[index] < limits.threshold || levels[index] > limits.ceiling) continue;
 
     const last = runs.at(-1);
 
@@ -118,14 +127,14 @@ function sideLevel(levels: readonly number[], from: number, to: number): number 
   return frames.length === 0 ? Number.NEGATIVE_INFINITY : frames.reduce((sum, level) => sum + level, 0) / frames.length;
 }
 
-// A cut a listener cannot hear needs a quieter side to join at: with speech at the same level before and
-// after the stretch the two sides cannot be told apart from the hesitation, and the join would click through it.
+// A cut a listener cannot hear needs a step in level on one side to join at: with speech at the same level before
+// and after the stretch the two sides cannot be told apart from the hesitation, and the join would be heard.
 function hasDip(levels: readonly number[], run: readonly [number, number], params: RefineParams): boolean {
   const peak = peakOf(levels, run[0], run[1]);
   const before = sideLevel(levels, run[0] - 2, run[0]);
   const after = sideLevel(levels, run[1], run[1] + 2);
 
-  return Math.min(before, after) <= peak - params.dipDb;
+  return Math.abs(before - peak) >= params.dipDb || Math.abs(after - peak) >= params.dipDb;
 }
 
 /**
@@ -148,7 +157,10 @@ export function refineFillerCut(
 
   const threshold = Math.max(params.floorDb, peak - params.relativeDb);
   const middle = frameOf((hint.start + hint.end) / 2);
-  const runs = voicedRuns(levels, from, to, threshold, frameOf(params.bridge)).filter(
+  // The hint's own level, within 120 ms of it: a frame far above it is a louder word the room reaches into.
+  const core = peakOf(levels, frameOf(hint.start - 0.12), frameOf(hint.end + 0.12) + 1);
+  const ceiling = core + params.ceilingDb;
+  const runs = voicedRuns(levels, [from, to], { threshold, ceiling }, frameOf(params.bridge)).filter(
     ([first, end]) => end > near[0] && first < near[1]
   );
   const run = runs.sort((a, b) => distanceTo(a, middle) - distanceTo(b, middle) || b[1] - b[0] - (a[1] - a[0])).at(0);

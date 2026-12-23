@@ -82,6 +82,24 @@ describe('refineFillerCut', () => {
     expect(cut).toBeNull();
   });
 
+  it('never cuts into a louder word when the hesitation is soft and the words around it have no timing', () => {
+    // A word at -20 dB from 1.3 to 1.7, a soft "uh" at -45 dB from 1.7 to 2.3, a word at -20 dB from 2.3 to 2.7.
+    // The words carry no length (Whisper small does this), so the room runs from 1.33 to 2.27: into both words.
+    const cut = refineFillerCut(
+      { start: 2, end: 2 },
+      levels(4, [
+        [1.3, 1.7, -20],
+        [1.7, 2.3, -45],
+        [2.3, 2.7, -20],
+      ]),
+      { from: 1.33, to: 2.27 },
+      REFINE_DEFAULTS
+    );
+
+    near(cut?.[0], 1.7);
+    near(cut?.[1], 2.27);
+  });
+
   it('drops a hint with no voiced stretch near it', () => {
     expect(refineFillerCut({ start: 1, end: 1.3 }, levels(3, [[2.5, 2.9]]), bounds, REFINE_DEFAULTS)).toBeNull();
   });

@@ -42,6 +42,8 @@ interface FilmPlayerProps {
   /** Landing films play on view; showcase samples wait for a visitor request. */
   playback?: 'ambient' | 'requested';
   startRequested?: boolean;
+  /** A film about its sound: the visitor's first press plays it aloud, instead of on the page's muted default. */
+  audible?: boolean;
   /** Loop even with the sound on (the effects reel); a film otherwise loops only while muted. */
   loop?: boolean;
   /** The film's frame: landscape by default, portrait or square for a sample made that way. */
@@ -325,7 +327,14 @@ export const FilmPlayer = (props: FilmPlayerProps) => {
   const mounted = shouldLoad || reduced;
   const media = useMediaState(videoRef, mounted);
   const startRequested = props.startRequested === true;
-  const policy = { playback: props.playback ?? 'ambient', startRequested, inView, reduced, shouldLoad };
+  const policy = {
+    playback: props.playback ?? 'ambient',
+    startRequested,
+    audible: props.audible === true,
+    inView,
+    reduced,
+    shouldLoad,
+  };
   const player = useFilmPlayer(videoRef, { ...policy, suspended: props.suspended === true }, media);
   const speed = usePlaybackRate(videoRef);
   const fullscreen = useFullscreen(frameRef, videoRef);

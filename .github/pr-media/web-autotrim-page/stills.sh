@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Turns the PNGs of shots.mjs into still WebP snapshots (q82): the address before|after at each width and theme,
-# then the take as filmed|autotrimmed, and the numbers and "one flag" sections alone. Needs mise's FFmpeg
+# then the take as filmed|autotrimmed, and the film, numbers and "one flag" sections alone. Needs mise's FFmpeg
 # (Homebrew's has no libwebp).
 # Usage: stills.sh <pngDir> <outDir>
 set -euo pipefail
@@ -16,7 +16,7 @@ for w in 1440 390; do
     }
     pair before after-hero page
     pair after-hero after-fold take
-    for id in quality use; do
+    for id in demo quality use; do
       ffmpeg -y -loglevel error -i "$in/after-$id-$w-$t.png" -vf scale=iw/2:-2 -c:v libwebp -quality 82 "$out/$id-$w-$t.webp"
     done
   done

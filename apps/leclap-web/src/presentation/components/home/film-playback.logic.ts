@@ -35,3 +35,17 @@ export function awaitsVisitor({
 }: Pick<FilmPlaybackState, 'held' | 'reduced' | 'requested'>): boolean {
   return held || (reduced && !requested);
 }
+
+/**
+ * Whether pressing play also turns the sound on: only for a film about its sound, and only until it has been heard,
+ * so a visitor who mutes it afterwards stays muted.
+ */
+export const pressTurnsSoundOn = ({
+  audible,
+  muted,
+  heard,
+}: {
+  audible: boolean;
+  muted: boolean;
+  heard: boolean;
+}): boolean => audible && muted && !heard;

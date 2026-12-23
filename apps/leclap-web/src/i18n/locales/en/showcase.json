@@ -324,12 +324,11 @@
     },
     "demo": {
       "title": "Hear the cuts",
-      "subtitle": "Real interviews, as filmed and then autotrimmed. Turn the sound on: the cut you cannot hear is the whole point.",
+      "subtitle": "A real interview, as filmed and then autotrimmed, in the same frame. Turn the sound on: the joins are the part worth checking.",
       "name": "Autotrim, before and after",
-      "placeholder": "Placeholder",
-      "pending": "The before-and-after film lands with the feature",
-      "pendingBody": "Real interviews from Wikimedia Commons, as filmed and then autotrimmed, sound on, with their credits.",
-      "credits": "Footage"
+      "credits": "Footage",
+      "changes": "Changes made: an excerpt, with its hesitations cut by LeClap, plus titles and captions.",
+      "disclaimer": "Shown for demonstration only. The people shown and The Green Interview are not affiliated with LeClap and do not endorse it."
     },
     "how": {
       "title": "Whisper points, the audio decides",
@@ -341,7 +340,7 @@
         },
         "snap": {
           "title": "Snap",
-          "body": "Each cut is moved onto the audio, between two dips in energy. A hesitation with no quiet side to join at stays in: a real word is never cut for want of a better guess."
+          "body": "Each cut is moved onto the audio, between two dips in energy. A hesitation with no quiet side to join at stays in, rather than risk the word next to it."
         },
         "join": {
           "title": "Join",
@@ -357,20 +356,34 @@
       "found": "Hesitations found",
       "precise": "Cuts that land on a hesitation",
       "models": {
-        "base": "The default. Quicker, and it misses more.",
-        "small": "Slower, and better on every count."
+        "small": "The default. Slower, and better on both counts.",
+        "base": "Quicker, and it misses about half."
       },
-      "note": "French clips, counted without timings, come out close. So it stays opt-in, the model stays your choice, and a look at the list of cuts before you publish is still a good idea."
+      "note": "In plain terms: the default leaves about one hesitation in three, and about one cut in ten lands on something else. So it stays opt-in, and a look at the list of cuts before you publish is still a good idea."
     },
     "use": {
-      "title": "One flag, or one option",
-      "subtitle": "Name the language and add --autotrim: the trimmed copy lands next to the original, and the list of cuts in your terminal.",
+      "title": "One flag, two jobs",
+      "subtitle": "Cutting the silences is one job, cutting the hesitations is another. Ask for either, or let them share the take.",
+      "goals": {
+        "silences": {
+          "title": "Silences",
+          "body": "The quiet at both ends and the long pauses. No Whisper, no model, and it works in any language."
+        },
+        "both": {
+          "title": "Silences and hesitations",
+          "body": "The same, plus the “um” that is as loud as a word. Name the language Whisper should listen in."
+        },
+        "hesitations": {
+          "title": "Hesitations only",
+          "body": "The pauses stay where the speaker left them. Some of them were on purpose."
+        }
+      },
       "cliLabel": "Terminal",
-      "cliBody": "For one video. Whisper and its model run on this machine; fetch the model once with --download-model.",
+      "cliBody": "The trimmed copy lands next to the original, or where --out says, and the list of cuts in your terminal. For hesitations, Whisper runs on this machine; fetch its model once with --download-model.",
       "templateLabel": "Template",
-      "templateBody": "In a template, the same cut is trimSilence.fillers on a footage section. leclap transcribe pins the cuts, and every render replays them without running Whisper again.",
+      "templateBody": "In a template, both live in trimSilence on a footage section: edges and gaps for the silences, fillers for the hesitations. leclap transcribe pins the hesitation cuts, and every render replays them without running Whisper again.",
       "languagesTitle": "Five languages, five ways to hesitate",
-      "languagesNote": "Other languages get no cut at all: there is no safe list for every language at once, “er” being a perfectly good pronoun in German."
+      "languagesNote": "In any other language the silences still go, and the hesitations stay: there is no safe list for every language at once, “er” being a perfectly good pronoun in German."
     },
     "limits": {
       "title": "The fine print, in large print",
@@ -380,8 +393,8 @@
         "body": "Nothing is cut unless you ask, and a template without it renders exactly as before."
       },
       "language": {
-        "title": "You name the language.",
-        "body": "It is required: English, French, Spanish, German or Italian."
+        "title": "Hesitations need a language.",
+        "body": "English, French, Spanish, German or Italian, and you name it. Silences need none."
       },
       "local": {
         "title": "No upload.",
@@ -393,12 +406,12 @@
       },
       "check": {
         "title": "Measured, not guaranteed.",
-        "body": "Expect a missed hesitation now and then, not a missing word."
+        "body": "Some hesitations stay in, and a cut can clip the end of a word. The list of cuts tells you where to listen."
       }
     },
     "cta": {
       "title": "Same take, fewer “um”",
-      "body": "One flag on the CLI, or one option in a template. The hesitations go, the words stay, and the sound does not jump at the joins.",
+      "body": "One flag on the CLI, or one option in a template. Most of the hesitations go, and the picture and the sound stay on the same cut.",
       "cli": "CLI reference",
       "template": "The template option"
     }

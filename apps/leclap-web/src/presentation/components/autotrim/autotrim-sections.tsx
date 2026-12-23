@@ -3,7 +3,7 @@ import { FILLER_LEXICON } from 'ffmpeg-video-composer/src/core/footage/fillers.t
 import { Check } from '@/presentation/components/icons';
 import { CodeBlock } from '@/presentation/components/home/code-block';
 import { Settle } from '@/presentation/components/home/settle';
-import { AUTOTRIM_QUALITY, AUTOTRIM_STEPS } from './autotrim-content';
+import { AUTOTRIM_GOALS, AUTOTRIM_QUALITY, AUTOTRIM_STEPS } from './autotrim-content';
 
 /**
  * The three passes, in the order they run, along one rule: the number is the order, which is the point (Whisper
@@ -96,19 +96,62 @@ export const AutotrimQuality = () => {
   );
 };
 
-const CLI = `npx @leclap/cli transcribe interview.mov --fillers en --autotrim
-npx @leclap/cli transcribe interview.mov --fillers fr --autotrim --model small --out clean.mov`;
+/**
+ * The two jobs and the two together, one row each: what goes, and the flags that ask for it. Rules between the rows,
+ * the flags on their own line on a phone and beside the text from `lg`.
+ */
+export const AutotrimGoals = () => {
+  const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use.goals' });
+
+  return (
+    <ul className="mx-auto mb-16 max-w-5xl border-b border-divider">
+      {AUTOTRIM_GOALS.map(({ id, flags }) => (
+        <li key={id} className="border-t border-divider">
+          <Settle className="grid gap-x-8 gap-y-3 py-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div>
+              <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
+                {t(`${id}.title`)}
+              </h3>
+              <p className="mt-1.5 max-w-prose text-base leading-relaxed text-muted-foreground text-pretty">
+                {t(`${id}.body`)}
+              </p>
+            </div>
+            <code className="w-fit font-mono text-sm font-medium text-brand-700 dark:text-brand-300 sm:text-base">
+              {flags}
+            </code>
+          </Settle>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const CLI = `npx @leclap/cli transcribe interview.mov --autotrim
+npx @leclap/cli transcribe interview.mov --autotrim --fillers fr --out clean.mp4`;
 
 const TEMPLATE = `{
   "options": {
     "trimSilence": {
-      "edges": false,
-      "fillers": { "language": "fr", "model": "small" }
+      "edges": true,
+      "gaps": {},
+      "fillers": { "language": "fr" }
     }
   }
 }`;
 
-/** The two ways in: one flag on the CLI for one video, or one option on a template's footage section. */
+/** A sentence naming CLI flags: each flag in the code face, kept whole where a line would break after its dashes. */
+const WithFlags = ({ text }: { text: string }) =>
+  text.split(/(--[a-z]+(?:-[a-z]+)*)/).map((part, index) =>
+    part.startsWith('--') ? (
+      <code key={index} className="whitespace-nowrap font-mono text-[0.9em] text-foreground">
+        {part}
+      </code>
+    ) : (
+      part
+    )
+  );
+
+/** The two ways in: the CLI for one video, or `trimSilence` on a template's footage section. */
 export const AutotrimUse = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use' });
 
@@ -116,7 +159,9 @@ export const AutotrimUse = () => {
     <div className="grid gap-6 lg:grid-cols-2">
       <Settle className="min-w-0">
         <CodeBlock label={t('cliLabel')} ariaLabel={t('cliLabel')} code={CLI} language="shell" />
-        <p className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground text-pretty">{t('cliBody')}</p>
+        <p className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground text-pretty">
+          <WithFlags text={t('cliBody')} />
+        </p>
       </Settle>
       <Settle step={1} className="min-w-0">
         <CodeBlock label={t('templateLabel')} ariaLabel={t('templateLabel')} code={TEMPLATE} language="json" />

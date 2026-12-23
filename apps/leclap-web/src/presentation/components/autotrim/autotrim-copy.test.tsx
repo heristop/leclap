@@ -1,6 +1,6 @@
 // @vitest-environment node
-// The autotrim page's copy and its film slot: the demo player shows a marked slot until the film is staged, then the
-// film on request with its credits; every language carries every key of the English bundle (the i18n keys are not
+// The autotrim page's copy and its film slot: the demo player shows the
+// film on request, with its credits, its changes and its disclaimer; every language carries every key of the English bundle (the i18n keys are not
 // type-checked, so a missing one would render its key), and every language's take has hesitations to cut.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import showcase from '@/i18n/locales/en/showcase.json';
 import home from '@/i18n/locales/en/home.json';
 import { LOCALE_CODES } from '@/config/site';
 import { AutotrimDemoPlayer } from './autotrim-demo-player';
-import { AUTOTRIM_DEMO_PATHS } from './autotrim-demo';
+import { AUTOTRIM_DEMO } from './autotrim-demo';
 import { parseTake } from './take-strip.logic';
 
 beforeAll(async () => {
@@ -25,10 +25,10 @@ beforeAll(async () => {
   });
 });
 
-const render = (demo: Parameters<typeof AutotrimDemoPlayer>[0]['demo']): string =>
+const render = (): string =>
   renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <AutotrimDemoPlayer demo={demo} />
+      <AutotrimDemoPlayer demo={AUTOTRIM_DEMO} />
     </I18nextProvider>
   );
 
@@ -42,29 +42,37 @@ const locale = (lng: string, file: string) =>
 
 const autotrim = showcase.autotrimPage;
 
-describe('AutotrimDemoPlayer', () => {
-  it('holds a marked 16:9 slot while the film is not staged', () => {
-    const html = render(null);
+const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/'/g, '&#x27;');
 
-    expect(html).toContain('data-demo-pending');
-    expect(html).toContain('aspect-video');
-    expect(html).toContain(autotrim.demo.pending);
+describe('AutotrimDemoPlayer', () => {
+  it('shows the film’s poster and streams nothing', () => {
+    const html = render();
+
+    expect(html).toContain(AUTOTRIM_DEMO.poster);
     expect(html).not.toContain('<video');
   });
 
-  it('shows the film’s poster, nothing streaming, and credits every clip with its licence', () => {
-    const html = render({
-      ...AUTOTRIM_DEMO_PATHS,
-      credits: [
-        { title: 'An interview', author: 'Someone', license: 'CC BY 4.0', url: 'https://commons.wikimedia.org/x' },
-      ],
-    });
+  it('serves a film and a poster that are in the repo as real bytes, not Git LFS pointers', () => {
+    const publicDir = path.join(import.meta.dirname, '../../../../public');
+    const bytes = (url: string) => readFileSync(path.join(publicDir, url));
 
-    expect(html).not.toContain('data-demo-pending');
-    expect(html).toContain(AUTOTRIM_DEMO_PATHS.poster);
-    expect(html).toContain(autotrim.demo.credits);
-    expect(html).toContain('href="https://commons.wikimedia.org/x"');
-    expect(html).toContain('CC BY 4.0');
+    expect(bytes(AUTOTRIM_DEMO.mp4).subarray(4, 8).toString('latin1')).toBe('ftyp');
+    expect(bytes(AUTOTRIM_DEMO.poster).subarray(8, 12).toString('latin1')).toBe('WEBP');
+  });
+
+  it('credits the clip as its licence asks: title, author, licence, changes, and no endorsement', () => {
+    const html = render();
+
+    for (const credit of AUTOTRIM_DEMO.credits) {
+      expect(html).toContain(`href="${credit.url}"`);
+      expect(html).toContain(credit.title);
+      expect(html).toContain(credit.author);
+      expect(html).toContain(`href="${credit.licenseUrl}"`);
+      expect(html).toContain(credit.license);
+    }
+
+    expect(html).toContain(escaped(autotrim.demo.changes));
+    expect(html).toContain(escaped(autotrim.demo.disclaimer));
   });
 });
 

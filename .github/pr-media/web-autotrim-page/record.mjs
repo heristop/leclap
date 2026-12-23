@@ -1,6 +1,6 @@
 // Records the new /autotrim page for the PR video: one walkthrough capture at 1024x768 (what the evidence template
 // fills a pane with), motion on, so the scroll-driven fold and settle play. The take folds its hesitations away as
-// the page scrolls down and unfolds them as it scrolls back up, the toggle is pressed, then the passes, the numbers,
+// the page scrolls down and unfolds them as it scrolls back up, the toggle is pressed, then the film, the passes, the numbers,
 // the command and the languages. The mouse goes through the engine's pointer recorder (recordCursor), so the capture
 // gets its track: <out>/walk.webm and walk.cursor.json. Step times and focus regions are written into content.json.
 //
@@ -20,6 +20,7 @@ const AFTER = process.env.AFTER ?? 'http://127.0.0.1:5391';
 const SIZE = { width: 1024, height: 768 };
 const CONTENT = path.join(import.meta.dirname, 'content.json');
 const GLIDE_STEPS = 10;
+const LANGUAGES = '#use .settle.mt-16';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tenth = (s) => Math.round(s * 10) / 10;
@@ -108,14 +109,15 @@ await cursor.click(page.getByRole('tab', { name: /autotrimmed/i }), { steps: GLI
 await sleep(1600);
 
 for (const [sel, offset, hold] of [
+  ['#demo', 120, 3400],
   ['#how', 120, 3200],
   ['#quality', 120, 3600],
   ['#use', 120, 3400],
-  ['#use h3', -40, 3400],
+  [LANGUAGES, -40, 3400],
 ]) {
   await glide(page, (await top(page, sel)) + offset, 1800);
   await sleep(300);
-  const target = sel === '#use h3' ? page.locator('#use h3').locator('..') : page.locator(sel).locator('> div').first();
+  const target = sel === LANGUAGES ? page.locator(LANGUAGES) : page.locator(sel).locator('> div').first();
   await step(target);
   const b = await box(target);
   await cursor.move(b.x + Math.min(b.w * 0.5, 600), Math.min(b.y + 60, SIZE.height - 60), { steps: GLIDE_STEPS });

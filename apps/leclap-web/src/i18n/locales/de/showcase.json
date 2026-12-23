@@ -324,12 +324,11 @@
     },
     "demo": {
       "title": "Die Schnitte hören",
-      "subtitle": "Echte Interviews, wie gedreht und dann autotrimmed. Ton an: Der Schnitt, den man nicht hört, ist der ganze Sinn.",
+      "subtitle": "Ein echtes Interview, wie gedreht und dann autotrimmed, im selben Bildausschnitt. Ton an: Es sind die Übergänge, die man prüfen sollte.",
       "name": "Autotrim, vorher und nachher",
-      "placeholder": "Platzhalter",
-      "pending": "Der Vorher-nachher-Film kommt mit der Funktion",
-      "pendingBody": "Echte Interviews von Wikimedia Commons, wie gedreht und dann autotrimmed, mit Ton und Quellenangaben.",
-      "credits": "Material"
+      "credits": "Material",
+      "changes": "Änderungen: ein Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
+      "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und unterstützen es nicht."
     },
     "how": {
       "title": "Whisper zeigt, das Audio entscheidet",
@@ -341,7 +340,7 @@
         },
         "snap": {
           "title": "Einrasten",
-          "body": "Jeder Schnitt wird auf das Audio gelegt, zwischen zwei Energiesenken. Ein Laut ohne ruhige Seite zum Anschließen bleibt drin: Ein echtes Wort wird nie mangels besserer Vermutung geschnitten."
+          "body": "Jeder Schnitt wird auf das Audio gelegt, zwischen zwei Energiesenken. Ein Laut ohne ruhige Seite zum Anschließen bleibt drin, statt das Wort daneben zu riskieren."
         },
         "join": {
           "title": "Verbinden",
@@ -357,20 +356,34 @@
       "found": "Gefundene Verzögerungslaute",
       "precise": "Schnitte, die einen Verzögerungslaut treffen",
       "models": {
-        "base": "Standard. Schneller, und es übersieht mehr.",
-        "small": "Langsamer, und in jeder Spalte besser."
+        "small": "Standard. Langsamer, und in beiden Spalten besser.",
+        "base": "Schneller, und es übersieht etwa die Hälfte."
       },
-      "note": "Französische Clips, ohne Zeiten gezählt, liegen nah dran. Deshalb bleibt es optional, das Modell bleibt Ihre Wahl, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
+      "note": "Im Klartext: Das Standardmodell lässt etwa jeden dritten Verzögerungslaut stehen, und etwa jeder zehnte Schnitt trifft etwas anderes. Deshalb bleibt es optional, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
     },
     "use": {
-      "title": "Ein Flag oder eine Option",
-      "subtitle": "Sprache angeben, --autotrim anhängen: Die geschnittene Kopie liegt neben dem Original, die Liste der Schnitte im Terminal.",
+      "title": "Ein Flag, zwei Aufgaben",
+      "subtitle": "Stille schneiden ist eine Aufgabe, Verzögerungslaute schneiden eine andere. Nehmen Sie eine davon, oder beide für dieselbe Aufnahme.",
+      "goals": {
+        "silences": {
+          "title": "Stille",
+          "body": "Die Ruhe an beiden Enden und die langen Pausen. Ohne Whisper, ohne Modell, in jeder Sprache."
+        },
+        "both": {
+          "title": "Stille und Verzögerungslaute",
+          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Nennen Sie die Sprache, in der Whisper zuhören soll."
+        },
+        "hesitations": {
+          "title": "Nur Verzögerungslaute",
+          "body": "Die Pausen bleiben, wo sie gesetzt wurden. Manche waren Absicht."
+        }
+      },
       "cliLabel": "Terminal",
-      "cliBody": "Für ein Video. Whisper und sein Modell laufen auf diesem Rechner; das Modell einmal mit --download-model holen.",
+      "cliBody": "Die geschnittene Kopie liegt neben dem Original oder dort, wo --out es sagt, die Liste der Schnitte im Terminal. Für Verzögerungslaute läuft Whisper auf diesem Rechner; das Modell einmal mit --download-model holen.",
       "templateLabel": "Template",
-      "templateBody": "In einem Template ist derselbe Schnitt trimSilence.fillers auf einer Footage-Sektion. leclap transcribe fixiert die Schnitte, und jedes Rendering wiederholt sie, ohne Whisper erneut zu starten.",
+      "templateBody": "In einem Template steckt beides in trimSilence auf einer Footage-Sektion: edges und gaps für die Stille, fillers für die Verzögerungslaute. leclap transcribe fixiert deren Schnitte, und jedes Rendering wiederholt sie, ohne Whisper erneut zu starten.",
       "languagesTitle": "Fünf Sprachen, fünf Arten zu zögern",
-      "languagesNote": "Andere Sprachen werden gar nicht geschnitten: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen."
+      "languagesNote": "In jeder anderen Sprache geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen."
     },
     "limits": {
       "title": "Das Kleingedruckte, groß gedruckt",
@@ -380,8 +393,8 @@
         "body": "Nichts wird geschnitten, wenn Sie es nicht verlangen, und ein Template ohne die Option rendert genau wie vorher."
       },
       "language": {
-        "title": "Sie nennen die Sprache.",
-        "body": "Sie ist Pflicht: Englisch, Französisch, Spanisch, Deutsch oder Italienisch."
+        "title": "Verzögerungslaute brauchen eine Sprache.",
+        "body": "Englisch, Französisch, Spanisch, Deutsch oder Italienisch, und Sie nennen sie. Stille braucht keine."
       },
       "local": {
         "title": "Kein Upload.",
@@ -393,12 +406,12 @@
       },
       "check": {
         "title": "Gemessen, nicht garantiert.",
-        "body": "Rechnen Sie ab und zu mit einem übersehenen „äh“, nicht mit einem fehlenden Wort."
+        "body": "Manche Verzögerungslaute bleiben, und ein Schnitt kann das Ende eines Wortes kappen. Die Liste der Schnitte sagt, wo man hinhören sollte."
       }
     },
     "cta": {
       "title": "Dieselbe Aufnahme, weniger „äh“",
-      "body": "Ein Flag in der CLI oder eine Option im Template. Die Verzögerungslaute gehen, die Worte bleiben, und der Ton springt nicht an den Übergängen.",
+      "body": "Ein Flag in der CLI oder eine Option im Template. Die meisten Verzögerungslaute gehen, und Bild und Ton bleiben auf demselben Schnitt.",
       "cli": "CLI-Referenz",
       "template": "Die Template-Option"
     }

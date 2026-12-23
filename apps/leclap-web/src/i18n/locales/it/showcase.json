@@ -324,12 +324,11 @@
     },
     "demo": {
       "title": "Ascolta i tagli",
-      "subtitle": "Interviste vere, come sono state girate e poi con autotrim. Accendi l’audio: il taglio che non si sente è proprio il punto.",
+      "subtitle": "Un’intervista vera, com’è stata girata e poi con autotrim, nella stessa inquadratura. Accendi l’audio: sono le giunzioni la parte da controllare.",
       "name": "Autotrim, prima e dopo",
-      "placeholder": "Segnaposto",
-      "pending": "Il video prima e dopo arriva con la funzione",
-      "pendingBody": "Interviste vere da Wikimedia Commons, come sono state girate e poi con autotrim, con l’audio e i loro crediti.",
-      "credits": "Riprese"
+      "credits": "Riprese",
+      "changes": "Modifiche: un estratto, con le esitazioni tagliate da LeClap e con titoli e sottotitoli aggiunti.",
+      "disclaimer": "Mostrato solo a scopo dimostrativo. Le persone riprese e The Green Interview non sono affiliate a LeClap e non lo sostengono."
     },
     "how": {
       "title": "Whisper indica, l’audio decide",
@@ -341,7 +340,7 @@
         },
         "snap": {
           "title": "Agganciare",
-          "body": "Ogni taglio viene spostato sull’audio, tra due cali di energia. Un’esitazione senza un lato quieto dove unire resta dov’è: una parola vera non si taglia mai per mancanza di un’ipotesi migliore."
+          "body": "Ogni taglio viene spostato sull’audio, tra due cali di energia. Un’esitazione senza un lato quieto dove unire resta dov’è, piuttosto che rischiare la parola accanto."
         },
         "join": {
           "title": "Unire",
@@ -357,20 +356,34 @@
       "found": "Esitazioni trovate",
       "precise": "Tagli che cadono su un’esitazione",
       "models": {
-        "base": "Il predefinito. Più veloce, e ne perde di più.",
-        "small": "Più lento, e migliore su tutto."
+        "small": "Il predefinito. Più lento, e migliore in entrambe le colonne.",
+        "base": "Più veloce, e ne perde circa la metà."
       },
-      "note": "Le clip in francese, contate senza i tempi, danno numeri vicini. Quindi resta da attivare, il modello resta una tua scelta, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
+      "note": "In parole povere: il modello predefinito lascia circa un’esitazione su tre, e circa un taglio su dieci cade su altro. Quindi resta da attivare, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
     },
     "use": {
-      "title": "Un’opzione, e basta",
-      "subtitle": "Indica la lingua e aggiungi --autotrim: la copia tagliata arriva accanto all’originale, e la lista dei tagli nel tuo terminale.",
+      "title": "Un’opzione, due lavori",
+      "subtitle": "Tagliare i silenzi è un lavoro, tagliare le esitazioni è un altro. Chiedi l’uno, l’altro, o entrambi sulla stessa ripresa.",
+      "goals": {
+        "silences": {
+          "title": "Silenzi",
+          "body": "Il vuoto ai due estremi e le pause lunghe. Senza Whisper, senza modello, in qualsiasi lingua."
+        },
+        "both": {
+          "title": "Silenzi ed esitazioni",
+          "body": "Lo stesso, più l’«ehm» che suona forte quanto una parola. Indica la lingua che Whisper deve ascoltare."
+        },
+        "hesitations": {
+          "title": "Solo esitazioni",
+          "body": "Le pause restano dove sono state lasciate. Alcune erano volute."
+        }
+      },
       "cliLabel": "Terminale",
-      "cliBody": "Per un video. Whisper e il suo modello girano su questa macchina; scarica il modello una volta con --download-model.",
+      "cliBody": "La copia tagliata arriva accanto all’originale, o dove dice --out, e la lista dei tagli nel tuo terminale. Per le esitazioni, Whisper gira su questa macchina; scarica il suo modello una volta con --download-model.",
       "templateLabel": "Template",
-      "templateBody": "In un template, lo stesso taglio è trimSilence.fillers su una sezione di girato. leclap transcribe fissa i tagli, e ogni render li ripete senza rilanciare Whisper.",
+      "templateBody": "In un template, tutto sta in trimSilence su una sezione di girato: edges e gaps per i silenzi, fillers per le esitazioni. leclap transcribe fissa i tagli delle esitazioni, e ogni render li ripete senza rilanciare Whisper.",
       "languagesTitle": "Cinque lingue, cinque modi di esitare",
-      "languagesNote": "Le altre lingue non vengono tagliate affatto: non esiste una lista sicura per tutte insieme, visto che «er» in tedesco è un pronome rispettabilissimo."
+      "languagesNote": "In ogni altra lingua i silenzi se ne vanno comunque e le esitazioni restano: non esiste una lista sicura per tutte insieme, visto che «er» in tedesco è un pronome rispettabilissimo."
     },
     "limits": {
       "title": "Le clausole in piccolo, scritte in grande",
@@ -380,8 +393,8 @@
         "body": "Non si taglia nulla se non lo chiedi, e un template senza l’opzione viene renderizzato esattamente come prima."
       },
       "language": {
-        "title": "La lingua la indichi tu.",
-        "body": "È obbligatoria: inglese, francese, spagnolo, tedesco o italiano."
+        "title": "Le esitazioni vogliono una lingua.",
+        "body": "Inglese, francese, spagnolo, tedesco o italiano, e la indichi tu. I silenzi non ne hanno bisogno."
       },
       "local": {
         "title": "Nessun caricamento.",
@@ -393,12 +406,12 @@
       },
       "check": {
         "title": "Misurato, non garantito.",
-        "body": "Aspettati ogni tanto un’esitazione sfuggita, non una parola mancante."
+        "body": "Qualche esitazione resta, e un taglio può smussare la fine di una parola. La lista dei tagli ti dice dove ascoltare."
       }
     },
     "cta": {
       "title": "Stessa ripresa, meno «ehm»",
-      "body": "Un’opzione nella CLI, o un’opzione in un template. Le esitazioni se ne vanno, le parole restano e l’audio non salta alle giunzioni.",
+      "body": "Un’opzione nella CLI, o un’opzione in un template. La maggior parte delle esitazioni se ne va, e immagine e suono restano sullo stesso taglio.",
       "cli": "Riferimento della CLI",
       "template": "L’opzione del template"
     }

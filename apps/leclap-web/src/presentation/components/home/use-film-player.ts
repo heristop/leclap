@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { playWithSound } from '@/lib/landing-sound';
 import { useFilmSound } from '@/presentation/components/film-frame';
 import type { MediaState } from '@/presentation/components/player/use-media-state';
-import { filmPlayback } from './film-playback.logic';
+import { filmPlayback, pressTurnsSoundOn } from './film-playback.logic';
 
 // A landing film's playback and sound policy, as hooks for film-player.tsx: it plays while on screen and rests
 // off-screen, with the landing's one sound, and the first time it is heard it starts over.
@@ -16,6 +16,8 @@ const prefersSaveData = (): boolean =>
 interface FilmPolicy {
   playback: 'ambient' | 'requested';
   startRequested: boolean;
+  /** A film about its sound: the visitor's first press plays it aloud. */
+  audible: boolean;
   inView: boolean;
   suspended: boolean;
   reduced: boolean;
@@ -62,24 +64,6 @@ export function useFilmPlayer(videoRef: RefObject<HTMLVideoElement | null>, poli
     });
   }, [videoRef, inView, held, suspended, reduced, shouldLoad, muted, refuse, startRequested]);
 
-  const togglePlay = () => {
-    const video = videoRef.current;
-
-    if (!video) return;
-
-    if (media.failed) video.load();
-
-    if (video.paused) {
-      setHeld(false);
-      playWithSound(video, !muted, refuse);
-
-      return;
-    }
-
-    setHeld(true);
-    video.pause();
-  };
-
   // The first time the sound comes on from this film's own bar, it starts over inside the click, where every
   // browser allows sound, whether the sound came on through the button or the slider.
   const hearFromTheTop = () => {
@@ -98,6 +82,30 @@ export function useFilmPlayer(videoRef: RefObject<HTMLVideoElement | null>, poli
     toggle();
 
     if (turningOn) hearFromTheTop();
+  };
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+
+    if (!video) return;
+
+    if (media.failed) video.load();
+
+    if (video.paused && pressTurnsSoundOn({ audible: policy.audible, muted, heard: heard.current })) {
+      sound();
+
+      return;
+    }
+
+    if (video.paused) {
+      setHeld(false);
+      playWithSound(video, !muted, refuse);
+
+      return;
+    }
+
+    setHeld(true);
+    video.pause();
   };
 
   const level = (next: number) => {

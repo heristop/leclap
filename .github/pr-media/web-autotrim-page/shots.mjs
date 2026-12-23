@@ -1,6 +1,6 @@
 // Stills of /autotrim: before (the base, where the address is a 404) and after (the branch), at 1440x900 and
 // 390x844, DPR 2, light and dark. After: the hero with the take as filmed, the take autotrimmed (scrolled until the
-// fold is done), then the numbers and the "one flag" sections. Writes PNGs to the output folder.
+// fold is done), then the film, the numbers and the "one flag" sections. Writes PNGs to the output folder.
 //
 // Usage: node shots.mjs <outDir>   with BEFORE (default http://127.0.0.1:5393) and AFTER (http://127.0.0.1:5391)
 // dev servers running (`vite --port <p>` in apps/leclap-web of each worktree).
@@ -54,7 +54,7 @@ for (const [w, viewport] of Object.entries(SIZES)) {
     const strip = await sectionTop(page, '.take-strip');
     await scrollTo(page, Math.max(0, strip - Math.round(viewport.height * 0.22)));
     await page.screenshot({ path: path.join(OUT, `after-fold-${w}-${theme}.png`) });
-    for (const id of ['quality', 'use']) {
+    for (const id of ['demo', 'quality', 'use']) {
       await scrollTo(page, (await sectionTop(page, `#${id}`)) + (w === '390' ? 60 : 100));
       await page.screenshot({ path: path.join(OUT, `after-${id}-${w}-${theme}.png`) });
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
   "ticket": "AUTOTRIM",
-  "summary": "A dedicated /autotrim page presents the hesitation cut, in six languages",
+  "summary": "A dedicated /autotrim page: cut the hesitations, the silences, or both, in six languages",
   "intro": {
     "headline": "CUT THE UM, KEEP THE WORDS"
   },
@@ -16,7 +16,7 @@
       "height": 768,
       "mode": "walkthrough",
       "title": "The /autotrim page",
-      "clipSeconds": 37,
+      "clipSeconds": 43,
       "steps": [
         {
           "at": 0.2,
@@ -59,7 +59,17 @@
           }
         },
         {
-          "at": 17.1,
+          "at": 17.2,
+          "text": "A real interview, before and after, played on request",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 1015,
+            "h": 768
+          }
+        },
+        {
+          "at": 22.9,
           "text": "Three passes: Whisper points, the audio decides",
           "focus": {
             "x": 0,
@@ -69,8 +79,8 @@
           }
         },
         {
-          "at": 22.6,
-          "text": "The measured numbers, from the feature's PR",
+          "at": 28.5,
+          "text": "The measured numbers, for hesitations",
           "focus": {
             "x": 0,
             "y": 0,
@@ -79,8 +89,8 @@
           }
         },
         {
-          "at": 28.5,
-          "text": "One CLI flag, or one template option",
+          "at": 34.4,
+          "text": "One flag, two jobs: silences, hesitations, or both",
           "focus": {
             "x": 0,
             "y": 0,
@@ -89,7 +99,7 @@
           }
         },
         {
-          "at": 34.2,
+          "at": 40.1,
           "text": "Five languages, from the engine's own lexicon",
           "focus": {
             "x": 27,
@@ -102,7 +112,7 @@
       "sides": [
         {
           "capture": "../../../build/autotrim-evidence/walk.webm",
-          "trim": 1.5,
+          "trim": 2.1,
           "pane": {
             "title": "/autotrim, 1024 px, light"
           },

@@ -324,12 +324,11 @@
     },
     "demo": {
       "title": "Ouça os cortes",
-      "subtitle": "Entrevistas reais, como foram gravadas e depois com autotrim. Ligue o som: o corte que não se ouve é justamente a ideia.",
+      "subtitle": "Uma entrevista real, como foi gravada e depois com autotrim, no mesmo enquadramento. Ligue o som: as emendas são a parte que vale conferir.",
       "name": "Autotrim, antes e depois",
-      "placeholder": "Espaço reservado",
-      "pending": "O vídeo de antes e depois chega com o recurso",
-      "pendingBody": "Entrevistas reais do Wikimedia Commons, como foram gravadas e depois com autotrim, com som e os créditos.",
-      "credits": "Imagens"
+      "credits": "Imagens",
+      "changes": "Alterações: um trecho, com as hesitações cortadas pelo LeClap e com títulos e legendas acrescentados.",
+      "disclaimer": "Exibido apenas para demonstração. As pessoas mostradas e The Green Interview não são afiliadas ao LeClap nem o endossam."
     },
     "how": {
       "title": "O Whisper aponta, o áudio decide",
@@ -341,7 +340,7 @@
         },
         "snap": {
           "title": "Encaixar",
-          "body": "Cada corte é levado para o áudio, entre duas quedas de energia. Uma hesitação sem um lado calmo onde emendar fica: uma palavra de verdade nunca é cortada por falta de um palpite melhor."
+          "body": "Cada corte é levado para o áudio, entre duas quedas de energia. Uma hesitação sem um lado calmo onde emendar fica, em vez de arriscar a palavra ao lado."
         },
         "join": {
           "title": "Emendar",
@@ -357,20 +356,34 @@
       "found": "Hesitações encontradas",
       "precise": "Cortes que caem em uma hesitação",
       "models": {
-        "base": "O padrão. Mais rápido, e deixa passar mais.",
-        "small": "Mais lento, e melhor em tudo."
+        "small": "O padrão. Mais lento, e melhor nas duas colunas.",
+        "base": "Mais rápido, e deixa passar cerca de metade."
       },
-      "note": "Os clipes em francês, contados sem os tempos, ficam próximos. Por isso o recurso é opcional, o modelo é escolha sua, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
+      "note": "Em bom português: o modelo padrão deixa cerca de uma hesitação em cada três, e cerca de um corte em cada dez cai em outra coisa. Por isso o recurso é opcional, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
     },
     "use": {
-      "title": "Uma opção, e pronto",
-      "subtitle": "Informe o idioma e acrescente --autotrim: a cópia cortada aparece ao lado do original, e a lista de cortes no seu terminal.",
+      "title": "Uma opção, dois trabalhos",
+      "subtitle": "Cortar os silêncios é um trabalho, cortar as hesitações é outro. Peça um, o outro, ou os dois na mesma tomada.",
+      "goals": {
+        "silences": {
+          "title": "Silêncios",
+          "body": "O vazio nas duas pontas e as pausas longas. Sem Whisper, sem modelo, em qualquer idioma."
+        },
+        "both": {
+          "title": "Silêncios e hesitações",
+          "body": "O mesmo, mais o “hum” que soa tão alto quanto uma palavra. Informe o idioma que o Whisper deve escutar."
+        },
+        "hesitations": {
+          "title": "Só hesitações",
+          "body": "As pausas ficam onde foram deixadas. Algumas eram de propósito."
+        }
+      },
       "cliLabel": "Terminal",
-      "cliBody": "Para um vídeo. O Whisper e o modelo rodam nesta máquina; baixe o modelo uma vez com --download-model.",
+      "cliBody": "A cópia cortada aparece ao lado do original, ou onde --out indicar, e a lista de cortes no seu terminal. Para as hesitações, o Whisper roda nesta máquina; baixe o modelo dele uma vez com --download-model.",
       "templateLabel": "Template",
-      "templateBody": "Em um template, o mesmo corte é trimSilence.fillers em uma seção de filmagem. O leclap transcribe fixa os cortes, e cada render os repete sem rodar o Whisper de novo.",
+      "templateBody": "Em um template, tudo fica em trimSilence, em uma seção de filmagem: edges e gaps para os silêncios, fillers para as hesitações. O leclap transcribe fixa os cortes de hesitações, e cada render os repete sem rodar o Whisper de novo.",
       "languagesTitle": "Cinco idiomas, cinco jeitos de hesitar",
-      "languagesNote": "O português ainda não está entre eles, e os outros idiomas não recebem corte nenhum: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão."
+      "languagesNote": "O português ainda não está entre eles. Em qualquer outro idioma os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão."
     },
     "limits": {
       "title": "As letras miúdas, em letras grandes",
@@ -380,8 +393,8 @@
         "body": "Nada é cortado sem você pedir, e um template sem a opção renderiza exatamente como antes."
       },
       "language": {
-        "title": "Você informa o idioma.",
-        "body": "É obrigatório: inglês, francês, espanhol, alemão ou italiano."
+        "title": "Hesitações precisam de um idioma.",
+        "body": "Inglês, francês, espanhol, alemão ou italiano, e é você quem informa. Silêncios não precisam de nenhum."
       },
       "local": {
         "title": "Sem upload.",
@@ -393,12 +406,12 @@
       },
       "check": {
         "title": "Medido, não garantido.",
-        "body": "Conte com uma hesitação escapando de vez em quando, não com uma palavra faltando."
+        "body": "Algumas hesitações ficam, e um corte pode aparar o fim de uma palavra. A lista de cortes diz onde ouvir com atenção."
       }
     },
     "cta": {
       "title": "A mesma tomada, menos “hum”",
-      "body": "Uma opção na CLI, ou uma opção em um template. As hesitações saem, as palavras ficam e o som não pula nas emendas.",
+      "body": "Uma opção na CLI, ou uma opção em um template. A maioria das hesitações sai, e a imagem e o som continuam no mesmo corte.",
       "cli": "Referência da CLI",
       "template": "A opção do template"
     }

@@ -10,6 +10,7 @@ import { AUTOTRIM_DEMO } from '@/presentation/components/autotrim/autotrim-demo'
 import { AutotrimDemoPlayer } from '@/presentation/components/autotrim/autotrim-demo-player';
 import {
   AutotrimFinePrint,
+  AutotrimGoals,
   AutotrimLanguages,
   AutotrimQuality,
   AutotrimSteps,
@@ -114,6 +115,7 @@ export const Autotrim = () => {
           subtitle={t('use.subtitle')}
           intro={
             <>
+              <AutotrimGoals />
               <AutotrimUse />
               <AutotrimLanguages />
             </>

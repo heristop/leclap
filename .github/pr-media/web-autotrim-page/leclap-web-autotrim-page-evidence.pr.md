@@ -1,6 +1,6 @@
 ### Evidence: AUTOTRIM
 
-A dedicated /autotrim page presents the hesitation cut, in six languages
+A dedicated /autotrim page: cut the hesitations, the silences, or both, in six languages
 
 Walkthrough of autotrim.
 

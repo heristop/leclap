@@ -324,12 +324,11 @@
     },
     "demo": {
       "title": "Escucha los cortes",
-      "subtitle": "Entrevistas reales, tal como se grabaron y después con autotrim. Activa el sonido: el corte que no se oye es justo la idea.",
+      "subtitle": "Una entrevista real, tal como se grabó y después con autotrim, en el mismo encuadre. Activa el sonido: lo que hay que comprobar son los empalmes.",
       "name": "Autotrim, antes y después",
-      "placeholder": "Marcador de posición",
-      "pending": "El vídeo de antes y después llega con la función",
-      "pendingBody": "Entrevistas reales de Wikimedia Commons, tal como se grabaron y después con autotrim, con sonido y sus créditos.",
-      "credits": "Imágenes"
+      "credits": "Imágenes",
+      "changes": "Cambios: un extracto, con las vacilaciones cortadas por LeClap y con títulos y subtítulos añadidos.",
+      "disclaimer": "Se muestra solo como demostración. Las personas que aparecen y The Green Interview no están afiliadas a LeClap ni lo respaldan."
     },
     "how": {
       "title": "Whisper señala, el audio decide",
@@ -341,7 +340,7 @@
         },
         "snap": {
           "title": "Ajustar",
-          "body": "Cada corte se coloca sobre el audio, entre dos valles de energía. Una vacilación sin un lado tranquilo donde empalmar se queda: nunca se corta una palabra real a falta de una suposición mejor."
+          "body": "Cada corte se coloca sobre el audio, entre dos valles de energía. Una vacilación sin un lado tranquilo donde empalmar se queda, antes que arriesgar la palabra de al lado."
         },
         "join": {
           "title": "Empalmar",
@@ -357,20 +356,34 @@
       "found": "Vacilaciones encontradas",
       "precise": "Cortes que caen en una vacilación",
       "models": {
-        "base": "El predeterminado. Más rápido, y se le escapan más.",
-        "small": "Más lento, y mejor en todo."
+        "small": "El predeterminado. Más lento, y mejor en ambas columnas.",
+        "base": "Más rápido, y se le escapa cerca de la mitad."
       },
-      "note": "Los clips en francés, contados sin tiempos, dan cifras parecidas. Por eso hay que activarlo, el modelo lo eliges tú, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
+      "note": "Dicho claro: el modelo predeterminado deja cerca de una vacilación de cada tres, y cerca de un corte de cada diez cae en otra cosa. Por eso hay que activarlo, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
     },
     "use": {
-      "title": "Una opción, y listo",
-      "subtitle": "Indica el idioma y añade --autotrim: la copia recortada aparece junto al original, y la lista de cortes en tu terminal.",
+      "title": "Una opción, dos trabajos",
+      "subtitle": "Cortar los silencios es un trabajo, cortar las vacilaciones es otro. Pide uno, el otro, o los dos en la misma toma.",
+      "goals": {
+        "silences": {
+          "title": "Silencios",
+          "body": "El silencio en ambos extremos y las pausas largas. Sin Whisper, sin modelo, en cualquier idioma."
+        },
+        "both": {
+          "title": "Silencios y vacilaciones",
+          "body": "Lo mismo, más el «eh» que suena tan fuerte como una palabra. Indica el idioma que Whisper debe escuchar."
+        },
+        "hesitations": {
+          "title": "Solo vacilaciones",
+          "body": "Las pausas se quedan donde estaban. Algunas eran a propósito."
+        }
+      },
       "cliLabel": "Terminal",
-      "cliBody": "Para un vídeo. Whisper y su modelo se ejecutan en esta máquina; descarga el modelo una vez con --download-model.",
+      "cliBody": "La copia recortada aparece junto al original, o donde diga --out, y la lista de cortes en tu terminal. Para las vacilaciones, Whisper se ejecuta en esta máquina; descarga su modelo una vez con --download-model.",
       "templateLabel": "Plantilla",
-      "templateBody": "En una plantilla, el mismo corte es trimSilence.fillers en una sección de metraje. leclap transcribe fija los cortes, y cada render los repite sin volver a ejecutar Whisper.",
+      "templateBody": "En una plantilla, todo va en trimSilence, en una sección de metraje: edges y gaps para los silencios, fillers para las vacilaciones. leclap transcribe fija los cortes de vacilaciones, y cada render los repite sin volver a ejecutar Whisper.",
       "languagesTitle": "Cinco idiomas, cinco formas de dudar",
-      "languagesNote": "Los demás idiomas no se cortan en absoluto: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán."
+      "languagesNote": "En cualquier otro idioma los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán."
     },
     "limits": {
       "title": "La letra pequeña, en grande",
@@ -380,8 +393,8 @@
         "body": "No se corta nada si no lo pides, y una plantilla sin la opción se renderiza exactamente igual que antes."
       },
       "language": {
-        "title": "Tú indicas el idioma.",
-        "body": "Es obligatorio: inglés, francés, español, alemán o italiano."
+        "title": "Las vacilaciones necesitan un idioma.",
+        "body": "Inglés, francés, español, alemán o italiano, y lo indicas tú. Los silencios no necesitan ninguno."
       },
       "local": {
         "title": "Sin subidas.",
@@ -393,12 +406,12 @@
       },
       "check": {
         "title": "Medido, no garantizado.",
-        "body": "Cuenta con alguna vacilación que se escape, no con una palabra que falte."
+        "body": "Algunas vacilaciones se quedan, y un corte puede recortar el final de una palabra. La lista de cortes te dice dónde escuchar."
       }
     },
     "cta": {
       "title": "La misma toma, menos «eh»",
-      "body": "Una opción en la CLI o una opción en una plantilla. Las vacilaciones se van, las palabras se quedan y el sonido no salta en los empalmes.",
+      "body": "Una opción en la CLI o una opción en una plantilla. La mayoría de las vacilaciones se van, y la imagen y el sonido siguen en el mismo corte.",
       "cli": "Referencia de la CLI",
       "template": "La opción de la plantilla"
     }

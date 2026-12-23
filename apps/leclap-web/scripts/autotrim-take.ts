@@ -29,6 +29,8 @@ const LEVELS = 30;
 /** Quiet around every extract, so one never runs into the next. */
 const GAP = 0.35;
 const FADE = 0.02;
+/** Each join takes this much more on both sides than the printed cut, for its crossfade. */
+const JOIN = 0.005;
 /** The same on both sides, and short of clipping. */
 const GAIN_DB = 3;
 
@@ -64,9 +66,9 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
 const take = argument('--take');
 const { passage, cards } = JSON.parse(readFileSync(argument('--words'), 'utf8')) as FilmData;
 const words = cards.flatMap(({ lines }) => lines.flat()).map(({ text, start }) => ({ text, start }));
-const cuts = (JSON.parse(readFileSync(path.join(take, 'cuts.json'), 'utf8')) as TakeCut[]).filter(
-  (cut) => cut.to <= passage.end
-);
+const cuts = (JSON.parse(readFileSync(path.join(take, 'cuts.json'), 'utf8')) as TakeCut[])
+  .filter((cut) => cut.to <= passage.end)
+  .map((cut) => ({ ...cut, from: round(cut.from - JOIN), to: round(cut.to + JOIN) }));
 const filmed = pcmOf(path.join(take, 'excerpt.mp4'));
 const trimmed = pcmOf(path.join(take, 'excerpt.trimmed.mp4'));
 

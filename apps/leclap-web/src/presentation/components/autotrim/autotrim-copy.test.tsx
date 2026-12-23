@@ -1,7 +1,6 @@
 // @vitest-environment node
-// The autotrim page's copy and its film slot: the demo player shows the
-// film on request, with its credits, its changes and its disclaimer; every language carries every key of the English bundle (the i18n keys are not
-// type-checked, so a missing one would render its key), and every language's take has hesitations to cut.
+// The film slot shows its film on request with its credits, the language list follows the engine's lexicon, and every
+// locale carries every key: i18n keys are not type-checked, so a missing one would render its key.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -13,6 +12,8 @@ import home from '@/i18n/locales/en/home.json';
 import { LOCALE_CODES } from '@/config/site';
 import { AutotrimDemoPlayer } from './autotrim-demo-player';
 import { AUTOTRIM_DEMO } from './autotrim-demo';
+import { AutotrimLanguages } from './autotrim-sections';
+import { AUTOTRIM_LANGUAGES, type AutotrimLanguage } from './autotrim-content';
 import { parseTake } from './take-strip.logic';
 
 beforeAll(async () => {
@@ -73,6 +74,36 @@ describe('AutotrimDemoPlayer', () => {
 
     expect(html).toContain(escaped(autotrim.demo.changes));
     expect(html).toContain(escaped(autotrim.demo.disclaimer));
+  });
+});
+
+describe('AutotrimLanguages', () => {
+  const list = (languages?: readonly AutotrimLanguage[]) =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AutotrimLanguages languages={languages} />
+      </I18nextProvider>
+    );
+
+  it('lists every language of the engine with its sounds, and marks the measured one', () => {
+    const html = list();
+
+    expect(html.match(/<li/g)).toHaveLength(AUTOTRIM_LANGUAGES.length);
+
+    for (const word of AUTOTRIM_LANGUAGES.flatMap(({ always }) => always)) expect(html).toContain(`>${word}<`);
+
+    expect(html.match(new RegExp(`>${autotrim.use.languagesMeasured}<`, 'g'))).toHaveLength(1);
+  });
+
+  it('explains the context-dependent sounds only when there are some', () => {
+    const english: AutotrimLanguage = { code: 'en', always: ['um'], inContext: [], measured: true };
+
+    expect(list([english])).not.toContain(autotrim.use.languagesInContext);
+
+    const html = list([{ ...english, inContext: ['ah'] }]);
+
+    expect(html).toContain('>ah<');
+    expect(html).toContain(autotrim.use.languagesInContext);
   });
 });
 

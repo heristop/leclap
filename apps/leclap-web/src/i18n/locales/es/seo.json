@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim: corta los «eh» de un vídeo a cámara",
-    "description": "El autotrim de LeClap encuentra las vacilaciones con un Whisper local y las corta de la imagen y del sonido, con un fundido de 10 ms en cada empalme. Cinco idiomas, sin subidas."
+    "description": "El autotrim de LeClap encuentra las vacilaciones con un Whisper local y las corta de la imagen y del sonido, con un fundido de 10 ms en cada empalme. En tu máquina, sin subidas."
   }
 }

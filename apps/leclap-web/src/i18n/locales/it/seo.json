@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim: taglia gli «ehm» da un video parlato",
-    "description": "L’autotrim di LeClap trova le esitazioni con un Whisper locale e le taglia da immagine e suono, con una dissolvenza di 10 ms a ogni giunzione. Cinque lingue, nessun caricamento."
+    "description": "L’autotrim di LeClap trova le esitazioni con un Whisper locale e le taglia da immagine e suono, con una dissolvenza di 10 ms a ogni giunzione. Sul tuo computer, nessun caricamento."
   }
 }

@@ -1,5 +1,7 @@
 // The facts /autotrim states, kept out of the copy so every language shows the same figures.
 
+import { FILLER_LEXICON } from 'ffmpeg-video-composer/src/core/footage/fillers.ts';
+
 /** The three passes, in the order they run. */
 export const AUTOTRIM_STEPS = ['spot', 'snap', 'join'] as const;
 
@@ -18,6 +20,26 @@ export const AUTOTRIM_QUALITY = [
   { model: 'small', found: 0.65, precise: 0.91 },
   { model: 'base', found: 0.52, precise: 0.87 },
 ] as const;
+
+export interface AutotrimLanguage {
+  code: string;
+  /** Sounds that are always a hesitation. */
+  always: readonly string[];
+  /** Sounds that can also be a word or a reaction, cut only when the context says otherwise. */
+  inContext: readonly string[];
+  /** Whether the figures of `AUTOTRIM_QUALITY` were measured on this language. */
+  measured: boolean;
+}
+
+const MEASURED: ReadonlySet<string> = new Set(['en']);
+
+/** Read from the engine's lexicon, so the page cannot promise a sound the engine does not know. */
+export const AUTOTRIM_LANGUAGES: readonly AutotrimLanguage[] = Object.entries(FILLER_LEXICON).map(([code, always]) => ({
+  code,
+  always,
+  inContext: [],
+  measured: MEASURED.has(code),
+}));
 
 /** The CLI reference; the template option is documented in docs/template-configuration.md. */
 export const AUTOTRIM_DOCS_URL = '/doc/cli';

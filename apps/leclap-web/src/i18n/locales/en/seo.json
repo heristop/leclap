@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim: cut “um” and “uh” out of a talking-head video",
-    "description": "LeClap’s autotrim finds spoken hesitations with a local Whisper run and cuts them out of the picture and the sound, with a 10 ms crossfade at each join. Five languages, no upload."
+    "description": "LeClap’s autotrim finds spoken hesitations with a local Whisper run and cuts them out of the picture and the sound, with a 10 ms crossfade at each join. On your machine, no upload."
   }
 }

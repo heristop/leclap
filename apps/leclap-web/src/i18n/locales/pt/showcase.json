@@ -371,7 +371,7 @@
         },
         "both": {
           "title": "Silêncios e hesitações",
-          "body": "O mesmo, mais o “hum” que soa tão alto quanto uma palavra. Informe o idioma falado."
+          "body": "O mesmo, mais o “hum” que soa tão alto quanto uma palavra. Quem procura é o Whisper."
         },
         "hesitations": {
           "title": "Só hesitações",
@@ -382,8 +382,10 @@
       "cliBody": "A cópia cortada aparece ao lado do original, ou onde --out indicar, e a lista de cortes no seu terminal. Para as hesitações, o Whisper roda nesta máquina; baixe o modelo dele uma vez com --download-model.",
       "templateLabel": "Template",
       "templateBody": "Em um template, tudo fica em trimSilence, em uma seção de filmagem: edges e gaps para os silêncios, fillers para as hesitações. O leclap transcribe fixa os cortes de hesitações, e cada render os repete sem rodar o Whisper de novo.",
-      "languagesTitle": "Cinco idiomas, cinco jeitos de hesitar",
-      "languagesNote": "O português ainda não está entre eles. Em qualquer outro idioma os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão."
+      "languagesTitle": "Cada idioma hesita do seu jeito",
+      "languagesNote": "Por enquanto, só o inglês foi conferido com gravações anotadas, e os números acima são do inglês. Em um idioma fora da lista os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão.",
+      "languagesMeasured": "Medido",
+      "languagesInContext": "Cortado só quando o contexto indica uma hesitação"
     },
     "limits": {
       "title": "As letras miúdas, em letras grandes",
@@ -393,8 +395,8 @@
         "body": "Nada é cortado sem você pedir, e um template sem a opção renderiza exatamente como antes."
       },
       "language": {
-        "title": "Hesitações precisam de um idioma.",
-        "body": "Inglês, francês, espanhol, alemão ou italiano, e é você quem informa. Silêncios não precisam de nenhum."
+        "title": "As hesitações dependem do idioma.",
+        "body": "Elas são cortadas nos idiomas da lista acima. Os silêncios, em qualquer idioma."
       },
       "local": {
         "title": "Sem upload.",

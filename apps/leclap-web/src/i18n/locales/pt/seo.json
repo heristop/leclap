@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim: corte os “hum” de um vídeo falado",
-    "description": "O autotrim do LeClap encontra as hesitações com um Whisper local e as corta da imagem e do som, com um crossfade de 10 ms em cada emenda. Cinco idiomas, sem upload."
+    "description": "O autotrim do LeClap encontra as hesitações com um Whisper local e as corta da imagem e do som, com um crossfade de 10 ms em cada emenda. Na sua máquina, sem upload."
   }
 }

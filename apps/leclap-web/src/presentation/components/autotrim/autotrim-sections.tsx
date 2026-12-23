@@ -1,8 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { FILLER_LEXICON } from 'ffmpeg-video-composer/src/core/footage/fillers.ts';
 import { CodeBlock } from '@/presentation/components/home/code-block';
 import { Settle } from '@/presentation/components/home/settle';
-import { AUTOTRIM_GOALS, AUTOTRIM_QUALITY, AUTOTRIM_STEPS } from './autotrim-content';
+import {
+  AUTOTRIM_GOALS,
+  AUTOTRIM_LANGUAGES,
+  AUTOTRIM_QUALITY,
+  AUTOTRIM_STEPS,
+  type AutotrimLanguage,
+} from './autotrim-content';
 
 /** The three passes, numbered because the order is the point. */
 export const AutotrimSteps = () => {
@@ -163,8 +168,13 @@ export const AutotrimUse = () => {
   );
 };
 
-/** The hesitations come from the engine's lexicon, so the page cannot promise a word the engine does not know. */
-export const AutotrimLanguages = () => {
+const ALWAYS_CUT =
+  'rounded-md border border-transparent bg-secondary-500/10 px-2 py-0.5 text-sm text-secondary-700 dark:bg-secondary-400/15 dark:text-secondary-200';
+const CUT_IN_CONTEXT =
+  'rounded-md border border-dashed border-secondary-500/60 px-2 py-0.5 text-sm text-secondary-700 dark:border-secondary-400/60 dark:text-secondary-200';
+
+/** One row per language, so the list stays readable however many the engine knows. */
+export const AutotrimLanguages = ({ languages = AUTOTRIM_LANGUAGES }: { languages?: readonly AutotrimLanguage[] }) => {
   const { t, i18n } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use' });
   const names = new Intl.DisplayNames([i18n.resolvedLanguage ?? 'en'], { type: 'language' });
 
@@ -173,16 +183,21 @@ export const AutotrimLanguages = () => {
       <h3 className="text-center font-display text-2xl font-bold uppercase tracking-[0.02em] text-balance">
         {t('languagesTitle')}
       </h3>
-      <ul className="mx-auto mt-8 grid max-w-5xl gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
-        {Object.entries(FILLER_LEXICON).map(([code, words]) => (
-          <li key={code} lang={code} className="border-t border-divider pt-4">
-            <p className="text-base font-semibold capitalize">{names.of(code)}</p>
-            <p className="mt-2 flex flex-wrap gap-1.5">
-              {words.map((word) => (
-                <span
-                  key={word}
-                  className="rounded-md bg-secondary-500/10 px-2 py-0.5 text-sm text-secondary-700 dark:bg-secondary-400/15 dark:text-secondary-200"
-                >
+      <ul className="mx-auto mt-8 grid max-w-4xl gap-x-12 md:grid-cols-2">
+        {languages.map(({ code, always, inContext, measured }) => (
+          <li key={code} className="flex items-baseline gap-4 border-t border-divider py-3">
+            <p className="w-28 shrink-0 text-base">
+              <span className="font-semibold capitalize">{names.of(code)}</span>
+              {measured && <span className="block text-sm text-muted-foreground">{t('languagesMeasured')}</span>}
+            </p>
+            <p lang={code} className="flex min-w-0 flex-wrap gap-1.5">
+              {always.map((word) => (
+                <span key={word} className={ALWAYS_CUT}>
+                  {word}
+                </span>
+              ))}
+              {inContext.map((word) => (
+                <span key={word} className={CUT_IN_CONTEXT}>
                   {word}
                 </span>
               ))}
@@ -190,6 +205,12 @@ export const AutotrimLanguages = () => {
           </li>
         ))}
       </ul>
+      {languages.some(({ inContext }) => inContext.length > 0) && (
+        <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <span aria-hidden="true" className="h-4 w-6 shrink-0 rounded border border-dashed border-secondary-500/60" />
+          {t('languagesInContext')}
+        </p>
+      )}
       <p className="mx-auto mt-8 max-w-2xl text-center text-base leading-relaxed text-muted-foreground text-pretty">
         {t('languagesNote')}
       </p>

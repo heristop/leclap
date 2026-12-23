@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim : coupez les « euh » d’une vidéo face caméra",
-    "description": "L’autotrim de LeClap repère les hésitations avec un Whisper local et les coupe dans l’image et le son, avec un fondu de 10 ms à chaque raccord. Cinq langues, aucun envoi."
+    "description": "L’autotrim de LeClap repère les hésitations avec un Whisper local et les coupe dans l’image et le son, avec un fondu de 10 ms à chaque raccord. Sur votre machine, sans aucun envoi."
   }
 }

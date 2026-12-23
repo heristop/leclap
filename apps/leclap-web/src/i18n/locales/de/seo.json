@@ -34,6 +34,6 @@
   },
   "autotrim": {
     "title": "Autotrim: „äh“ und „ähm“ aus Videos schneiden",
-    "description": "Autotrim von LeClap findet Verzögerungslaute mit einem lokalen Whisper-Lauf und schneidet sie aus Bild und Ton, mit 10 ms Überblendung an jedem Übergang. Fünf Sprachen, kein Upload."
+    "description": "Autotrim von LeClap findet Verzögerungslaute mit einem lokalen Whisper-Lauf und schneidet sie aus Bild und Ton, mit 10 ms Überblendung an jedem Übergang. Auf Ihrem Rechner, ohne Upload."
   }
 }

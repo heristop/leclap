@@ -371,7 +371,7 @@
         },
         "both": {
           "title": "Silencios y vacilaciones",
-          "body": "Lo mismo, más el «eh» que suena tan fuerte como una palabra. Indica en qué idioma se habla."
+          "body": "Lo mismo, más el «eh» que suena tan fuerte como una palabra. De eso se encarga Whisper."
         },
         "hesitations": {
           "title": "Solo vacilaciones",
@@ -382,8 +382,10 @@
       "cliBody": "La copia recortada aparece junto al original, o donde diga --out, y la lista de cortes en tu terminal. Para las vacilaciones, Whisper se ejecuta en esta máquina; descarga su modelo una vez con --download-model.",
       "templateLabel": "Plantilla",
       "templateBody": "En una plantilla, todo va en trimSilence, en una sección de metraje: edges y gaps para los silencios, fillers para las vacilaciones. leclap transcribe fija los cortes de vacilaciones, y cada render los repite sin volver a ejecutar Whisper.",
-      "languagesTitle": "Cinco idiomas, cinco formas de dudar",
-      "languagesNote": "En cualquier otro idioma los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán."
+      "languagesTitle": "Cada idioma duda a su manera",
+      "languagesNote": "Por ahora solo el inglés se ha comprobado con grabaciones anotadas, y las cifras de arriba son del inglés. En un idioma que no está en la lista los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán.",
+      "languagesMeasured": "Medido",
+      "languagesInContext": "Solo se corta si el contexto indica una vacilación"
     },
     "limits": {
       "title": "La letra pequeña, en grande",
@@ -393,8 +395,8 @@
         "body": "No se corta nada si no lo pides, y una plantilla sin la opción se renderiza exactamente igual que antes."
       },
       "language": {
-        "title": "Las vacilaciones necesitan un idioma.",
-        "body": "Inglés, francés, español, alemán o italiano, y lo indicas tú. Los silencios no necesitan ninguno."
+        "title": "Las vacilaciones dependen del idioma.",
+        "body": "Se cortan en los idiomas de la lista de arriba. Los silencios, en cualquiera."
       },
       "local": {
         "title": "Sin subidas.",

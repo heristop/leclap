@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { AUTOTRIM_LANGUAGES } from '@/presentation/components/autotrim/autotrim-content';
 import { renderMarketing } from '../../scripts/render-marketing';
 import { FAQ_IDS } from './faq';
 import { LOCALE_CODES, LOCALIZED_ROUTES, type Language } from './site';
@@ -324,7 +325,11 @@ describe('autotrim page', () => {
     const html = pages.en['/autotrim'];
     const rendered = html.replace(/<[^>]+>/g, '');
     const { line, ...strip } = autotrim.strip;
-    const strings = leaves({ ...autotrim, strip }).filter((text) => !text.includes('{{'));
+    // The legend of the context-dependent sounds shows once the engine lists some.
+    const legend = AUTOTRIM_LANGUAGES.some(({ inContext }) => inContext.length > 0)
+      ? ''
+      : autotrim.use.languagesInContext;
+    const strings = leaves({ ...autotrim, strip }).filter((text) => !text.includes('{{') && text !== legend);
 
     for (const text of strings) {
       expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);

@@ -371,7 +371,7 @@
         },
         "both": {
           "title": "Stille und Verzögerungslaute",
-          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Geben Sie an, welche Sprache gesprochen wird."
+          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Danach sucht Whisper."
         },
         "hesitations": {
           "title": "Nur Verzögerungslaute",
@@ -382,8 +382,10 @@
       "cliBody": "Die geschnittene Kopie liegt neben dem Original oder dort, wo --out es sagt, die Liste der Schnitte im Terminal. Für Verzögerungslaute läuft Whisper auf diesem Rechner; das Modell einmal mit --download-model holen.",
       "templateLabel": "Template",
       "templateBody": "In einem Template steckt beides in trimSilence auf einer Footage-Sektion: edges und gaps für die Stille, fillers für die Verzögerungslaute. leclap transcribe fixiert deren Schnitte, und jedes Rendering wiederholt sie, ohne Whisper erneut zu starten.",
-      "languagesTitle": "Fünf Sprachen, fünf Arten zu zögern",
-      "languagesNote": "In jeder anderen Sprache geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen."
+      "languagesTitle": "Jede Sprache zögert anders",
+      "languagesNote": "Bisher wurde nur Englisch an annotierten Aufnahmen geprüft, und die Zahlen oben gelten für Englisch. In einer Sprache, die hier fehlt, geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen.",
+      "languagesMeasured": "Gemessen",
+      "languagesInContext": "Nur geschnitten, wenn der Kontext ein Zögern zeigt"
     },
     "limits": {
       "title": "Das Kleingedruckte, groß gedruckt",
@@ -393,8 +395,8 @@
         "body": "Nichts wird geschnitten, wenn Sie es nicht verlangen, und ein Template ohne die Option rendert genau wie vorher."
       },
       "language": {
-        "title": "Verzögerungslaute brauchen eine Sprache.",
-        "body": "Englisch, Französisch, Spanisch, Deutsch oder Italienisch, und Sie nennen sie. Stille braucht keine."
+        "title": "Verzögerungslaute hängen von der Sprache ab.",
+        "body": "Geschnitten werden sie in den oben genannten Sprachen. Stille geht in jeder Sprache."
       },
       "local": {
         "title": "Kein Upload.",

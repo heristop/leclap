@@ -304,8 +304,8 @@
   "guidesBody": "Regardez un exemple, puis téléchargez son JSON et rendez-le vous-même.",
   "autotrimPage": {
     "hero": {
-      "title": "Coupez les « euh ». Gardez les mots.",
-      "tagline": "Personne n’a jamais fini une vidéo face caméra en regrettant qu’il n’y ait pas plus de « heu ». Autotrim coupe les hésitations dans l’image et dans le son à la fois : Whisper les trouve, LeClap les coupe, sur votre machine.",
+      "title": "Coupez les « euh ». Gardez les mots.",
+      "tagline": "Personne n’a jamais fini une vidéo face caméra en regrettant qu’il n’y ait pas plus de « heu ». Autotrim coupe les hésitations dans l’image et dans le son à la fois : Whisper les trouve, LeClap les coupe, sur votre machine.",
       "listen": "Écoutez la différence",
       "use": "Lancez-le sur une vidéo"
     },
@@ -324,15 +324,15 @@
     },
     "demo": {
       "title": "Écoutez les coupes",
-      "subtitle": "Une vraie interview, avant puis après autotrim, dans le même cadre. Mettez le son : ce sont les raccords qu’il faut écouter.",
+      "subtitle": "Une vraie interview, avant puis après autotrim, dans le même cadre. Mettez le son : ce sont les raccords qu’il faut écouter.",
       "name": "Autotrim, avant et après",
       "credits": "Images",
-      "changes": "Modifications : un extrait, dont LeClap a coupé les hésitations, avec des titres et des sous-titres ajoutés.",
+      "changes": "Modifications : un extrait, dont LeClap a coupé les hésitations, avec des titres et des sous-titres ajoutés.",
       "disclaimer": "Extrait présenté à titre de démonstration uniquement. Les personnes filmées et The Green Interview ne sont pas affiliés à LeClap et ne le cautionnent pas."
     },
     "how": {
       "title": "Whisper montre, l’audio décide",
-      "subtitle": "Whisper est une bonne oreille et un piètre chronomètre : il dit seulement où regarder. L’endroit de la coupe, c’est la forme d’onde qui le décide.",
+      "subtitle": "Whisper est une bonne oreille et un piètre chronomètre : il dit seulement où regarder. L’endroit de la coupe, c’est la forme d’onde qui le décide.",
       "steps": {
         "spot": {
           "title": "Repérer",
@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Des chiffres honnêtes",
-      "subtitle": "Il préfère laisser un « euh » que couper un mot. Mesuré sur dix extraits de podcasts en anglais, annotés à la main.",
+      "subtitle": "Il préfère laisser un « euh » que couper un mot. Mesuré sur dix extraits de podcasts en anglais, annotés à la main.",
       "caption": "Qualité d’Autotrim selon le modèle Whisper",
       "model": "Modèle",
       "found": "Hésitations trouvées",
@@ -359,7 +359,7 @@
         "small": "Par défaut. Plus lent, et meilleur sur les deux plans.",
         "base": "Plus rapide, et il en rate environ la moitié."
       },
-      "note": "En clair : le modèle par défaut laisse environ une hésitation sur trois, et environ une coupe sur dix tombe sur autre chose. La fonction reste donc à activer, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
+      "note": "En clair : le modèle par défaut laisse environ une hésitation sur trois, et environ une coupe sur dix tombe sur autre chose. La fonction reste donc à activer, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
     },
     "use": {
       "title": "Une option, deux usages",
@@ -371,7 +371,7 @@
         },
         "both": {
           "title": "Silences et hésitations",
-          "body": "Pareil, plus les « euh », qui s’entendent autant qu’un mot. Indiquez à Whisper la langue parlée."
+          "body": "Pareil, plus les « euh », qui s’entendent autant qu’un mot. C’est Whisper qui les repère."
         },
         "hesitations": {
           "title": "Les hésitations seulement",
@@ -379,11 +379,13 @@
         }
       },
       "cliLabel": "Terminal",
-      "cliBody": "La copie coupée arrive à côté de l’original, ou là où --out l’indique, et la liste des coupes dans votre terminal. Pour les hésitations, Whisper tourne sur cette machine ; récupérez son modèle une fois avec --download-model.",
+      "cliBody": "La copie coupée arrive à côté de l’original, ou là où --out l’indique, et la liste des coupes dans votre terminal. Pour les hésitations, Whisper tourne sur cette machine ; récupérez son modèle une fois avec --download-model.",
       "templateLabel": "Template",
-      "templateBody": "Dans un template, tout passe par trimSilence sur une section de rushes : edges et gaps pour les silences, fillers pour les hésitations. leclap transcribe fige les coupes d’hésitations, et chaque rendu les rejoue sans relancer Whisper.",
-      "languagesTitle": "Cinq langues, cinq façons d’hésiter",
-      "languagesNote": "Dans toute autre langue, les silences partent quand même et les hésitations restent : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand."
+      "templateBody": "Dans un template, tout passe par trimSilence sur une section de rushes : edges et gaps pour les silences, fillers pour les hésitations. leclap transcribe fige les coupes d’hésitations, et chaque rendu les rejoue sans relancer Whisper.",
+      "languagesTitle": "À chaque langue ses hésitations",
+      "languagesNote": "Pour l’instant, seul l’anglais a été vérifié sur des enregistrements annotés, et les chiffres plus haut portent sur l’anglais. Dans une langue absente de la liste, les silences partent quand même et les hésitations restent : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand.",
+      "languagesMeasured": "Mesuré",
+      "languagesInContext": "Coupé seulement si le contexte indique une hésitation"
     },
     "limits": {
       "title": "Les petites lignes, en gros",
@@ -393,12 +395,12 @@
         "body": "Rien n’est coupé sans que vous le demandiez, et un template qui ne l’utilise pas se rend exactement comme avant."
       },
       "language": {
-        "title": "Pour les hésitations, il faut une langue.",
-        "body": "Anglais, français, espagnol, allemand ou italien, à vous de l’indiquer. Pour les silences, pas besoin."
+        "title": "Les hésitations dépendent de la langue.",
+        "body": "Elles sont coupées dans les langues de la liste ci-dessus. Les silences, dans toutes."
       },
       "local": {
         "title": "Aucun envoi.",
-        "body": "Whisper tourne sur votre machine via whisper.cpp ; l’audio n’en sort jamais."
+        "body": "Whisper tourne sur votre machine via whisper.cpp ; l’audio n’en sort jamais."
       },
       "hosts": {
         "title": "Node et la CLI seulement.",
@@ -410,7 +412,7 @@
       }
     },
     "cta": {
-      "title": "Même prise, moins de « euh »",
+      "title": "Même prise, moins de « euh »",
       "body": "Une option dans la CLI, ou une option dans un template. La plupart des hésitations partent, et l’image et le son restent sur la même coupe.",
       "cli": "Référence de la CLI",
       "template": "L’option du template"

@@ -59,6 +59,13 @@ describe('UseCasesSection', () => {
     expect(html).toMatch(/<a[^>]*href="\/showcase"[^>]*>.*?See the showcase/s);
   });
 
+  it('opens the autotrim page from its card', () => {
+    const card = /<a[^>]*href="\/autotrim"[^>]*>(.*?)<\/a>/s.exec(render())?.[1] ?? '';
+
+    expect(card).toContain(home.useCases.items.autotrim.title);
+    expect(card).toContain('/images/use-cases/autotrim.webp');
+  });
+
   it('fetches nothing for the lead film until it plays', () => {
     expect(render()).toMatch(/<video[^>]*preload="none"/);
   });

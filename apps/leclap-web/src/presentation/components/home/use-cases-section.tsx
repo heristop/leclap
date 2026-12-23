@@ -6,7 +6,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { samplePage } from '@/config/sample-pages';
 import { ArrowRight } from '@/presentation/components/icons';
 import { PillarSection } from './pillar-section';
-import { USE_CASES, sampleHref, type UseCase, type UseCasePoster } from './use-cases';
+import { USE_CASES, sampleHref, type UseCase, type UseCasePoster, type UseCaseTarget } from './use-cases';
 import { useLeadFilm, useUseCasePreviews } from './use-case-previews';
 import './use-cases.css';
 
@@ -38,34 +38,32 @@ const ASPECT: Record<UseCasePoster['shape'], string> = {
  * document link (the pages are English); the others open the dialog.
  */
 const CardLink = ({
-  sample,
-  page,
+  target,
   className,
   children,
 }: {
-  sample: string;
-  page?: string;
+  target: UseCaseTarget;
   className: string;
   children: ReactNode;
 }) => {
-  if (page) {
+  if (target.page !== undefined) {
     return (
-      <Link to={page} className={className}>
+      <Link to={target.page} className={className}>
         {children}
       </Link>
     );
   }
 
-  if (samplePage(sample)) {
+  if (samplePage(target.sample)) {
     return (
-      <a href={sampleHref(sample)} className={className}>
+      <a href={sampleHref(target.sample)} className={className}>
         {children}
       </a>
     );
   }
 
   return (
-    <Link to={sampleHref(sample)} className={className}>
+    <Link to={sampleHref(target.sample)} className={className}>
       {children}
     </Link>
   );
@@ -207,11 +205,10 @@ const CARD_LINK =
 /** One frame of the strip on a phone (84% wide, so the next one shows), a grid cell from 640 px. */
 const CARD = 'use-case w-[84%] shrink-0 snap-center sm:w-auto';
 
-// What people build with it: one card per job the showcase already renders, each showing that render and
-// opening it. One leads: the agent's own job, set large with its film and the section's one written call to
-// action. The seven others support it at one size, and the whole card is their link: seven identical calls to
-// action in a grid read as noise, and the title taking the brand colour on hover already says it opens. The last
-// cell is the way on to the showcase.
+// What people build with it: one card per job, each showing a real render and opening it. One leads: the agent's own job, set large with its film and the section's one written call to
+// action. The others support it at one size, and the whole card is their link: eight identical calls to
+// action in a grid read as noise, and the title taking the brand colour on hover already says it opens. The way on to
+// the showcase is the strip's last frame, and a line of its own under the grid, whose rows the cards fill.
 // On a phone the cards are one strip of film to swipe, the next frame always showing at the edge and the position
 // marked underneath, so each render is seen at nearly the screen's width. From 640 px they are a grid, and settle
 // as they cross into view (use-cases.css). Each supporting card shows its still poster; the one under the pointer,
@@ -235,11 +232,7 @@ export const UseCasesSection = () => {
             className="use-case-strip -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 sm:overflow-visible sm:p-0 lg:grid-cols-4 lg:gap-y-12"
           >
             <li className={cn(CARD, 'sm:col-span-2 lg:col-span-4')} data-card-id={LEAD.id}>
-              <CardLink
-                sample={LEAD.sample}
-                page={LEAD.page}
-                className={cn(CARD_LINK, 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-12')}
-              >
+              <CardLink target={LEAD} className={cn(CARD_LINK, 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-12')}>
                 <div className={cn(SCREEN, 'lg:col-span-7')}>
                   <Media posters={LEAD.posters} playing={false} />
                   {LEAD.film && <LeadFilm src={LEAD.film} />}
@@ -258,44 +251,44 @@ export const UseCasesSection = () => {
                 </div>
               </CardLink>
             </li>
-            {SUPPORTING.map(({ id, sample, posters, preview, page }, index) => (
-              <li
-                key={id}
-                className={CARD}
-                style={{ '--column': index % 4 } as CSSProperties}
-                data-card-id={id}
-                data-preview-id={preview ? id : undefined}
-                onPointerEnter={() => {
-                  rest(id);
-                }}
-                onPointerLeave={leave}
-                onFocus={() => {
-                  rest(id);
-                }}
-                onBlur={leave}
-              >
-                <CardLink sample={sample} page={page} className={CARD_LINK}>
-                  <div className={SCREEN}>
-                    <Media posters={posters} preview={preview} playing={active === id} />
-                  </div>
-                  {/* Two lines are held for every title, so a row's descriptions start on one line
+            {SUPPORTING.map((useCase, index) => {
+              const { id, posters, preview } = useCase;
+
+              return (
+                <li
+                  key={id}
+                  className={CARD}
+                  style={{ '--column': index % 4 } as CSSProperties}
+                  data-card-id={id}
+                  data-preview-id={preview ? id : undefined}
+                  onPointerEnter={() => {
+                    rest(id);
+                  }}
+                  onPointerLeave={leave}
+                  onFocus={() => {
+                    rest(id);
+                  }}
+                  onBlur={leave}
+                >
+                  <CardLink target={useCase} className={CARD_LINK}>
+                    <div className={SCREEN}>
+                      <Media posters={posters} preview={preview} playing={active === id} />
+                    </div>
+                    {/* Two lines are held for every title, so a row's descriptions start on one line
                       whether its titles wrap or not. */}
-                  <h3 className="mt-3 font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-balance transition-colors group-hover:text-brand-700 sm:mt-4 sm:min-h-[2lh] sm:text-lg dark:group-hover:text-brand-300">
-                    {t(`useCases.items.${id}.title`)}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-gray-400 text-pretty sm:text-[0.9375rem]">
-                    {withCommand(t(`useCases.items.${id}.body`))}
-                  </p>
-                </CardLink>
-              </li>
-            ))}
-            <li
-              className={CARD}
-              style={{ '--column': SUPPORTING.length % 4 } as CSSProperties}
-              data-card-id={SHOWCASE_CARD}
-            >
+                    <h3 className="mt-3 font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-balance transition-colors group-hover:text-brand-700 sm:mt-4 sm:min-h-[2lh] sm:text-lg dark:group-hover:text-brand-300">
+                      {t(`useCases.items.${id}.title`)}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-gray-400 text-pretty sm:text-[0.9375rem]">
+                      {withCommand(t(`useCases.items.${id}.body`))}
+                    </p>
+                  </CardLink>
+                </li>
+              );
+            })}
+            <li className={cn(CARD, 'sm:col-span-full sm:justify-self-center')} data-card-id={SHOWCASE_CARD}>
               <Link to="/showcase" className={CARD_LINK}>
-                <span className="use-case-screen flex aspect-video items-center justify-center rounded-xl bg-surface px-4 text-center font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-brand-700 ring-1 ring-foreground/10 transition-colors group-hover:ring-brand-500/60 sm:text-lg dark:text-brand-300">
+                <span className="use-case-screen flex aspect-video items-center justify-center rounded-xl bg-surface px-4 text-center font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-brand-700 ring-1 ring-foreground/10 transition-colors group-hover:ring-brand-500/60 sm:aspect-auto sm:min-h-14 sm:rounded-full sm:px-8 sm:text-lg dark:text-brand-300">
                   {/* The arrow is set in the line, so a wrapped label carries it on its last word. */}
                   <span className="text-balance [&_svg]:ml-2 [&_svg]:inline-block [&_svg]:size-5 [&_svg]:align-[-0.15em]">
                     {t('useCases.showcaseLink')}

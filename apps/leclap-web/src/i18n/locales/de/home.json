@@ -38,7 +38,7 @@
   },
   "useCases": {
     "title": "Was damit gebaut wird",
-    "subtitle": "Acht Aufgaben, die der Showcase schon rendert. Eine davon sieht vermutlich aus wie deine Woche.",
+    "subtitle": "Neun Aufgaben, die es schon erledigt. Eine davon sieht vermutlich aus wie deine Woche.",
     "items": {
       "promo": {
         "title": "Produkt-Launches und Promos",
@@ -59,6 +59,10 @@
       "captions": {
         "title": "Wortgenaue Untertitel",
         "body": "Speech-to-Text-Timings rein; Karaoke-Highlight oder laute Versalien raus."
+      },
+      "autotrim": {
+        "title": "Weniger „Äh“",
+        "body": "Autotrim schneidet Stille und Verzögerungslaute heraus, Bild und Ton zusammen, auf deinem Rechner."
       },
       "evidence": {
         "title": "Pull-Request-Belege in der CI",

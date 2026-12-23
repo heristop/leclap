@@ -13,9 +13,9 @@ export interface ClipSound {
   pitch?: FramePitch;
 }
 
-/** Short-time level (dBFS) of each 10 ms frame of a mono signal. */
-export function frameLevels(samples: Float32Array, sampleRate: number): number[] {
-  const frame = Math.max(1, Math.round(sampleRate * FRAME_SECONDS));
+/** Short-time level (dBFS) of each frame of a mono signal, 10 ms long unless told otherwise. */
+export function frameLevels(samples: Float32Array, sampleRate: number, frameSeconds = FRAME_SECONDS): number[] {
+  const frame = Math.max(1, Math.round(sampleRate * frameSeconds));
   const levels: number[] = [];
 
   for (let start = 0; start + frame <= samples.length; start += frame) {

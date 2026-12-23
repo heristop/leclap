@@ -24,6 +24,11 @@ export interface TranscriptionService {
     file: string,
     request: { model?: TranscribeModelName; signal?: AbortSignal }
   ) => Promise<DetectedLanguage | null>;
+  /**
+   * What the host lacks to look for hesitations (Whisper, or the model), in words for the user; null when it can. The
+   * take is then rendered without those cuts. A Whisper that is there and fails still fails the build.
+   */
+  missing?: (request: { model: TranscribeModelName }) => Promise<string | null>;
   /** sha256:<hex> of a clip file. */
   digest: (file: string) => Promise<string>;
   /** Mono PCM of a clip's audio, for the hesitation cuts to read the energy of (Node). */

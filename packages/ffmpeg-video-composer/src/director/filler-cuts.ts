@@ -9,6 +9,7 @@ import type { Transcriber, Transcript } from '@/core/captions/transcript';
 import { fingerprintOf } from '@/core/captions/edit-fingerprint';
 import { MIN_LANGUAGE_CONFIDENCE, type DetectedLanguage } from '@/core/footage/detection-window';
 import { FILLER_LANGUAGE_LIST, fillerLanguage, type FillerLanguage } from '@/core/footage/filler-languages';
+import { MAX_HESITATION_SECONDS, spokenLength } from '@/core/footage/analysis-limits';
 import { REFINE_DEFAULTS } from '@/core/footage/refine-params';
 import type { FillerCuts, FillerParams } from '@/core/footage/keep-ranges';
 import type { FillerRecord } from '../schemas/transcribe.schemas';
@@ -251,6 +252,29 @@ async function compute(ctx: FillerContext, service: PcmService, run: FillerRun):
   };
 }
 
+// The analysis of a take without a valid pin; null when the host lacks what it takes.
+async function look(ctx: FillerContext, service: PcmService, run: FillerRun): Promise<FillerRecord | null> {
+  const { section, duration, params } = run;
+  const missing = await service.missing?.({ model: params.model });
+
+  // Nothing is pinned: the next render looks again, with Whisper if it is there by then.
+  if (missing) {
+    ctx.logger.warn(`[fillers_unavailable] ${section.name}: ${missing}`);
+
+    return null;
+  }
+
+  // Before Whisper runs for an hour on a take whose sound cannot be held.
+  if (duration > MAX_HESITATION_SECONDS) {
+    throw new Error(
+      `[fillers_too_long] ${section.name}: hesitations are looked for in takes of up to ` +
+        `${spokenLength(MAX_HESITATION_SECONDS)}, and this one lasts ${spokenLength(duration)}. Split it first.`
+    );
+  }
+
+  return compute(ctx, service, run);
+}
+
 function isCovered(named: string | undefined): boolean {
   return named === undefined || fillerLanguage(named) !== null;
 }
@@ -305,7 +329,7 @@ export function resolveFillerCuts(
 
     if (pinned) ctx.logger.warn(stale(section.name));
 
-    const record = await compute(
+    const record = await look(
       ctx,
       { ...service, pcm: service.pcm },
       { section, file, duration, params, named, digest }

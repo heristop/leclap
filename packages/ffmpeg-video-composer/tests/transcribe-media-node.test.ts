@@ -7,6 +7,8 @@ import { fileDigest, transcribeMediaFile, type TranscribeDeps } from '@/services
 import { fillerPrompt } from '@/core/footage/fillers';
 import { whichOnPath } from '@/services/transcribe-node/whisper-detect';
 import { WHISPER_MODELS, whisperCacheDir } from '@/services/transcribe-node/whisper-models';
+import { SPAN_FRAME_SECONDS } from '@/core/audio/speech-spans';
+import { frameLevels } from '@/core/footage/sound-levels';
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'speech');
 const CLIP = path.join(FIXTURES, 'captions-sentence.m4a');
@@ -30,7 +32,7 @@ function fakes(overrides: Partial<TranscribeDeps> = {}): Partial<TranscribeDeps>
     detect: async () => ({ kind: 'whisper-cli', binary: 'whisper-cli' }),
     ensureModel: vi.fn(async () => '/models/ggml-base.bin'),
     extractWav: vi.fn(async () => undefined),
-    decode: async () => ({ samples: voiced(2, 0.3, 1.5), sampleRate: 16000 }),
+    levels: async () => frameLevels(voiced(2, 0.3, 1.5), 16000, SPAN_FRAME_SECONDS),
     runCli: vi.fn(async () => ({
       language: 'en',
       words: [

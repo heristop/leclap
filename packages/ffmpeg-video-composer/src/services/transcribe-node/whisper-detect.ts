@@ -1,6 +1,6 @@
 // Which whisper.cpp the Node host can run, in order:
 // 1. LECLAP_WHISPER_CLI: an explicit whisper.cpp CLI binary.
-// 2. `whisper-cli`, then `whisper-cpp`, on PATH (Homebrew's whisper-cpp, a source build): word timings
+// 2. `whisper-cli`, then `whisper-cpp`, on PATH (Homebrew's whisper.cpp, a source build): word timings
 //    come from its DTW alignment.
 // 3. An FFmpeg built with `--enable-whisper` (FFmpeg 8+ `whisper` audio filter): phrase timings only,
 //    spread over the words (coarse).
@@ -78,8 +78,8 @@ export async function detectWhisperBackend(options: DetectOptions = {}): Promise
 /** The error a host without any transcriber reports. */
 export function transcriberUnavailable(): Error {
   return new Error(
-    'transcriber_unavailable: no whisper.cpp found. Install the whisper.cpp CLI (macOS: `brew install whisper-cpp`; ' +
-      'Linux: build https://github.com/ggml-org/whisper.cpp and put `whisper-cli` on PATH, or set LECLAP_WHISPER_CLI), ' +
+    'transcriber_unavailable: no whisper.cpp found. Install the whisper.cpp CLI (Homebrew: `brew install whisper.cpp`; ' +
+      'other systems: https://github.com/ggml-org/whisper.cpp) and put `whisper-cli` on PATH (or set LECLAP_WHISPER_CLI), ' +
       'or use an FFmpeg 8 built with --enable-whisper. Or pin the words yourself in subtitles.words.'
   );
 }

@@ -95,6 +95,37 @@ class CancelEmitter implements IEventEmitter {
 }
 
 describe('resolveFillerCuts', () => {
+  it('cuts silences only, pins nothing and says why when Whisper is missing', async () => {
+    const { full, transcribe } = service({ missing: async () => 'Whisper not found: hesitations kept' });
+    const { ctx, warn } = context(full);
+
+    expect(await resolveFillerCuts(ctx, section, 'take.mp4', 3, params)).toBeNull();
+    expect(warn).toHaveBeenCalledWith('[fillers_unavailable] take: Whisper not found: hesitations kept');
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(ctx.fresh).toEqual({});
+  });
+
+  it('reports a Whisper that is there and fails as a failure', async () => {
+    const { full } = service({
+      missing: async () => null,
+      transcribe: async () => {
+        throw new Error('whisper-cli failed: corrupt model');
+      },
+    });
+
+    await expect(resolveFillerCuts(context(full).ctx, section, 'take.mp4', 3, params)).rejects.toThrow('corrupt model');
+  });
+
+  it('refuses a take too long to hold before Whisper listens to it', async () => {
+    const { full, transcribe } = service();
+    const { ctx } = context(full);
+
+    await expect(resolveFillerCuts(ctx, section, 'take.mp4', 4 * 3600, params)).rejects.toThrow(
+      '[fillers_too_long] take: hesitations are looked for in takes of up to 3 h, and this one lasts 4 h'
+    );
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
   it('transcribes with the hesitation prompt, cuts on the audio and records the pin', async () => {
     const { full, transcribe } = service();
     const { ctx } = context(full);

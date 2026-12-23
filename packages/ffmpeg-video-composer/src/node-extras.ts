@@ -100,6 +100,7 @@ export {
   DEFAULT_WHISPER_MODEL,
   ensureWhisperModel,
   whisperCacheDir,
+  cachedModels,
   type WhisperModelName,
 } from './services/transcribe-node/whisper-models';
 export {
@@ -107,6 +108,12 @@ export {
   transcriberUnavailable,
   type WhisperBackend,
 } from './services/transcribe-node/whisper-detect';
+export {
+  findWhisperGap,
+  WHISPER_PROJECT,
+  type WhisperGap,
+  type WhisperNeed,
+} from './services/transcribe-node/whisper-gap';
 export type { TranscriptPin } from './director/transcription';
 export type { FillerRecord } from './schemas/transcribe.schemas';
 export type { TrimSilence } from './core/types';

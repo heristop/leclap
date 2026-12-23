@@ -141,8 +141,8 @@ describe('footage graph joins', () => {
     // Windows of 1.013 s every 1.4 s: rounded leg by leg, every one gains a frame fraction the sound does not have.
     const keep = Array.from({ length: 100 }, (_, i): [number, number] => [i * 1.4, i * 1.4 + 1.013]);
     const graph = footageFilterArgs({ ...base, keep, joinFade: 0.01, fps: 30 });
-    const legs = [...graph.matchAll(/\[fsv\d+\]trim=start=([\d.]+):end=([\d.]+)/g)].map(
-      ([, from, to]) => Math.ceil(Number(to) * 30) - Math.ceil(Number(from) * 30)
+    const legs = [...graph.matchAll(/\[fsv\d+\]trim=start_pts=(\d+):end_pts=(\d+)/g)].map(
+      ([, from, to]) => Number(to) - Number(from)
     );
 
     expect(legs).toHaveLength(100);
@@ -200,8 +200,8 @@ describe('footage graph joins', () => {
 
   it('blends the picture at the joins that ask for it, and keeps the length', () => {
     const graph = footageFilterArgs({ ...base, joinFade: 0.01, fps: 30, dissolve: [3, 0] });
-    const legs = [...graph.matchAll(/\]trim=start=([\d.]+):end=([\d.]+),setpts=PTS-STARTPTS\[(\w+)\]/g)].map(
-      ([, from, to, pad]) => [pad, Math.ceil(Number(from) * 30), Math.ceil(Number(to) * 30)]
+    const legs = [...graph.matchAll(/\]trim=start_pts=(\d+):end_pts=(\d+),setpts=PTS-STARTPTS\[(\w+)\]/g)].map(
+      ([, from, to, pad]) => [pad, Number(from), Number(to)]
     );
 
     // Frames 0-29 then 42-89: three blended frames stand for the last two of one side and the first of the other.

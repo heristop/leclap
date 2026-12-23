@@ -148,8 +148,9 @@ function frameTimes(file: string): number[] {
 /** Length in seconds of the picture and the sound of a file, decoded. */
 export function streamLengths(file: string): { picture: number; sound: number } {
   const times = frameTimes(file);
+  const [first, second] = times;
 
-  return { picture: times.at(-1)! - times[0] + (times[1] - times[0]), sound: samplesOf(file).length / RATE };
+  return { picture: Math.max(...times) - first + (second - first), sound: samplesOf(file).length / RATE };
 }
 
 // How far (samples) `needle`, taken at `from` in the source, sits from `at` in `heard`, up to 120 ms either way.

@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { compile } from '@/index';
-import { jumpMeter, type ClockStream } from '@/core/footage/clock-jumps';
-import { packetReader } from '@/core/footage/packet-times';
+import { assertSteadyClip, jumpMeter, type ClockStream, type PacketTaker } from '@/core/footage/clock-jumps';
+import { packetReader, readProbedPackets } from '@/core/footage/packet-times';
 import { resolveTrimSilence } from '@/core/footage/keep-ranges';
 import type { ProjectConfig, SectionOptions, TemplateDescriptor } from '@/core/types';
 import FFmpegDeviceAdapter from '@/platform/ffmpeg/FFmpegDeviceAdapter';
@@ -142,6 +142,7 @@ describe('the phone, which lists the packets with ffprobe', () => {
     expect(packets).toEqual([
       [{ kind: 'sound', bytesPerSecond: 384000 }, 0, 0.021],
       [{ kind: 'picture' }, 0.5, 0.533],
+      [{ kind: 'picture' }, Number.NaN, Number.NaN],
     ]);
   });
 });
@@ -174,10 +175,23 @@ describe('jumpMeter', () => {
     expect(measured({ kind: 'sound', bytesPerSecond: 192000 * 8 * 4 }, [0, 60])).toContain('at most 43 s');
   });
 
-  it('refuses many jumps that each pass', () => {
-    const times = Array.from({ length: 60 }, (_, i) => i * 600);
+  const every = (gap: number, hours: number) => Array.from({ length: (hours * 3600) / gap }, (_, i) => i * gap);
 
-    expect(measured(sound, times)).toBe('its sound jumps ahead by 9 h 50 min in all, and at most 6 h can be filled');
+  it.each([
+    [0.9, sound],
+    [0.9, picture],
+    [59, sound],
+    [59, picture],
+    [600, sound],
+    [600, picture],
+  ])('refuses days of jumps that each pass: one every %s s', (gap, stream) => {
+    expect(measured(stream, every(gap, 48))).toMatch(/^it lasts (47|48) h.*, and at most 6 h can be cut$/);
+  });
+
+  it('lets a long slideshow or a slow screen recording pass, up to 6 hours', () => {
+    expect(measured(picture, every(300, 5.9))).toBeNull();
+    expect(measured(picture, every(1, 5.9))).toBeNull();
+    expect(measured(sound, every(0.02, 5.9))).toBeNull();
   });
 });
 
@@ -195,6 +209,57 @@ describe('packetReader', () => {
     expect(packets).toEqual([
       ['picture', 0.1, 4 / 30],
       ['sound', 1, 1 + 1024 / 48000],
+    ]);
+  });
+});
+
+describe('a listing that says nothing', () => {
+  const sound = '#tb 1: 1/48000\n#media_type 1: audio\n#sample_rate 1: 48000\n#channel_layout_name 1: stereo\n';
+  const readers = {
+    'FFmpeg, no packet': (take: PacketTaker) => packetReader(take)(sound),
+    'FFmpeg, no time base': (take: PacketTaker) =>
+      packetReader(take)('#media_type 0: video\n0, 0, 0, 1, 10, 0xab\n0, 99999999, 99999999, 1, 10, 0xab\n'),
+    'FFmpeg, a time base of zero': (take: PacketTaker) =>
+      packetReader(take)('#tb 0: 0/0\n#media_type 0: video\n0, 0, 0, 1, 10, 0xab\n'),
+    'FFmpeg, no time on any packet': (take: PacketTaker) =>
+      packetReader(take)(`${sound}1, -9223372036854775808, -9223372036854775808, 0, 10, 0xab\n`),
+    'ffprobe, nothing': (take: PacketTaker) => readProbedPackets('', take),
+    'ffprobe, no time on any packet': (take: PacketTaker) =>
+      readProbedPackets(
+        'packet|stream_index=0|pts_time=N/A|dts_time=N/A|duration_time=N/A\nstream|index=0|codec_type=video',
+        take
+      ),
+    'ffprobe, no stream for the packets': (take: PacketTaker) =>
+      readProbedPackets('packet|stream_index=0|pts_time=1.0|dts_time=1.0|duration_time=0.03', take),
+  };
+
+  it.each(Object.entries(readers))('is an error, not a steady clip: %s', async (_name, read) => {
+    const lister = {
+      packetTimes: (_file: string, take: PacketTaker) => {
+        read(take);
+
+        return Promise.resolve();
+      },
+    };
+
+    await expect(assertSteadyClip(lister, 'take.mp4', 'take')).rejects.toThrow(/take: .*(no packet|cannot be read)/);
+  });
+
+  it('counts the time a packet is decoded at when it has no other', () => {
+    const packets: unknown[] = [];
+
+    packetReader((stream, at) => packets.push([stream.kind, at]))(
+      `${sound}1, 48000, -9223372036854775808, 1024, 10, 0xab\n`
+    );
+    readProbedPackets(
+      'packet|stream_index=0|pts_time=N/A|dts_time=0.0\npacket|stream_index=0|pts_time=N/A|dts_time=2.0\nstream|index=0|codec_type=video',
+      (stream, at) => packets.push([stream.kind, at])
+    );
+
+    expect(packets).toEqual([
+      ['sound', 1],
+      ['picture', 0],
+      ['picture', 2],
     ]);
   });
 });

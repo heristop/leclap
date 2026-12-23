@@ -9,6 +9,9 @@ const CHANNELS: Partial<Record<string, number>> = { mono: 1, stereo: 2 };
 const MANY_CHANNELS = 8;
 const HIGH_RATE = 192_000;
 
+/** How FFmpeg writes the time of a packet that has none. */
+const NO_TIME = '-9223372036854775808';
+
 /** FFmpeg's arguments to list the packets of the first picture and sound of `file`; the output's name follows. */
 export function packetListArgs(file: string): string[] {
   return ['-i', file, '-map', '0:v:0?', '-map', '0:a:0?', '-c', 'copy', '-copyinkf', '-f', 'framecrc'];
@@ -34,7 +37,10 @@ export function packetReader(take: PacketTaker): (text: string) => void {
     const header = headers.get(index) ?? {};
     const [num, den] = (header.tb ?? '').split('/').map(Number);
     const channels = CHANNELS[header.channel_layout_name ?? ''] ?? MANY_CHANNELS;
-    const fresh = { stream: streamOf(header.media_type, Number(header.sample_rate), channels), unit: num / den };
+    const fresh = {
+      stream: streamOf(header.media_type, Number(header.sample_rate), channels),
+      unit: num > 0 && den > 0 ? num / den : Number.NaN,
+    };
 
     streams.set(index, fresh);
 
@@ -51,14 +57,14 @@ export function packetReader(take: PacketTaker): (text: string) => void {
     }
 
     // stream, dts, pts, duration, size, checksum
-    const packet = /^(\d+),\s*-?\d+,\s*(-?\d+),\s*(\d+),/.exec(line);
+    const packet = /^(\d+),\s*(-?\d+),\s*(-?\d+),\s*(\d+),/.exec(line);
 
     if (!packet) return;
 
     const { stream, unit } = known(packet[1]);
-    const at = Number(packet[2]) * unit;
+    const at = Number([packet[3], packet[2]].find((time) => time !== NO_TIME) ?? Number.NaN) * unit;
 
-    take(stream, at, at + Number(packet[3]) * unit);
+    take(stream, at, at + Number(packet[4]) * unit);
   }
 
   return (text) => {
@@ -69,7 +75,7 @@ export function packetReader(take: PacketTaker): (text: string) => void {
   };
 }
 
-const PROBED = 'packet=stream_index,pts_time,duration_time:stream=index,codec_type,sample_rate,channels';
+const PROBED = 'packet=stream_index,pts_time,dts_time,duration_time:stream=index,codec_type,sample_rate,channels';
 
 /** ffprobe's arguments for the same list. */
 export function probedPacketArgs(file: string): string[] {
@@ -102,11 +108,10 @@ export function readProbedPackets(output: string, take: PacketTaker): void {
     .map(fieldsOf)
     .map((packet) => ({
       stream: streams.get(packet.stream_index ?? ''),
-      at: numberOf(packet.pts_time),
+      at: [numberOf(packet.pts_time), numberOf(packet.dts_time)].find(Number.isFinite) ?? Number.NaN,
       lasts: numberOf(packet.duration_time) || 0,
-    }))
-    .filter(({ at }) => Number.isFinite(at));
-  const zero = packets.reduce((least, { at }) => Math.min(least, at), Number.POSITIVE_INFINITY);
+    }));
+  const zero = packets.reduce((least, { at }) => (at < least ? at : least), Number.POSITIVE_INFINITY);
 
   for (const { stream, at, lasts } of packets) {
     if (stream) take(stream, Number((at - zero).toFixed(6)), Number((at - zero + lasts).toFixed(6)));

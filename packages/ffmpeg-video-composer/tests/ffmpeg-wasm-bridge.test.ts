@@ -180,3 +180,64 @@ describe('FFmpegWasmAdapter FS bridge', () => {
     expect(seen).toEqual(new Uint8Array([4, 4]));
   });
 });
+
+// Before it cuts a clip on its own clock, a render lists the packets of the clip. A listing that failed must stop it:
+// taken for a clip without a jump, it would let the render fill hours of silence.
+describe('FFmpegWasmAdapter.packetTimes', () => {
+  const LISTING = '#tb 0: 1/30\n#media_type 0: video\n0, 0, 0, 1, 10, 0xab\n0, 60, 60, 1, 10, 0xab\n';
+
+  function listing(exec: (memfs: Map<string, Uint8Array>, out: string) => Promise<number>) {
+    const adapter: any = new FFmpegWasmAdapter(makeFakeFs({ '/tmp/take.mp4': new Uint8Array([1]) }) as never);
+    const ffmpeg = makeFakeFfmpeg();
+    const calls: string[][] = [];
+
+    adapter.ffmpeg = {
+      ...ffmpeg,
+      exec: (args: string[]) => {
+        calls.push(args);
+
+        return exec(ffmpeg.memfs, args.at(-1) ?? '');
+      },
+    };
+    adapter.isLoaded = true;
+
+    const packets: number[] = [];
+
+    return {
+      calls,
+      memfs: ffmpeg.memfs,
+      packets,
+      done: adapter.packetTimes('/tmp/take.mp4', (_stream: unknown, at: number) => packets.push(at)),
+    };
+  }
+
+  it('hands over the packets, leaves no list behind and holds the clip once', async () => {
+    const { calls, memfs, packets, done } = listing((files, out) => {
+      files.set(out, new TextEncoder().encode(LISTING));
+
+      return Promise.resolve(0);
+    });
+
+    await done;
+
+    expect(packets).toEqual([0, 2]);
+    expect([...memfs.keys()]).toEqual(['/tmp/take.mp4']);
+    expect(calls[0]).toContain('framecrc');
+  });
+
+  it('fails when FFmpeg does, even with a part of the list written', async () => {
+    const { memfs, packets, done } = listing((files, out) => {
+      files.set(out, new TextEncoder().encode(LISTING));
+
+      return Promise.resolve(1);
+    });
+
+    await expect(done).rejects.toThrow('could not read the timestamps');
+    expect(packets).toEqual([]);
+    expect([...memfs.keys()]).toEqual(['/tmp/take.mp4']);
+  });
+
+  it('fails when there is no list to read', async () => {
+    await expect(listing(() => Promise.resolve(0)).done).rejects.toThrow('could not read the timestamps');
+  });
+});

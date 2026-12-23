@@ -48,6 +48,46 @@
           "capture": "before.mp4"
         }
       ]
+    },
+    {
+      "name": "after",
+      "mode": "walkthrough",
+      "clipSeconds": 33.3,
+      "steps": [
+        {
+          "at": 2.65,
+          "text": "join 1/7: the uh is gone"
+        },
+        {
+          "at": 6.67,
+          "text": "join 2/7: the um is gone"
+        },
+        {
+          "at": 8.28,
+          "text": "join 3/7: the uh is gone"
+        },
+        {
+          "at": 13.5,
+          "text": "join 4/7: the um is gone"
+        },
+        {
+          "at": 14.94,
+          "text": "join 5/7: the uh is gone"
+        },
+        {
+          "at": 16.62,
+          "text": "join 6/7: the um is gone"
+        },
+        {
+          "at": 24.69,
+          "text": "join 7/7: the um is gone"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "after_plain.mp4"
+        }
+      ]
     }
   ],
   "sections": [
@@ -55,18 +95,7 @@
       "at": "before",
       "card": {
         "title": "After",
-        "body": "Same excerpt, 7 spoken uh and um cut: 2.3 s shorter. A red mark shows each join."
-      }
-    },
-    {
-      "at": "before",
-      "section": {
-        "name": "after_clip",
-        "type": "video",
-        "options": {
-          "videoUrl": "after.mp4",
-          "duration": 33.3
-        }
+        "body": "Same excerpt, 7 spoken uh and um cut: 2.3 s shorter. Each join is marked."
       }
     },
     {

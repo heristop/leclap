@@ -2,6 +2,8 @@ import AbstractFFmpeg from './AbstractFFmpeg';
 import { parseCommand } from './parse-command';
 import { FFmpegError } from '../../core/errors/FFmpegError';
 import type { FFMpegInfos } from '../../core/types';
+import type { PacketTaker } from '../../core/footage/clock-jumps';
+import { probedPacketArgs, readProbedPackets } from '../../core/footage/packet-times';
 import { reportedTraits } from '../../core/footage/media-traits';
 
 /**
@@ -191,6 +193,14 @@ class FFmpegDeviceAdapter extends AbstractFFmpeg {
 
       return [];
     }
+  };
+
+  override packetTimes = async (file: string, take: PacketTaker): Promise<void> => {
+    const { code, output } = await this.engine.probe(probedPacketArgs(file));
+
+    if (code !== 0) throw new FFmpegError(`FFprobe could not read the timestamps of ${file}`, `rc=${code}`);
+
+    readProbedPackets(output, take);
   };
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {

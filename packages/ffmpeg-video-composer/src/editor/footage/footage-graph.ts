@@ -9,7 +9,7 @@ import { pictureClock, STEADY_CLOCK } from '@/core/audio/steady-clock';
 import DefaultConfig from '@/core/default.config';
 import { TONEMAP_CHAIN } from '@/core/footage/analyzer';
 import { cutawayAudio, cutawayVideo, type FootageLegs as Legs, type ResolvedCutaway } from './cutaway-graph';
-import { joinedLegs } from './join-graph';
+import { joinedLegs, sharedReads, SOUND, type Kind } from './join-graph';
 
 export type { ResolvedCutaway } from './cutaway-graph';
 
@@ -59,19 +59,46 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
-// The trim/atrim legs of the kept windows, both read on the clock of the file. One window feeds the edited legs
-// directly; several get numbered legs and a concat.
-function windowNodes({ videoIn, audioIn, fps = DefaultConfig.FPS }: FootageGraphInput, keep: KeepRange[]): string[] {
-  return keep.flatMap(([from, to], i) => {
-    const leg = keep.length === 1 ? 'fk' : `fk${i}`;
-    const picture = `[${videoIn}:v]${pictureClock(fps)},trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${leg}v]`;
-    const sound = `[${audioIn}]${STEADY_CLOCK},atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${leg}a]`;
+// Hard joins cut the picture by the second: each window is joined with its own sound, which sets it right again.
+const PICTURE: Kind = { id: 'v', split: 'split', trim: (from, to) => `trim=start=${from}:end=${to}` };
 
-    return audioIn === null ? [picture] : [picture, sound];
-  });
+// The legs of the kept windows of one stream, which is read once, on the clock of the file. One window feeds the edited
+// legs directly; several get numbered legs and a concat.
+function windowNodes(source: string, keep: KeepRange[], kind: Kind): string[] {
+  const reset = kind.id === 'v' ? 'setpts' : 'asetpts';
+
+  function leg([from, to]: KeepRange, out: string): string {
+    return `${kind.trim(from, to)},${reset}=PTS-STARTPTS[${out}]`;
+  }
+
+  if (keep.length === 1) return [`${source},${leg(keep[0], `fk${kind.id}`)}`];
+
+  const { nodes, pads } = sharedReads(source, keep, kind);
+
+  return [...nodes, ...keep.map((window, i) => `${pads[i]}${leg(window, `fk${i}${kind.id}`)}`)];
 }
 
-// Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
+// Hard joins: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
+function hardLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
+  const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
+  const withAudio = input.audioIn !== null;
+  const picture = `[${input.videoIn}:v]${pictureClock(input.fps ?? DefaultConfig.FPS)}`;
+  const nodes = [
+    ...windowNodes(picture, keep, PICTURE),
+    ...(withAudio ? windowNodes(`[${input.audioIn}]${STEADY_CLOCK}`, keep, SOUND) : []),
+  ];
+
+  if (keep.length > 1) {
+    const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');
+
+    nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${withAudio ? 1 : 0}[fkv]${withAudio ? '[fka]' : ''}`);
+  }
+
+  if (!withAudio) nodes.push(`${silence(input.audioFormat, Number(total.toFixed(3)))}[fka]`);
+
+  return { nodes, video: 'fkv', audio: 'fka' };
+}
+
 function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
   if (input.audioIn !== null && keep.length > 1 && input.joinFade) {
     const nodes = joinedLegs({
@@ -86,19 +113,7 @@ function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
     return { nodes, video: 'fkv', audio: 'fka' };
   }
 
-  const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
-  const withAudio = input.audioIn !== null;
-  const nodes = windowNodes(input, keep);
-
-  if (keep.length > 1) {
-    const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');
-
-    nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${withAudio ? 1 : 0}[fkv]${withAudio ? '[fka]' : ''}`);
-  }
-
-  if (!withAudio) nodes.push(`${silence(input.audioFormat, Number(total.toFixed(3)))}[fka]`);
-
-  return { nodes, video: 'fkv', audio: 'fka' };
+  return hardLegs(input, keep);
 }
 
 function sourceLegs(input: FootageGraphInput): Legs {

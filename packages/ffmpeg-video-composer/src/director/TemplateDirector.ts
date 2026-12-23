@@ -9,7 +9,7 @@ import type VideoEditor from '../editor/VideoEditor';
 import type MusicComposer from '../editor/MusicComposer';
 import type { FFMpegInfos, ProjectConfig, Section, TemplateDescriptor } from '@/core/types';
 import { fetchSectionInfos, segmentOutputPath } from './section-infos';
-import { applyTakePlans, recordProbe, type FootagePlanDeps } from './footage-plan';
+import { applyTakePlans, recordProbe, templateClips, type FootagePlanDeps } from './footage-plan';
 import { getPerfTimer } from '../utils/perf-timer';
 import { renderSegments } from './render-segments-concurrently';
 import { runFinalize } from './finalize-concat-fold';
@@ -386,7 +386,7 @@ class TemplateDirector {
     ffmpegAdapter: this.ffmpegAdapter,
     filesystemAdapter: this.filesystemAdapter,
     logger: this.logger,
-    mediaCache: this.template.assets.inputs as unknown as Record<string, string>,
+    ...templateClips(this.template),
     analyzer: this.project.footageAnalyzer,
     events: this.emitter,
     fillers: (this.fillers ??= buildFillerContext(this.template.descriptor, this.logger, this.emitter)),

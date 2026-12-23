@@ -1,3 +1,5 @@
+import type { PacketTaker } from '@/core/footage/clock-jumps';
+import { packetListArgs, packetReader } from '@/core/footage/packet-times';
 import { inject, injectable } from 'tsyringe';
 import type { FFMpegInfos } from '@/core/types';
 import AbstractFFmpeg, { type FSNode, type VirtualFilesystemFFmpeg } from './AbstractFFmpeg';
@@ -462,6 +464,20 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
       }
     }
   }
+
+  override packetTimes = async (source: string, take: PacketTaker): Promise<void> => {
+    const ffmpeg = this.getFFmpeg();
+    const filename = source.split('/').pop() ?? source;
+    const list = `${filename}.packets`;
+
+    await this.loadSourceFileToMemfs(ffmpeg, source, filename);
+    await ffmpeg.exec(['-y', ...packetListArgs(filename), list]);
+
+    const listed = await this.readFile(list);
+
+    await this.deleteFile(list);
+    packetReader(take)(new TextDecoder().decode(listed));
+  };
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     const ffmpeg = this.getFFmpeg();

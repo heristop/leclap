@@ -8,6 +8,12 @@ export const MAX_HESITATION_SECONDS = 3 * 3600;
 /** Most decoded samples held for any other pass (the beats of a track: 50 minutes at 22.05 kHz). */
 export const MAX_SAMPLE_BYTES = 256 * 1024 * 1024;
 
+/**
+ * Most memory for a hole in the timestamps of the sound, which FFmpeg fills with one block of silence: 11 minutes at
+ * 48 kHz in stereo, 22 in mono.
+ */
+export const MAX_HOLE_BYTES = 256 * 1024 * 1024;
+
 /** "3 h", "50 min", "12 s". */
 export function spokenLength(seconds: number): string {
   if (seconds < 120) return `${Math.round(seconds)} s`;

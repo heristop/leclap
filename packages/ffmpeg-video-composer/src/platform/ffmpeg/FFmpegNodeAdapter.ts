@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import type { FFMpegInfos } from '../../core/types';
 import AbstractFFmpeg, { type FFmpegBinaries } from './AbstractFFmpeg';
 import { FFmpegError } from '../../core/errors/FFmpegError';
+import type { PacketTaker } from '../../core/footage/clock-jumps';
+import { listPacketTimes } from './packet-times-node';
 import { reportedTraits } from '../../core/footage/media-traits';
 import { parseCommand } from './parse-command';
 import { spawnFailure, tailStderr } from './tail-stderr';
@@ -61,6 +63,9 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
 
   override measureTruePeak = async (file: string): Promise<number | null> =>
     (await measureLoudness(ffmpegBinary(), file)).truePeak;
+
+  override packetTimes = (file: string, take: PacketTaker): Promise<void> =>
+    listPacketTimes(file, take, ffmpegBinary());
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     try {

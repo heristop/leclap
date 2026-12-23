@@ -2,12 +2,13 @@
 // per file content + parameters, and the build's filter list (`ffmpeg -filters`), probed once per binary.
 // Never imported by the browser or React Native entries.
 
-import { STEADY_CLOCK } from '@/core/audio/steady-clock';
+import { MAX_ANALYSIS_SECONDS } from '@/core/footage/analysis-limits';
 import type { FootageAnalyzer } from '@/core/footage/analyzer';
 import { parseSilencedetect, silencedetectFilter, type SilenceSpan } from '@/core/footage/keep-ranges';
 import type { PictureSteps } from '@/core/footage/soft-joins';
 import { runMeasurement } from '../platform/ffmpeg/analyze-node';
-import { FILE_CLOCK } from '../platform/ffmpeg/file-clock-node';
+import { assertSteady, steadyInput, tooLong } from '../platform/ffmpeg/decode-pcm-node';
+import { streamOutput } from '../platform/ffmpeg/stream-output-node';
 import { fileDigest } from './command-inputs-node';
 import { measurePictureSteps } from './picture-steps-node';
 import { rememberBounded } from '../utils/bounded-cache';
@@ -44,23 +45,29 @@ function filterList(ffmpeg: string): Promise<Set<string>> {
   return pending;
 }
 
-async function detectSilences(ffmpeg: string, file: string, filter: string): Promise<SilenceSpan[]> {
-  const { stderr } = await runMeasurement(ffmpeg, [
-    '-hide_banner',
-    '-nostats',
-    '-i',
-    file,
-    ...FILE_CLOCK,
-    '-map',
-    '0:a:0',
-    '-af',
-    `${STEADY_CLOCK},${filter}`,
-    '-f',
-    'null',
-    '-',
-  ]);
+// silencedetect writes to the log. The sound itself comes out too, small, to tell a pass that is stuck from one that works.
+const HEARD_RATE = 8000;
+const LOG_LENGTH = 64 * 1024 * 1024;
 
-  return parseSilencedetect(stderr);
+async function detectSilences(ffmpeg: string, file: string, filter: string): Promise<SilenceSpan[]> {
+  const input = steadyInput(file, { log: 'info', filters: `,${filter},aresample=${HEARD_RATE}` });
+  const heard = ['-nostats', '-ac', '1', '-c:a', 'pcm_u8', '-f', 'u8', '-'];
+  const limit = {
+    ffmpeg,
+    maxBytes: MAX_ANALYSIS_SECONDS * HEARD_RATE,
+    tooMuch: tooLong(MAX_ANALYSIS_SECONDS),
+    logLength: LOG_LENGTH,
+  };
+
+  try {
+    const log = await streamOutput([...input, ...heard], limit, () => {});
+
+    assertSteady(log);
+
+    return parseSilencedetect(log);
+  } catch (error) {
+    throw new Error(`could not find the silences of ${file}: ${(error as Error).message}`, { cause: error });
+  }
 }
 
 // The measurement of `key`, made once: a failed one is forgotten, so the next caller tries again.

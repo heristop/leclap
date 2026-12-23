@@ -3,7 +3,7 @@
 
 import { STEADY_CLOCK } from '@/core/audio/steady-clock';
 import { FILE_CLOCK } from './file-clock-node';
-import { MAX_ANALYSIS_SECONDS, MAX_SAMPLE_BYTES, spokenLength } from '@/core/footage/analysis-limits';
+import { MAX_ANALYSIS_SECONDS, MAX_HOLE_BYTES, MAX_SAMPLE_BYTES, spokenLength } from '@/core/footage/analysis-limits';
 import { FRAME_SECONDS } from '@/core/footage/frame-seconds';
 import { frameLevels } from '@/core/footage/sound-levels';
 import { inBlocks, streamOutput, type StreamOptions } from './stream-output-node';
@@ -11,9 +11,6 @@ import { inBlocks, streamOutput, type StreamOptions } from './stream-output-node
 /** The analyzer's sample rate: plenty for onsets and loudness, a quarter of the work of 44.1 kHz. */
 export const ANALYSIS_SAMPLE_RATE = 22050;
 const SAMPLE_BYTES = 4;
-// The steady clock writes a hole in the timestamps as one block of silence, so a small file that jumps hours ahead made
-// FFmpeg itself hold gigabytes. This bounds the block: at 48 kHz a hole of 11 minutes still fits in stereo, 22 in mono.
-const HOLE_BYTES = 256 * 1024 * 1024;
 const HOLE_REFUSED = 'Failed to compensate for timestamp delta';
 
 export interface DecodeOptions extends StreamOptions {
@@ -26,12 +23,13 @@ export interface DecodeOptions extends StreamOptions {
 
 /**
  * FFmpeg's arguments to read the sound of `file` on the clock the cuts are made on. The output options resample it after:
- * the other order rounds the samples differently, which is enough for Whisper to write other words.
+ * the other order rounds the samples differently, which is enough for Whisper to write other words. `filters` go
+ * after the clock, `log` is FFmpeg's level.
  */
-export function steadyInput(file: string): string[] {
-  const bounded = ['-hide_banner', '-nostdin', '-max_alloc', String(HOLE_BYTES), '-v', 'error'];
+export function steadyInput(file: string, { log = 'error', filters = '' } = {}): string[] {
+  const bounded = ['-hide_banner', '-nostdin', '-max_alloc', String(MAX_HOLE_BYTES), '-v', log];
 
-  return [...bounded, '-i', file, ...FILE_CLOCK, '-map', '0:a:0', '-af', STEADY_CLOCK];
+  return [...bounded, '-i', file, ...FILE_CLOCK, '-map', '0:a:0', '-af', `${STEADY_CLOCK}${filters}`];
 }
 
 /** FFmpeg goes on after a hole it cannot fill, and every later time would be wrong: its log is what tells. */

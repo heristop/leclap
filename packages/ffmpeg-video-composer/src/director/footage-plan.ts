@@ -4,10 +4,13 @@
 // buildInfos.durations, the QC expectations and the music windows all see the edited take.
 
 import type { FFMpegInfos, KeepRange, ProjectBuildInfos, Section, SectionFootage } from '@/core/types';
+import { assertSafeArgToken } from '@/core/arg-guard';
 import { TONEMAP_FILTERS, type FootageAnalyzer } from '@/core/footage/analyzer';
+import { assertSteadyClip } from '@/core/footage/clock-jumps';
 import { clipKeepRanges, keptDuration } from '@/core/footage/keep-ranges';
 import { pictureEnd } from '@/core/footage/media-traits';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
+import type Template from '../core/models/Template';
 import { footageSource, probeFootage, type FootageSourceDeps } from './footage-source';
 import { recordRedactSources } from './redact-probe';
 import type { FillerContext } from './filler-cuts';
@@ -97,19 +100,24 @@ interface SectionProbe {
   duration: number | null;
 }
 
-// project_video clips were probed for their length already; a video section is probed here only when
-// its length edit needs the clip (silence analysis or clipping explicit windows).
+/** What the template knows of the clips it names by a URL. */
+export function templateClips({ assets, descriptor }: Template): Pick<FootagePlanDeps, 'mediaCache' | 'variables'> {
+  return {
+    mediaCache: assets.inputs as unknown as Record<string, string>,
+    variables: descriptor.global?.variables,
+  };
+}
+
+// The clip of an edited section, refused when its clock jumps too far to be cut on. project_video clips were probed for
+// their length already; a video section is probed here only when its length edit needs it (silence analysis).
 async function probeSection(deps: FootagePlanDeps, section: Section, probed: number | null): Promise<SectionProbe> {
-  const needsSource = section.options?.trimSilence !== undefined;
-
-  if (section.type === 'project_video') {
-    return { source: needsSource ? await footageSource(deps, section) : null, duration: probed };
-  }
-
-  if (!needsSource) return { source: null, duration: null };
-
   const source = await footageSource(deps, section);
-  const infos = source ? await probeFootage(deps, source) : null;
+
+  if (source) await assertSteadyClip(deps.ffmpegAdapter, assertSafeArgToken(source, 'source'), section.name);
+
+  if (section.type === 'project_video') return { source, duration: probed };
+
+  const infos = source && section.options?.trimSilence !== undefined ? await probeFootage(deps, source) : null;
 
   return { source, duration: infos ? pictureEnd(infos) : null };
 }

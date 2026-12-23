@@ -27,13 +27,13 @@ function seconds(value: number): number {
   return Number(value.toFixed(4));
 }
 
-interface Reads {
+export interface Reads {
   nodes: string[];
   /** One pad per window, each carrying at least that window. */
   pads: string[];
 }
 
-interface Kind {
+export interface Kind {
   id: 'v' | 'a';
   split: string;
   /** The trim that cuts a window out, its bounds in the unit of the pad: frames of the grid, or seconds. */
@@ -43,14 +43,14 @@ interface Kind {
 // After `fps` one unit of time is one frame, and `trim` rounds its bounds to that unit: frames are named by their number,
 // for bounds in seconds would fall on either side.
 const PICTURE: Kind = { id: 'v', split: 'split', trim: (from, to) => `trim=start_pts=${from}:end_pts=${to}` };
-const SOUND: Kind = { id: 'a', split: 'asplit', trim: (from, to) => `atrim=start=${from}:end=${to}` };
+export const SOUND: Kind = { id: 'a', split: 'asplit', trim: (from, to) => `atrim=start=${from}:end=${to}` };
 
 function pads(prefix: string, count: number, from = 0): string[] {
   return Array.from({ length: count }, (_, i) => `[${prefix}${from + i}]`);
 }
 
 // Reads `source` once for all the windows: split into groups cut to their own stretch, each split per window.
-function sharedReads(source: string, windows: readonly KeepRange[], kind: Kind): Reads {
+export function sharedReads(source: string, windows: readonly KeepRange[], kind: Kind): Reads {
   const size = Math.max(GROUP_SIZE, Math.ceil(Math.sqrt(windows.length)));
   const each = pads(`fs${kind.id}`, windows.length);
 

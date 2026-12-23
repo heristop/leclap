@@ -2,11 +2,13 @@
 // render's own function (director/trim-keep.ts) over the length the render probes, so the report is the cut.
 
 import type { FFMpegInfos, KeepRange, TrimSilence } from '@/core/types';
+import { assertSteadyClip } from '@/core/footage/clock-jumps';
 import { hesitationCuts, keptDuration, resolveTrimSilence } from '@/core/footage/keep-ranges';
 import { pictureEnd } from '@/core/footage/media-traits';
 import { silenceThreshold } from '@/core/footage/silence-threshold';
 import { decodeLevels } from '../../platform/ffmpeg/decode-pcm-node';
 import FFmpegNodeAdapter from '../../platform/ffmpeg/FFmpegNodeAdapter';
+import { listPacketTimes } from '../../platform/ffmpeg/packet-times-node';
 import type { FillerRecord } from '../../schemas/transcribe.schemas';
 import { createFillerContext, type FillerContext } from '../../director/filler-cuts';
 import type { TranscriptionService } from '../../director/transcribe-sections';
@@ -78,6 +80,8 @@ export async function planTakeTrim(
   trimSilence: TrimSilence,
   options: PlanTakeTrimOptions = {}
 ): Promise<TakeTrim> {
+  await assertSteadyClip({ packetTimes: (clip, take) => listPacketTimes(clip, take, options.ffmpeg) }, file, file);
+
   const duration = soundLength(file, options.infos ?? (await new FFmpegNodeAdapter().getInfos(file)));
   const warnings: string[] = [];
   const name = options.section ?? 'take';

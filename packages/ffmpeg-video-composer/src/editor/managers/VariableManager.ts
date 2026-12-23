@@ -9,6 +9,26 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
+/** `value` with each `{{ name }}` of `placeholders` replaced; one it does not hold stays as written. */
+export function mapPlaceholders(value: string, placeholders: Variables): string {
+  const keys = Object.keys(placeholders);
+
+  if (keys.length === 0) {
+    return value;
+  }
+
+  // Resolve every placeholder in a single pass with one compiled regex instead of
+  // recompiling a RegExp and re-scanning the whole string once per variable.
+  const pattern = new RegExp(keys.map((key) => escapeRegExp(`{{ ${key} }}`)).join('|'), 'g');
+
+  return value.replace(pattern, (match) => {
+    // Recover the key from the matched "{{ key }}" placeholder.
+    const placeholderValue = placeholders[match.slice(3, -3)];
+
+    return Array.isArray(placeholderValue) ? placeholderValue.join(', ') : placeholderValue;
+  });
+}
+
 @injectable()
 class VariableManager {
   constructor(
@@ -23,26 +43,7 @@ class VariableManager {
       return value;
     }
 
-    return this.mapPlaceholders(value, variables);
-  };
-
-  private readonly mapPlaceholders = (value: string, placeholders: Variables): string => {
-    const keys = Object.keys(placeholders);
-
-    if (keys.length === 0) {
-      return value;
-    }
-
-    // Resolve every placeholder in a single pass with one compiled regex instead of
-    // recompiling a RegExp and re-scanning the whole string once per variable.
-    const pattern = new RegExp(keys.map((key) => escapeRegExp(`{{ ${key} }}`)).join('|'), 'g');
-
-    return value.replace(pattern, (match) => {
-      // Recover the key from the matched "{{ key }}" placeholder.
-      const placeholderValue = placeholders[match.slice(3, -3)];
-
-      return Array.isArray(placeholderValue) ? placeholderValue.join(', ') : placeholderValue;
-    });
+    return mapPlaceholders(value, variables);
   };
 
   /** The render-time value of a placeholder name: a global variable, else a form field (lists joined). */
@@ -64,7 +65,7 @@ class VariableManager {
       return value;
     }
 
-    return this.mapPlaceholders(value, fields);
+    return mapPlaceholders(value, fields);
   };
 }
 

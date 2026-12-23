@@ -21,6 +21,8 @@ export interface StreamLimit {
   maxBytes: number;
   /** What the error says past them. */
   tooMuch: string;
+  /** Characters of the log kept, from its end (default 4096). */
+  logLength?: number;
 }
 
 /**
@@ -29,7 +31,14 @@ export interface StreamLimit {
  */
 export function streamOutput(
   args: string[],
-  { maxBytes, tooMuch, idleMs = IDLE_MS, deadlineMs = DEADLINE_MS, ...options }: StreamOptions & StreamLimit,
+  {
+    maxBytes,
+    tooMuch,
+    logLength = 4096,
+    idleMs = IDLE_MS,
+    deadlineMs = DEADLINE_MS,
+    ...options
+  }: StreamOptions & StreamLimit,
   take: (chunk: Buffer) => void
 ): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -56,7 +65,7 @@ export function streamOutput(
     }, deadlineMs);
 
     child.stderr.on('data', (chunk: Buffer) => {
-      log = `${log}${chunk.toString('utf8')}`.slice(-4096);
+      log = `${log}${chunk.toString('utf8')}`.slice(-logLength);
     });
     child.stdout.on('data', (chunk: Buffer) => {
       if (failure) return;

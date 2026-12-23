@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { injectable } from 'tsyringe';
 import { promisify } from 'node:util';
+import type { PacketTaker } from '@/core/footage/clock-jumps';
+import { listPacketTimes } from './packet-times-node';
 import type { FFMpegInfos } from '@/core/types';
 import AbstractFFmpeg, { type FFmpegBinaries } from './AbstractFFmpeg';
 import { FFmpegError } from '../../core/errors/FFmpegError';
@@ -102,6 +104,12 @@ class FFmpegStaticAdapter extends AbstractFFmpeg {
 
   override measureTruePeak = async (file: string): Promise<number | null> =>
     this.ffmpegPath ? (await measureLoudness(this.ffmpegPath, file)).truePeak : null;
+
+  override packetTimes = async (file: string, take: PacketTaker): Promise<void> => {
+    if (!this.ffmpegPath) throw new FFmpegError('ffmpeg-static binary not found');
+
+    await listPacketTimes(file, take, this.ffmpegPath);
+  };
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     if (!this.ffprobePath) {

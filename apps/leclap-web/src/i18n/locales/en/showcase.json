@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Honest numbers",
-      "subtitle": "It would rather leave an “um” in than cut a word out. Measured on ten English podcast and interview clips, every hesitation annotated.",
+      "subtitle": "It would rather leave an “um” in than cut a word out. Measured on ten English podcast clips, annotated by hand.",
       "caption": "Autotrim quality per Whisper model",
       "model": "Model",
       "found": "Hesitations found",

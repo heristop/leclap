@@ -313,7 +313,7 @@
       "line": "Also, [äh,] die Aufnahme ist, [ähm,] fertig.",
       "toggle": "Aufnahme zeigen",
       "before": "Wie gedreht",
-      "after": "Autotrimmed",
+      "after": "Nach Autotrim",
       "statusBefore_one": "{{count}} Verzögerungslaut in der Aufnahme",
       "statusBefore_other": "{{count}} Verzögerungslaute in der Aufnahme",
       "statusAfter_one": "{{count}} Verzögerungslaut geschnitten, Bild und Ton",
@@ -324,11 +324,11 @@
     },
     "demo": {
       "title": "Die Schnitte hören",
-      "subtitle": "Ein echtes Interview, wie gedreht und dann autotrimmed, im selben Bildausschnitt. Ton an: Es sind die Übergänge, die man prüfen sollte.",
+      "subtitle": "Ein echtes Interview, erst wie gedreht, dann nach Autotrim, im selben Bildausschnitt. Ton an: Auf die Übergänge kommt es an.",
       "name": "Autotrim, vorher und nachher",
       "credits": "Material",
       "changes": "Änderungen: ein Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
-      "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und unterstützen es nicht."
+      "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und empfehlen es nicht."
     },
     "how": {
       "title": "Whisper zeigt, das Audio entscheidet",
@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Ehrliche Zahlen",
-      "subtitle": "Lieber bleibt ein „äh“ drin, als dass ein Wort fehlt. Gemessen an zehn englischen Podcast- und Interviewclips, jeder Verzögerungslaut annotiert.",
+      "subtitle": "Lieber bleibt ein „äh“ drin, als dass ein Wort fehlt. Gemessen an zehn englischen Podcast-Ausschnitten, von Hand annotiert.",
       "caption": "Autotrim-Qualität je Whisper-Modell",
       "model": "Modell",
       "found": "Gefundene Verzögerungslaute",
@@ -363,15 +363,15 @@
     },
     "use": {
       "title": "Ein Flag, zwei Aufgaben",
-      "subtitle": "Stille schneiden ist eine Aufgabe, Verzögerungslaute schneiden eine andere. Nehmen Sie eine davon, oder beide für dieselbe Aufnahme.",
+      "subtitle": "Stille schneiden ist eine Aufgabe, Verzögerungslaute schneiden eine andere. Wählen Sie eine davon oder beide für dieselbe Aufnahme.",
       "goals": {
         "silences": {
           "title": "Stille",
-          "body": "Die Ruhe an beiden Enden und die langen Pausen. Ohne Whisper, ohne Modell, in jeder Sprache."
+          "body": "Die Stille am Anfang und am Ende und die langen Pausen. Ohne Whisper, ohne Modell, in jeder Sprache."
         },
         "both": {
           "title": "Stille und Verzögerungslaute",
-          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Nennen Sie die Sprache, in der Whisper zuhören soll."
+          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Geben Sie an, welche Sprache gesprochen wird."
         },
         "hesitations": {
           "title": "Nur Verzögerungslaute",

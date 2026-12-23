@@ -83,10 +83,6 @@ const Cta = () => {
   );
 };
 
-// /autotrim: cutting spoken hesitations out of a talking-head video, picture and sound. The hero says it and shows
-// it (a take folding its "um" away), the real before-and-after follows with sound, then the three passes, the
-// measured quality, how to run it and in which languages, and what it will not do. Every block stands finished at
-// rest, in the prerender and under reduced motion; the film loads only when asked for.
 export const Autotrim = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage' });
   const { t: seo } = useTranslation('seo');

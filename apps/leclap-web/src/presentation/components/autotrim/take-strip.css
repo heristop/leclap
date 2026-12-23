@@ -1,13 +1,5 @@
-/* The take strip's fold (take-strip.tsx), all from one registered number: `--fold`, 0 as filmed, 1 autotrimmed.
-   Every segment grows by its share of the take; a hesitation's share shrinks to nothing with the fold, so the words
-   on either side slide together as the take gets shorter, which is what autotrim does to the picture and the sound.
-   The hesitation blurs and fades as it goes, its word fades out of the line below, and a lavender seam rises where
-   two words now meet: the 10 ms crossfade.
-
-   Who sets `--fold`: while the visitor scrolls, a view timeline (`data-scrub='css'`, the range comes inline from
-   FOLD_RANGE) or the landing's frame loop (`data-scrub='js'`, through `--fold-scroll`), so it plays forward going down and rewinds going up,
-   as the landing's settle does. Once the visitor picks a side, the inline value, eased. Under reduced motion there
-   is no scrub and no easing: the toggle switches the state at once. */
+/* Everything follows one registered number, `--fold`: 0 as filmed, 1 autotrimmed. A view timeline sets it
+   (`data-scrub='css'`), or the frame loop (`data-scrub='js'`), or React inline once a side is picked. */
 
 @property --fold {
   syntax: '<number>';

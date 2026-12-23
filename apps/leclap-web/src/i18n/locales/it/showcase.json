@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Numeri onesti",
-      "subtitle": "Preferisce lasciare un «ehm» piuttosto che tagliare una parola. Misurato su dieci clip inglesi di podcast e interviste, con ogni esitazione annotata.",
+      "subtitle": "Preferisce lasciare un «ehm» piuttosto che tagliare una parola. Misurato su dieci estratti di podcast in inglese, annotati a mano.",
       "caption": "Qualità di Autotrim per modello Whisper",
       "model": "Modello",
       "found": "Esitazioni trovate",
@@ -362,16 +362,16 @@
       "note": "In parole povere: il modello predefinito lascia circa un’esitazione su tre, e circa un taglio su dieci cade su altro. Quindi resta da attivare, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
     },
     "use": {
-      "title": "Un’opzione, due lavori",
-      "subtitle": "Tagliare i silenzi è un lavoro, tagliare le esitazioni è un altro. Chiedi l’uno, l’altro, o entrambi sulla stessa ripresa.",
+      "title": "Un’opzione, due compiti",
+      "subtitle": "Tagliare i silenzi è una cosa, tagliare le esitazioni è un’altra. Chiedi l’una, l’altra o entrambe sulla stessa ripresa.",
       "goals": {
         "silences": {
           "title": "Silenzi",
-          "body": "Il vuoto ai due estremi e le pause lunghe. Senza Whisper, senza modello, in qualsiasi lingua."
+          "body": "Il silenzio all’inizio e alla fine, e le pause lunghe. Senza Whisper, senza modello, in qualsiasi lingua."
         },
         "both": {
           "title": "Silenzi ed esitazioni",
-          "body": "Lo stesso, più l’«ehm» che suona forte quanto una parola. Indica la lingua che Whisper deve ascoltare."
+          "body": "Lo stesso, più l’«ehm» che suona forte quanto una parola. Indica la lingua parlata."
         },
         "hesitations": {
           "title": "Solo esitazioni",
@@ -393,8 +393,8 @@
         "body": "Non si taglia nulla se non lo chiedi, e un template senza l’opzione viene renderizzato esattamente come prima."
       },
       "language": {
-        "title": "Le esitazioni vogliono una lingua.",
-        "body": "Inglese, francese, spagnolo, tedesco o italiano, e la indichi tu. I silenzi non ne hanno bisogno."
+        "title": "Per le esitazioni serve una lingua.",
+        "body": "Inglese, francese, spagnolo, tedesco o italiano, e la indichi tu. Per i silenzi non serve."
       },
       "local": {
         "title": "Nessun caricamento.",
@@ -406,7 +406,7 @@
       },
       "check": {
         "title": "Misurato, non garantito.",
-        "body": "Qualche esitazione resta, e un taglio può smussare la fine di una parola. La lista dei tagli ti dice dove ascoltare."
+        "body": "Qualche esitazione resta, e un taglio può mangiarsi la fine di una parola. La lista dei tagli ti dice dove ascoltare."
       }
     },
     "cta": {

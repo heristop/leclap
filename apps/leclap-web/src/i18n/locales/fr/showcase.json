@@ -313,7 +313,7 @@
       "line": "Alors, [euh,] la prise est, [heu,] terminée.",
       "toggle": "Afficher la prise",
       "before": "Telle que filmée",
-      "after": "Autotrimée",
+      "after": "Après autotrim",
       "statusBefore_one": "{{count}} hésitation dans la prise",
       "statusBefore_other": "{{count}} hésitations dans la prise",
       "statusAfter_one": "{{count}} hésitation coupée, image et son",
@@ -324,11 +324,11 @@
     },
     "demo": {
       "title": "Écoutez les coupes",
-      "subtitle": "Une vraie interview, telle que filmée puis autotrimée, dans le même cadre. Mettez le son : ce sont les raccords qu’il faut vérifier.",
+      "subtitle": "Une vraie interview, avant puis après autotrim, dans le même cadre. Mettez le son : ce sont les raccords qu’il faut écouter.",
       "name": "Autotrim, avant et après",
       "credits": "Images",
       "changes": "Modifications : un extrait, dont LeClap a coupé les hésitations, avec des titres et des sous-titres ajoutés.",
-      "disclaimer": "Montré à titre de démonstration uniquement. Les personnes filmées et The Green Interview ne sont pas affiliés à LeClap et ne le cautionnent pas."
+      "disclaimer": "Extrait présenté à titre de démonstration uniquement. Les personnes filmées et The Green Interview ne sont pas affiliés à LeClap et ne le cautionnent pas."
     },
     "how": {
       "title": "Whisper montre, l’audio décide",
@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Des chiffres honnêtes",
-      "subtitle": "Il préfère laisser un « euh » que couper un mot. Mesuré sur dix extraits de podcasts et d’interviews en anglais, chaque hésitation annotée.",
+      "subtitle": "Il préfère laisser un « euh » que couper un mot. Mesuré sur dix extraits de podcasts en anglais, annotés à la main.",
       "caption": "Qualité d’Autotrim selon le modèle Whisper",
       "model": "Modèle",
       "found": "Hésitations trouvées",
@@ -362,20 +362,20 @@
       "note": "En clair : le modèle par défaut laisse environ une hésitation sur trois, et environ une coupe sur dix tombe sur autre chose. La fonction reste donc à activer, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
     },
     "use": {
-      "title": "Une option, deux métiers",
-      "subtitle": "Couper les silences est un travail, couper les hésitations en est un autre. Demandez l’un, l’autre, ou les deux sur la même prise.",
+      "title": "Une option, deux usages",
+      "subtitle": "Couper les silences est une chose, couper les hésitations en est une autre. Demandez l’une, l’autre, ou les deux sur la même prise.",
       "goals": {
         "silences": {
           "title": "Les silences",
-          "body": "Le blanc aux deux bouts et les longues pauses. Sans Whisper, sans modèle, dans n’importe quelle langue."
+          "body": "Les blancs du début et de la fin, et les longues pauses. Sans Whisper, sans modèle, dans n’importe quelle langue."
         },
         "both": {
           "title": "Silences et hésitations",
-          "body": "Pareil, plus le « euh » qui parle aussi fort qu’un mot. Indiquez la langue que Whisper doit écouter."
+          "body": "Pareil, plus les « euh », qui s’entendent autant qu’un mot. Indiquez à Whisper la langue parlée."
         },
         "hesitations": {
           "title": "Les hésitations seulement",
-          "body": "Les pauses restent là où on les a laissées. Certaines étaient voulues."
+          "body": "Les pauses restent en place. Certaines étaient voulues."
         }
       },
       "cliLabel": "Terminal",
@@ -393,8 +393,8 @@
         "body": "Rien n’est coupé sans que vous le demandiez, et un template qui ne l’utilise pas se rend exactement comme avant."
       },
       "language": {
-        "title": "Les hésitations demandent une langue.",
-        "body": "Anglais, français, espagnol, allemand ou italien, à vous de l’indiquer. Les silences s’en passent."
+        "title": "Pour les hésitations, il faut une langue.",
+        "body": "Anglais, français, espagnol, allemand ou italien, à vous de l’indiquer. Pour les silences, pas besoin."
       },
       "local": {
         "title": "Aucun envoi.",

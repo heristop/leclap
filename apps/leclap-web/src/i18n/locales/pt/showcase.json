@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Números honestos",
-      "subtitle": "Prefere deixar um “hum” a cortar uma palavra. Medido em dez clipes em inglês de podcasts e entrevistas, com cada hesitação anotada.",
+      "subtitle": "Prefere deixar um “hum” a cortar uma palavra. Medido em dez trechos de podcasts em inglês, anotados à mão.",
       "caption": "Qualidade do Autotrim por modelo do Whisper",
       "model": "Modelo",
       "found": "Hesitações encontradas",
@@ -359,19 +359,19 @@
         "small": "O padrão. Mais lento, e melhor nas duas colunas.",
         "base": "Mais rápido, e deixa passar cerca de metade."
       },
-      "note": "Em bom português: o modelo padrão deixa cerca de uma hesitação em cada três, e cerca de um corte em cada dez cai em outra coisa. Por isso o recurso é opcional, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
+      "note": "Trocando em miúdos: o modelo padrão deixa cerca de uma hesitação em cada três, e cerca de um corte em cada dez cai em outra coisa. Por isso o recurso é opcional, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
     },
     "use": {
-      "title": "Uma opção, dois trabalhos",
-      "subtitle": "Cortar os silêncios é um trabalho, cortar as hesitações é outro. Peça um, o outro, ou os dois na mesma tomada.",
+      "title": "Uma opção, duas tarefas",
+      "subtitle": "Cortar os silêncios é uma coisa, cortar as hesitações é outra. Peça uma, a outra ou as duas na mesma tomada.",
       "goals": {
         "silences": {
           "title": "Silêncios",
-          "body": "O vazio nas duas pontas e as pausas longas. Sem Whisper, sem modelo, em qualquer idioma."
+          "body": "O silêncio do começo e do fim, e as pausas longas. Sem Whisper, sem modelo, em qualquer idioma."
         },
         "both": {
           "title": "Silêncios e hesitações",
-          "body": "O mesmo, mais o “hum” que soa tão alto quanto uma palavra. Informe o idioma que o Whisper deve escutar."
+          "body": "O mesmo, mais o “hum” que soa tão alto quanto uma palavra. Informe o idioma falado."
         },
         "hesitations": {
           "title": "Só hesitações",
@@ -406,7 +406,7 @@
       },
       "check": {
         "title": "Medido, não garantido.",
-        "body": "Algumas hesitações ficam, e um corte pode aparar o fim de uma palavra. A lista de cortes diz onde ouvir com atenção."
+        "body": "Algumas hesitações ficam, e um corte pode comer o fim de uma palavra. A lista de cortes diz onde ouvir com atenção."
       }
     },
     "cta": {

@@ -5,11 +5,7 @@ import type { AutotrimDemo } from './autotrim-demo';
 const LINK =
   'rounded underline decoration-foreground/25 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
-/**
- * The before-and-after film, played on request: nothing streams until the visitor presses play, since the point is
- * to hear the cuts and the browser would start it muted. That press plays it aloud. Under it, what its licence asks for: the clip's title,
- * author, licence and the changes made, then a line saying nobody on screen endorses LeClap.
- */
+/** Played on request and aloud: hearing the cuts is the point. The lines under it are what CC BY asks for. */
 export const AutotrimDemoPlayer = ({ demo }: { demo: AutotrimDemo }) => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.demo' });
   const { t: home } = useTranslation('home');

@@ -350,7 +350,7 @@
     },
     "quality": {
       "title": "Cifras honestas",
-      "subtitle": "Prefiere dejar un «eh» antes que cortar una palabra. Medido en diez clips en inglés de pódcast y entrevistas, con cada vacilación anotada.",
+      "subtitle": "Prefiere dejar un «eh» antes que cortar una palabra. Medido en diez fragmentos de pódcast en inglés, anotados a mano.",
       "caption": "Calidad de Autotrim según el modelo de Whisper",
       "model": "Modelo",
       "found": "Vacilaciones encontradas",
@@ -362,16 +362,16 @@
       "note": "Dicho claro: el modelo predeterminado deja cerca de una vacilación de cada tres, y cerca de un corte de cada diez cae en otra cosa. Por eso hay que activarlo, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
     },
     "use": {
-      "title": "Una opción, dos trabajos",
-      "subtitle": "Cortar los silencios es un trabajo, cortar las vacilaciones es otro. Pide uno, el otro, o los dos en la misma toma.",
+      "title": "Una opción, dos tareas",
+      "subtitle": "Cortar los silencios es una cosa, cortar las vacilaciones es otra. Pide una, la otra o las dos en la misma toma.",
       "goals": {
         "silences": {
           "title": "Silencios",
-          "body": "El silencio en ambos extremos y las pausas largas. Sin Whisper, sin modelo, en cualquier idioma."
+          "body": "El silencio del principio y del final, y las pausas largas. Sin Whisper, sin modelo, en cualquier idioma."
         },
         "both": {
           "title": "Silencios y vacilaciones",
-          "body": "Lo mismo, más el «eh» que suena tan fuerte como una palabra. Indica el idioma que Whisper debe escuchar."
+          "body": "Lo mismo, más el «eh» que suena tan fuerte como una palabra. Indica en qué idioma se habla."
         },
         "hesitations": {
           "title": "Solo vacilaciones",
@@ -406,7 +406,7 @@
       },
       "check": {
         "title": "Medido, no garantizado.",
-        "body": "Algunas vacilaciones se quedan, y un corte puede recortar el final de una palabra. La lista de cortes te dice dónde escuchar."
+        "body": "Algunas vacilaciones se quedan, y un corte puede comerse el final de una palabra. La lista de cortes te dice dónde escuchar."
       }
     },
     "cta": {

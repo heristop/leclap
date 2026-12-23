@@ -16,7 +16,7 @@
       "height": 768,
       "mode": "walkthrough",
       "title": "The /autotrim page",
-      "clipSeconds": 43,
+      "clipSeconds": 48,
       "steps": [
         {
           "at": 0.2,
@@ -59,7 +59,7 @@
           }
         },
         {
-          "at": 17.2,
+          "at": 17.8,
           "text": "A real interview, before and after, played on request",
           "focus": {
             "x": 0,
@@ -69,7 +69,7 @@
           }
         },
         {
-          "at": 22.9,
+          "at": 23.6,
           "text": "Three passes: Whisper points, the audio decides",
           "focus": {
             "x": 0,
@@ -79,7 +79,7 @@
           }
         },
         {
-          "at": 28.5,
+          "at": 29.1,
           "text": "The measured numbers, for hesitations",
           "focus": {
             "x": 0,
@@ -89,7 +89,7 @@
           }
         },
         {
-          "at": 34.4,
+          "at": 35,
           "text": "One flag, two jobs: silences, hesitations, or both",
           "focus": {
             "x": 0,
@@ -99,7 +99,7 @@
           }
         },
         {
-          "at": 40.1,
+          "at": 44.8,
           "text": "Five languages, from the engine's own lexicon",
           "focus": {
             "x": 27,
@@ -112,7 +112,7 @@
       "sides": [
         {
           "capture": "../../../build/autotrim-evidence/walk.webm",
-          "trim": 2.1,
+          "trim": 1.9,
           "pane": {
             "title": "/autotrim, 1024 px, light"
           },

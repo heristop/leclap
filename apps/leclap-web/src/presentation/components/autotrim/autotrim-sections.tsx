@@ -1,14 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { FILLER_LEXICON } from 'ffmpeg-video-composer/src/core/footage/fillers.ts';
-import { Check } from '@/presentation/components/icons';
 import { CodeBlock } from '@/presentation/components/home/code-block';
 import { Settle } from '@/presentation/components/home/settle';
 import { AUTOTRIM_GOALS, AUTOTRIM_QUALITY, AUTOTRIM_STEPS } from './autotrim-content';
 
-/**
- * The three passes, in the order they run, along one rule: the number is the order, which is the point (Whisper
- * only points, the audio decides, then the join). One column on a phone, three from `lg`, a beat apart.
- */
+/** The three passes, numbered because the order is the point. */
 export const AutotrimSteps = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.how.steps' });
 
@@ -36,10 +32,7 @@ export const AutotrimSteps = () => {
   );
 };
 
-/**
- * The measured quality, as a table: per model, the share of hesitations found and the share of cuts that land on
- * one, each with a bar drawn to scale. The figures are the pull request's (refined bounds, ten English clips).
- */
+/** The measured quality per model, each figure with a bar drawn to scale. */
 export const AutotrimQuality = () => {
   const { t, i18n } = useTranslation('showcase', { keyPrefix: 'autotrimPage.quality' });
   const percent = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' });
@@ -96,10 +89,7 @@ export const AutotrimQuality = () => {
   );
 };
 
-/**
- * The two jobs and the two together, one row each: what goes, and the flags that ask for it. Rules between the rows,
- * the flags on their own line on a phone and beside the text from `lg`.
- */
+/** The two jobs and the two together, each with the flags that ask for it. */
 export const AutotrimGoals = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use.goals' });
 
@@ -173,11 +163,7 @@ export const AutotrimUse = () => {
   );
 };
 
-/**
- * The five languages, each with the hesitations it listens for, straight from the engine's lexicon, so the page
- * cannot promise a word the engine does not know. Language names come from the browser's own Intl, in the
- * visitor's language.
- */
+/** The hesitations come from the engine's lexicon, so the page cannot promise a word the engine does not know. */
 export const AutotrimLanguages = () => {
   const { t, i18n } = useTranslation('showcase', { keyPrefix: 'autotrimPage.use' });
   const names = new Intl.DisplayNames([i18n.resolvedLanguage ?? 'en'], { type: 'language' });
@@ -221,7 +207,7 @@ export const AutotrimFinePrint = () => {
       {items.map((id, index) => (
         <li key={id}>
           <Settle step={index % 2} className="flex gap-3 text-base leading-relaxed">
-            <Check aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand-700 dark:text-brand-300" />
+            <span aria-hidden="true" className="mt-[0.8em] h-0.5 w-4 shrink-0 rounded-full bg-foreground/35" />
             <span>
               <span className="font-semibold text-foreground">{t(`${id}.title`)}</span>{' '}
               <span className="text-muted-foreground">{t(`${id}.body`)}</span>

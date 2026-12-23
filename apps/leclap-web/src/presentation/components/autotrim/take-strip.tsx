@@ -13,13 +13,9 @@ const barCount = (weight: number): number => Math.max(6, Math.round(weight * 2.5
 type Mode = 'scroll' | 'chosen';
 
 /**
- * The page's one authored moment: a spoken line over its waveform, hesitations in rose. Scrolling down folds them
- * away, picture and sound together, the words on either side closing up and a lavender seam rising at each join;
- * scrolling back up unfolds them. One number, `--fold` (0 as filmed, 1 autotrimmed), drives it all: the landing's
- * scroll drivers write it, a view timeline where the browser has one and the shared frame loop elsewhere, as the
- * evidence page does. The loop also reads the same window to keep the toggle and the spoken line in step, which a
- * CSS timeline cannot tell React. Picking a side stops the scrub. With no driver (the prerender, reduced motion) the
- * take stands as filmed and the toggle switches it without motion.
+ * `--fold` (0 as filmed, 1 autotrimmed) draws the whole strip, driven by the scroll until the visitor picks a side.
+ * The frame loop reads the same window even where a CSS timeline drives the fold: React needs it for the toggle and
+ * the spoken line, and a CSS timeline cannot tell it.
  */
 export const TakeStrip = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'autotrimPage.strip' });

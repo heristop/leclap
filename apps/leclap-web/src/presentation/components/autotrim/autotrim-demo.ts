@@ -1,6 +1,5 @@
-// The before-and-after film on /autotrim: one real interview, as filmed then autotrimmed, sound on. Rendered in the
-// brand-motion repo (`node render-autotrim.ts`) and served from public/videos/autotrim as plain blobs, like the
-// landing's films. The clip it cuts from is credited under the player, as its licence asks.
+// The film is rendered in the brand-motion repo (`node render-autotrim.ts`) and committed as a plain blob, like the
+// landing's films: it does not come from the web media bundle.
 
 export interface AutotrimCredit {
   /** What the clip shows, as its source titles it. */

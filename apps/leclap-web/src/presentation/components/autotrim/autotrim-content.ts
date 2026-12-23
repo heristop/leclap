@@ -11,8 +11,8 @@ export const AUTOTRIM_GOALS = [
 ] as const;
 
 /**
- * Hesitations only; cutting silences has no such figure. Measured in the pull request that shipped `trimSilence.fillers`: ten English clips with every hesitation marked
- * by hand, cuts refined on the audio. `found` is recall, `precise` is precision. Not a guarantee; the docs say so.
+ * Hesitations only (silences have no such figure): `found` is recall, `precise` precision, on ten English podcast
+ * clips annotated by hand, from the pull request that shipped `trimSilence.fillers`.
  */
 export const AUTOTRIM_QUALITY = [
   { model: 'small', found: 0.65, precise: 0.91 },

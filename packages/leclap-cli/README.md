@@ -331,7 +331,9 @@ existing one is replaced) or `--out file`, at the clip's own size and frame rate
 | `--autotrim --fillers <lang>`               | cut                                                   | cut         |
 | `--autotrim --fillers <lang> --keep-pauses` | left                                                  | cut         |
 
-Silences and hesitations are reported apart (count, seconds, each cut), then the total removed; a video with
+The silence threshold follows the recording: it is set from the levels of its own speech and room tone, so a quiet take
+loses its pauses and not its soft words. When the two are too close to tell apart, no silence is cut and the report
+says so. Silences and hesitations are reported apart (count, seconds, each cut), then the total removed; a video with
 nothing to cut says so and keeps its full length. Whisper runs only with `--fillers`. A video without an audio track is refused. It renders a one-section template with `trimSilence`,
 so the file is what a template render of the same clip produces; see
 [cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).

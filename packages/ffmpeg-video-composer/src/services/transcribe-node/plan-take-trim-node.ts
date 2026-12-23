@@ -2,7 +2,10 @@
 // render's own function (director/trim-keep.ts) over the length the render probes, so the report is the cut.
 
 import type { FFMpegInfos, KeepRange, TrimSilence } from '@/core/types';
+import { frameLevels } from '@/core/footage/filler-refine';
 import { keptDuration } from '@/core/footage/keep-ranges';
+import { silenceThreshold } from '@/core/footage/silence-threshold';
+import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
 import FFmpegNodeAdapter from '../../platform/ffmpeg/FFmpegNodeAdapter';
 import type { FillerRecord } from '../../schemas/transcribe.schemas';
 import { createFillerContext, type FillerContext } from '../../director/filler-cuts';
@@ -82,4 +85,14 @@ export async function planTakeTrim(
   const cuts = removed > 0 ? { silences, fillers: record?.cuts ?? [] } : { silences: [], fillers: [] };
 
   return { duration, keep, ...cuts, removed, ...(record && { record }), warnings };
+}
+
+/**
+ * The silence threshold of a clip, from its own speech and room levels, for `trimSilence.gaps.threshold`; null when
+ * the two are too close for its pauses to be told from its quiet speech.
+ */
+export async function clipSilenceThreshold(file: string, ffmpeg?: string): Promise<number | null> {
+  const { samples, sampleRate } = await decodeMonoPcm(file, { ffmpeg });
+
+  return silenceThreshold(frameLevels(samples, sampleRate));
 }

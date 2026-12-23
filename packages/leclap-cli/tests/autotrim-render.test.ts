@@ -76,6 +76,23 @@ const talk = `aevalsrc='0.5*sin(2*PI*440*t)*(${speech})+0.002*(2*random(0)-1)':s
 const quiet = "aevalsrc='0.001*(2*random(0)-1)':s=44100:d=5";
 let take = '';
 
+// The deepest 10 ms hole of a file against its room tone, in dB: a join that drops the tone shows as a large one.
+function deepestHole(file: string): number {
+  const samples = samplesOf(file);
+  const levels: number[] = [];
+
+  // The encoder's priming and the last frame are not joins.
+  for (let at = 800; at + 960 <= samples.length; at += 160) {
+    const energy = samples.subarray(at, at + 160).reduce((sum, sample) => sum + sample * sample, 0);
+
+    levels.push(10 * Math.log10(energy / 160 + 1e-12));
+  }
+
+  levels.sort((a, b) => a - b);
+
+  return levels[Math.floor(levels.length * 0.1)] - levels[0];
+}
+
 async function lengthOf(file: string): Promise<number> {
   return (await new FFmpegNodeAdapter().getInfos(file)).duration ?? 0;
 }
@@ -119,6 +136,27 @@ describe('autotrimVideo on the real engine', () => {
     expect(trim.removed).toBeCloseTo(0.41, 1);
     expect(Math.abs((await lengthOf(output)) - (5 - trim.removed))).toBeLessThan(1.5 / FPS);
     expect(Math.abs(voiced(output) - (voiced(take) - 0.4))).toBeLessThan(0.06);
+  }, 120_000);
+
+  it('keeps the room tone through a join between silences', async () => {
+    const roomy = `aevalsrc='0.5*sin(2*PI*440*t)*(${speech})+0.02*(2*random(0)-1)':s=44100:d=5`;
+    const input = makeClip('roomy.mp4', { sound: roomy });
+    const { trim, output } = await autotrimVideo({ input, keepPauses: false });
+
+    expect(trim.silences).toHaveLength(2);
+    expect(deepestHole(output)).toBeLessThan(6);
+  }, 120_000);
+
+  it('cuts the same silences in a quiet recording as in a loud one', async () => {
+    const quietTake = path.join(work, 'quiet.mp4');
+
+    ffmpeg(['-i', take, '-af', 'volume=-30dB', '-c:v', 'copy', '-c:a', 'aac', quietTake]);
+
+    const loud = await autotrimVideo({ input: take, keepPauses: false });
+    const { trim } = await autotrimVideo({ input: quietTake, keepPauses: false });
+
+    expect(trim.silences).toHaveLength(2);
+    expect(Math.abs(trim.removed - loud.trim.removed)).toBeLessThan(0.1);
   }, 120_000);
 
   it('keeps the frame and the frame rate of the clip, portrait included', async () => {

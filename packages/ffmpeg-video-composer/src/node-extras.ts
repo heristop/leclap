@@ -86,7 +86,12 @@ export {
   type TranscribeTemplateOptions,
   type TranscribeTemplateResult,
 } from './services/transcribe-node/transcribe-template-node';
-export { planTakeTrim, type TakeTrim, type PlanTakeTrimOptions } from './services/transcribe-node/plan-take-trim-node';
+export {
+  planTakeTrim,
+  clipSilenceThreshold,
+  type TakeTrim,
+  type PlanTakeTrimOptions,
+} from './services/transcribe-node/plan-take-trim-node';
 export { pinFillers } from './core/footage/filler-pin';
 export {
   WHISPER_MODELS,
@@ -102,6 +107,7 @@ export {
 } from './services/transcribe-node/whisper-detect';
 export type { TranscriptPin } from './director/transcription';
 export type { FillerRecord } from './schemas/transcribe.schemas';
+export type { TrimSilence } from './core/types';
 // The project file (leclap.config.json), the evidence config and the content-file schemas.
 export { ProjectFileSchema, PROJECT_BLOCK_SCHEMAS, projectFileJsonSchema } from './schemas/project-file.schemas';
 export { EvidenceConfigSchema, evidenceConfigJsonSchema, type EvidenceConfig } from './schemas/evidence.schemas';

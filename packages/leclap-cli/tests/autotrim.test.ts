@@ -45,13 +45,23 @@ describe('autotrimOutput', () => {
 
 describe('autotrimOption', () => {
   it('turns each mode into its trimSilence option', () => {
-    expect(autotrimOption({ keepPauses: false })).toEqual({ edges: true, gaps: {} });
-    expect(autotrimOption({ keepPauses: false, language: 'fr', model: 'tiny' })).toEqual({
-      edges: true,
-      gaps: {},
+    const silences = { edges: true, gaps: { threshold: -42 }, crossfade: true };
+
+    expect(autotrimOption({ keepPauses: false }, -42)).toEqual(silences);
+    expect(autotrimOption({ keepPauses: false, language: 'fr', model: 'tiny' }, -42)).toEqual({
+      ...silences,
       fillers: { language: 'fr', model: 'tiny' },
     });
-    expect(autotrimOption({ keepPauses: true, language: 'fr' })).toEqual({ edges: false, fillers: { language: 'fr' } });
+    expect(autotrimOption({ keepPauses: true, language: 'fr' }, null)).toEqual({
+      edges: false,
+      crossfade: true,
+      fillers: { language: 'fr' },
+    });
+  });
+
+  it('cuts no silence when the threshold cannot be found', () => {
+    expect(autotrimOption({ keepPauses: false }, null)).toBeUndefined();
+    expect(autotrimOption({ keepPauses: false, language: 'fr' }, null)).toMatchObject({ edges: false });
   });
 });
 

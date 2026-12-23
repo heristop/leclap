@@ -14,7 +14,7 @@ describe('resolveTrimSilence fillers', () => {
     expect(resolveTrimSilence({ edges: false, fillers: { language: 'fr' } })).toMatchObject({
       edges: false,
       gaps: false,
-      fillers: { language: 'fr', model: undefined, words: [], margin: 0.03 },
+      fillers: { language: 'fr', model: 'small', words: [], margin: 0.03 },
     });
   });
 });

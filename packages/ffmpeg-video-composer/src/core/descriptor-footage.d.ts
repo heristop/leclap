@@ -18,6 +18,8 @@ export interface TrimSilence {
   edges?: boolean;
   /** Also cut pauses inside the take; `{}` enables it with the defaults. */
   gaps?: { minSilence?: number; margin?: number; threshold?: number };
+  /** Join the pieces with a 10 ms audio crossfade (always so once hesitations are cut). */
+  crossfade?: boolean;
   /** Also cut the spoken hesitations ("euh", "um"): found by Whisper, cut where the audio says (opt-in). */
   fillers?: { language?: string; model?: 'tiny' | 'base' | 'small'; words?: string[]; margin?: number };
 }

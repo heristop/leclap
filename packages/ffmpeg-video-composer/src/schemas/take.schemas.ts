@@ -35,6 +35,13 @@ export const TrimSilenceSchema = z
       .strict()
       .optional()
       .describe('Also cut long pauses inside the take; {} enables it with the defaults.'),
+    crossfade: z
+      .boolean()
+      .optional()
+      .describe(
+        'Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default ' +
+          'false: hard joins; always on when hesitations are cut).'
+      ),
     fillers: z
       .object({
         language: z

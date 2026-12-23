@@ -43,6 +43,8 @@ export interface TrimSilenceParams {
   margin: number;
   /** Silence threshold in dBFS. */
   threshold: number;
+  /** Crossfade the audio at every join, whatever was cut there. */
+  crossfade: boolean;
   /** Cut the spoken hesitations too; null (the default, and always for `true`) cuts none. */
   fillers: FillerParams | null;
 }
@@ -73,6 +75,7 @@ export function resolveTrimSilence(input: true | TrimSilence): TrimSilenceParams
     minSilence: option.gaps?.minSilence ?? TRIM_SILENCE_DEFAULTS.minSilence,
     margin: option.gaps?.margin ?? TRIM_SILENCE_DEFAULTS.margin,
     threshold: option.gaps?.threshold ?? TRIM_SILENCE_DEFAULTS.threshold,
+    crossfade: option.crossfade ?? false,
     fillers: fillerParams(option.fillers),
   };
 }

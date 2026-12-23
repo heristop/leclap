@@ -11,7 +11,7 @@ export interface TrimKeep {
   keep: KeepRange[];
   /** The silences cut (the hesitations are in the filler record), for a report. */
   silences: KeepRange[];
-  /** Set when hesitations were cut: the audio fades at the joins (editor/footage/footage-graph.ts). */
+  /** Set when hesitations were cut or `crossfade` is on: the audio fades at the joins (editor/footage/footage-graph.ts). */
   joinFade?: number;
 }
 
@@ -36,9 +36,11 @@ export async function trimKeep(
       : null;
   const keep = computeKeepRanges(silences, duration, params, found?.cuts);
 
+  const crossfade = params.crossfade || (found?.cuts.cuts.length ?? 0) > 0;
+
   return {
     keep,
     silences: silenceCuts(silences, duration, params),
-    ...(found && found.cuts.cuts.length > 0 ? { joinFade: FILLER_JOIN_FADE } : {}),
+    ...(crossfade ? { joinFade: FILLER_JOIN_FADE } : {}),
   };
 }

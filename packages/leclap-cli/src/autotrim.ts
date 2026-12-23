@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  clipSilenceThreshold,
   compile,
   FFmpegNodeAdapter,
   pinFillers,
@@ -11,6 +12,7 @@ import {
   type ProjectConfig,
   type TakeTrim,
   type TemplateDescriptor,
+  type TrimSilence,
   type WhisperModelName,
 } from 'ffmpeg-video-composer';
 import { displaySize } from './capture-probe.js';
@@ -75,11 +77,22 @@ export function autotrimOutput(input: string, out?: string): string {
   return path.join(dir, `${name}.trimmed.mp4`);
 }
 
-/** The `trimSilence` option of a run: edges and long pauses, hesitations, or both. */
-export function autotrimOption({ language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName }) {
+/**
+ * The `trimSilence` option of a run: edges and long pauses under `threshold`, hesitations, or both. `threshold` is null
+ * when the clip's pauses cannot be told from its speech (no silence is cut then). Undefined when nothing is left to cut.
+ */
+export function autotrimOption(
+  { language, keepPauses, model }: AutotrimCuts & { model?: WhisperModelName },
+  threshold: number | null
+): TrimSilence | undefined {
+  const silences = !keepPauses && threshold !== null;
+
+  if (!silences && language === undefined) return undefined;
+
   return {
-    edges: !keepPauses,
-    ...(!keepPauses && { gaps: {} }),
+    edges: silences,
+    ...(silences && { gaps: { threshold } }),
+    crossfade: true,
     ...(language !== undefined && { fillers: { language, ...(model && { model }) } }),
   };
 }
@@ -161,6 +174,27 @@ async function renderTrimmed(template: TemplateDescriptor, config: ProjectConfig
   return result;
 }
 
+const NO_THRESHOLD = 'no silence cut: the speech is too close to the room tone to tell the pauses apart';
+
+interface TrimPlan {
+  option: TrimSilence | undefined;
+  trim: TakeTrim;
+}
+
+// What to cut from the staged clip. The threshold is written in the option, so the render makes the reported cuts.
+async function planRun(run: AutotrimRun, clip: string, infos: Infos): Promise<TrimPlan> {
+  const threshold = run.keepPauses ? null : await clipSilenceThreshold(clip);
+  const option = autotrimOption(run, threshold);
+  const trim = await planTakeTrim(clip, option ?? { edges: false }, {
+    infos,
+    ...(run.service && { service: run.service }),
+  });
+
+  if (threshold === null && !run.keepPauses) trim.warnings.push(NO_THRESHOLD);
+
+  return { option, trim };
+}
+
 /** Plans the cuts, renders the trimmed clip and returns the lines to print with the cuts and the file. */
 export async function autotrimVideo(run: AutotrimRun): Promise<AutotrimResult> {
   const input = path.resolve(run.input);
@@ -185,8 +219,7 @@ export async function autotrimVideo(run: AutotrimRun): Promise<AutotrimResult> {
 
     await fs.copyFile(input, clip, constants.COPYFILE_FICLONE);
 
-    const option = autotrimOption(run);
-    const trim = await planTakeTrim(clip, option, { infos, ...(run.service && { service: run.service }) });
+    const { option, trim } = await planRun(run, clip, infos);
     const template: TemplateDescriptor = {
       meta: { name: 'autotrim' },
       global: { musicEnabled: false },
@@ -195,7 +228,10 @@ export async function autotrimVideo(run: AutotrimRun): Promise<AutotrimResult> {
           type: 'project_video',
           name: 'take',
           // A WebM or MKV recording has no stream length for the engine to read: give it the tag's.
-          options: { trimSilence: option, ...(infos.duration === null && { duration: trim.duration }) },
+          options: {
+            ...(option && { trimSilence: option }),
+            ...(infos.duration === null && { duration: trim.duration }),
+          },
         },
       ],
     };

@@ -184,7 +184,15 @@ describe('silence keep ranges', () => {
   const params = resolveTrimSilence({ gaps: {} });
 
   it('resolves defaults and the silencedetect filter', () => {
-    expect(params).toEqual({ edges: true, gaps: true, minSilence: 0.6, margin: 0.15, threshold: -35, fillers: null });
+    expect(params).toEqual({
+      edges: true,
+      gaps: true,
+      minSilence: 0.6,
+      margin: 0.15,
+      threshold: -35,
+      crossfade: false,
+      fillers: null,
+    });
     expect(resolveTrimSilence(true)).toEqual(params);
     expect(resolveTrimSilence({}).gaps).toBe(false);
     expect(silencedetectFilter(params)).toBe('silencedetect=noise=-35dB:d=0.6');

@@ -5213,6 +5213,10 @@
                             },
                             "additionalProperties": false
                           },
+                          "crossfade": {
+                            "description": "Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default false: hard joins; always on when hesitations are cut).",
+                            "type": "boolean"
+                          },
                           "fillers": {
                             "description": "Also cut the spoken hesitations (\"euh\", \"um\", \"äh\"). Whisper is prompted to write them down and only hints where they are; each cut is recomputed on the audio (the voiced stretch around the hint, never into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins the cuts in meta.resolved.fillers so a render repeats them without running Whisper.",
                             "type": "object",
@@ -8513,6 +8517,10 @@
                               }
                             },
                             "additionalProperties": false
+                          },
+                          "crossfade": {
+                            "description": "Join the kept pieces with a 10 ms crossfade of the audio, so the room tone runs through each join (default false: hard joins; always on when hesitations are cut).",
+                            "type": "boolean"
                           },
                           "fillers": {
                             "description": "Also cut the spoken hesitations (\"euh\", \"um\", \"äh\"). Whisper is prompted to write them down and only hints where they are; each cut is recomputed on the audio (the voiced stretch around the hint, never into a neighbouring word) and a hint with no plausible stretch is left alone. Node only, opt-in, and never implied by `true`. Measured, not guaranteed: it misses hesitations, and `leclap transcribe` pins the cuts in meta.resolved.fillers so a render repeats them without running Whisper.",

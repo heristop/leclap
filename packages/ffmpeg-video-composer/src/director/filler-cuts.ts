@@ -72,7 +72,9 @@ export function createFillerContext(init: FillerContextInit): FillerContext {
     },
     cancellable: async (task) => {
       const cancellation = new AbortController();
-      const cancel = (): void => cancellation.abort();
+      function cancel(): void {
+        cancellation.abort();
+      }
 
       init.signal?.addEventListener('abort', cancel, { once: true });
       init.events?.on('task-cancelled', cancel);

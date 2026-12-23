@@ -1,4 +1,4 @@
-import { EventEmitter } from 'node:events';
+import type { IEventEmitter } from '@/platform/AbstractEventManager';
 import { describe, expect, it, vi } from 'vitest';
 import { createFillerContext, resolveFillerCuts } from '@/director/filler-cuts';
 import type { Transcript } from '@/core/captions/transcript';
@@ -66,6 +66,33 @@ function context(full: TranscriptionService | null, pins: Record<string, FillerR
 
 const section = { name: 'take', options: {}, subtitles: undefined };
 const params = resolveTrimSilence({ fillers: { language: 'fr' } }).fillers!;
+
+// A one-event emitter that counts what is left registered.
+class CancelEmitter implements IEventEmitter {
+  private callbacks: Array<(...args: unknown[]) => void> = [];
+
+  get listeners(): number {
+    return this.callbacks.length;
+  }
+
+  on(_event: string, callback: (...args: unknown[]) => void): this {
+    this.callbacks.push(callback);
+
+    return this;
+  }
+
+  off(_event: string, callback: (...args: unknown[]) => void): this {
+    this.callbacks = this.callbacks.filter((candidate) => candidate !== callback);
+
+    return this;
+  }
+
+  emit(_event: string): boolean {
+    for (const callback of this.callbacks) callback();
+
+    return true;
+  }
+}
 
 describe('resolveFillerCuts', () => {
   it('transcribes with the hesitation prompt, cuts on the audio and records the pin', async () => {
@@ -181,7 +208,7 @@ describe('resolveFillerCuts', () => {
   });
 
   it('aborts the running Whisper when the build is cancelled, and leaves no listener behind', async () => {
-    const emitter = new EventEmitter();
+    const emitter = new CancelEmitter();
     const seen: AbortSignal[] = [];
     const { full } = service({
       transcribe: async (_file, request) => {
@@ -194,12 +221,12 @@ describe('resolveFillerCuts', () => {
     const ctx = createFillerContext({
       service: async () => full,
       logger: { info: vi.fn(), warn: vi.fn() },
-      events: emitter as never,
+      events: emitter,
     });
 
     await resolveFillerCuts(ctx, section, '/take.mp4', 3, params);
 
     expect(seen[0].aborted).toBe(true);
-    expect(emitter.listenerCount('task-cancelled')).toBe(0);
+    expect(emitter.listeners).toBe(0);
   });
 });

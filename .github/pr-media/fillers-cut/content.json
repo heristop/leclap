@@ -1,0 +1,123 @@
+{
+  "ticket": "fillers",
+  "summary": "trimSilence.fillers cuts the spoken euh and uh from a take",
+  "intro": {
+    "headline": "CUT THE EUH"
+  },
+  "outro": {
+    "headline": "OPT-IN, MEASURED",
+    "subtitle": "trimSilence.fillers"
+  },
+  "viewports": [
+    {
+      "name": "fr",
+      "mode": "walkthrough",
+      "clipSeconds": 8.5,
+      "steps": [
+        {
+          "at": 1.6,
+          "text": "First euh, cut 2.23 to 2.41 s"
+        },
+        {
+          "at": 4.8,
+          "text": "Second euh, cut 5.72 to 5.90 s"
+        },
+        {
+          "at": 6.4,
+          "text": "Third euh, cut 7.11 to 7.29 s"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "prfr-before.mp4"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "at": "intro",
+      "card": {
+        "title": "Before",
+        "body": "The French take as spoken: three euh stay in."
+      }
+    },
+    {
+      "at": "intro",
+      "section": {
+        "name": "fr_before",
+        "type": "video",
+        "options": {
+          "videoUrl": "prfr-before.mp4",
+          "duration": 8.9
+        }
+      }
+    },
+    {
+      "at": "fr",
+      "card": {
+        "title": "After",
+        "body": "Same take, trimSilence.fillers on: 0.5 s shorter, no euh."
+      }
+    },
+    {
+      "at": "fr",
+      "section": {
+        "name": "fr_after",
+        "type": "video",
+        "options": {
+          "videoUrl": "prfr-after.mp4",
+          "duration": 7.7
+        }
+      }
+    },
+    {
+      "at": "fr",
+      "card": {
+        "title": "English",
+        "body": "Same feature on an English take: uh and um."
+      }
+    },
+    {
+      "at": "fr",
+      "section": {
+        "name": "en_before",
+        "type": "video",
+        "options": {
+          "videoUrl": "pren-before.mp4",
+          "duration": 8.9
+        }
+      }
+    },
+    {
+      "at": "fr",
+      "card": {
+        "title": "After",
+        "body": "0.8 s shorter, the three hesitations are gone."
+      }
+    },
+    {
+      "at": "fr",
+      "section": {
+        "name": "en_after",
+        "type": "video",
+        "options": {
+          "videoUrl": "pren-after.mp4",
+          "duration": 7.45
+        }
+      }
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": [
+      "The cut lands on the sound, not on Whisper's bounds",
+      "Off by default, French and English tested",
+      "Re-render pinned: no Whisper run"
+    ]
+  },
+  "music": {
+    "src": "bed.wav",
+    "volume": 1
+  }
+}

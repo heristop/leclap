@@ -1,8 +1,8 @@
 {
   "ticket": "fillers",
-  "summary": "trimSilence.fillers cuts the spoken euh and uh from a take",
+  "summary": "trimSilence.fillers cuts the spoken uh and um from a real interview",
   "intro": {
-    "headline": "CUT THE EUH"
+    "headline": "CUT THE UH AND UM"
   },
   "outro": {
     "headline": "OPT-IN, MEASURED",
@@ -10,112 +10,78 @@
   },
   "viewports": [
     {
-      "name": "fr",
+      "name": "before",
       "mode": "walkthrough",
-      "clipSeconds": 8.5,
+      "clipSeconds": 36,
       "steps": [
         {
-          "at": 1.6,
-          "text": "First euh, cut 2.23 to 2.41 s"
+          "at": 2.55,
+          "text": "uh: cut 3.05 to 3.74 s"
         },
         {
-          "at": 4.8,
-          "text": "Second euh, cut 5.72 to 5.90 s"
+          "at": 7.28,
+          "text": "um: cut 7.78 to 8.03 s"
         },
         {
-          "at": 6.4,
-          "text": "Third euh, cut 7.11 to 7.29 s"
+          "at": 9.14,
+          "text": "uh: cut 9.64 to 9.82 s"
+        },
+        {
+          "at": 14.56,
+          "text": "um: cut 15.06 to 15.37 s"
+        },
+        {
+          "at": 16.31,
+          "text": "uh: cut 16.81 to 17.28 s"
+        },
+        {
+          "at": 18.47,
+          "text": "um: cut 18.97 to 19.29 s"
+        },
+        {
+          "at": 26.87,
+          "text": "um: cut 27.37 to 27.49 s"
         }
       ],
       "sides": [
         {
-          "capture": "prfr-before.mp4"
+          "capture": "before.mp4"
         }
       ]
     }
   ],
   "sections": [
     {
-      "at": "intro",
-      "card": {
-        "title": "Before",
-        "body": "The French take as spoken: three euh stay in."
-      }
-    },
-    {
-      "at": "intro",
-      "section": {
-        "name": "fr_before",
-        "type": "video",
-        "options": {
-          "videoUrl": "prfr-before.mp4",
-          "duration": 8.9
-        }
-      }
-    },
-    {
-      "at": "fr",
+      "at": "before",
       "card": {
         "title": "After",
-        "body": "Same take, trimSilence.fillers on: 0.5 s shorter, no euh."
+        "body": "Same excerpt, 7 spoken uh and um cut: 2.3 s shorter. A red mark shows each join."
       }
     },
     {
-      "at": "fr",
+      "at": "before",
       "section": {
-        "name": "fr_after",
+        "name": "after_clip",
         "type": "video",
         "options": {
-          "videoUrl": "prfr-after.mp4",
-          "duration": 7.7
+          "videoUrl": "after.mp4",
+          "duration": 33.3
         }
       }
     },
     {
-      "at": "fr",
+      "at": "end",
       "card": {
-        "title": "English",
-        "body": "Same feature on an English take: uh and um."
-      }
-    },
-    {
-      "at": "fr",
-      "section": {
-        "name": "en_before",
-        "type": "video",
-        "options": {
-          "videoUrl": "pren-before.mp4",
-          "duration": 8.9
-        }
-      }
-    },
-    {
-      "at": "fr",
-      "card": {
-        "title": "After",
-        "body": "0.8 s shorter, the three hesitations are gone."
-      }
-    },
-    {
-      "at": "fr",
-      "section": {
-        "name": "en_after",
-        "type": "video",
-        "options": {
-          "videoUrl": "pren-after.mp4",
-          "duration": 7.45
-        }
+        "title": "Credits",
+        "points": [
+          "\"David Korten, The Green Interview\", The Green Interview",
+          "CC BY 3.0, via Wikimedia Commons (excerpt 1:18 to 1:58)",
+          "commons.wikimedia.org/wiki/File:David_Korten,_The_Green_Interview.webm"
+        ]
       }
     }
   ],
-  "synthesis": {
-    "title": "In short",
-    "points": [
-      "The cut lands on the sound, not on Whisper's bounds",
-      "Off by default, French and English tested",
-      "Re-render pinned: no Whisper run"
-    ]
-  },
+  "fps": 24,
   "music": {
     "src": "bed.wav",
     "volume": 1

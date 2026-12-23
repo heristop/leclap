@@ -301,6 +301,7 @@ leclap transcribe promo.json --force                 # re-transcribe sections th
 leclap transcribe talk.mov --srt                     # a media file: its SRT (--json: words, language, confidence)
 leclap transcribe talk.mov --download-model          # first run: fetch the whisper model once
 leclap transcribe take.mov --fillers fr              # list the hesitations (euh, hum…) with their times; nothing is cut
+leclap transcribe take.mov --fillers fr --autotrim   # write take.trimmed.mov with the hesitations cut out (picture and sound)
 ```
 
 Runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on this machine: the audio never leaves it.
@@ -316,7 +317,12 @@ download there too). Pinned captions never show a hesitation ("euh", "um", "äh"
 `--fillers <lang>` prompts whisper.cpp to write that language's hesitations down (it drops most of them
 otherwise) and lists each one with its start, end and confidence, in the file's own seconds, then those
 under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`. It only reports: nothing is
-cut. See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
+cut. With `--autotrim` it does cut: the video is written to `<name>.trimmed.<ext>` next to the input (or
+`--out file`), picture and sound, and the number of fillers cut, the seconds removed and each cut are printed.
+The language is required (`--fillers`), `--model small` finds more than `base`, and `--force` looks again. It
+renders a one-section template with `trimSilence.fillers` through `leclap render`, so the file is what a
+template render of the same clip produces; see [cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).
+See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
 
 ## `studio` — a production folder
 

@@ -88,7 +88,7 @@ export interface TranscribeTemplateOptions extends ClipLookup {
   now?: () => string;
 }
 
-type Descriptor = { meta?: unknown; sections: LooseSection[]; global?: { fps?: number } };
+type Descriptor = { meta?: unknown; sections: LooseSection[]; global?: { fps?: number; [key: string]: unknown } };
 
 function requestFrom(name: string, record: TranscriptRecord | undefined): TranscribeRequest {
   return {

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `leclap transcribe <media> --fillers <lang>` lists the spoken hesitations of a take ("euh", "um", "äh"; en, fr, es, de, it): whisper.cpp is prompted to write them down, and each one found is printed with its start, end and confidence, then those under the confidence floor. With `--json`, they are in `fillers` and `skipped`. Report only: nothing is cut.
+- `leclap transcribe <video> --fillers <lang> --autotrim [--out file]` writes the video with its spoken hesitations cut out, picture and sound, to `<name>.trimmed.<ext>` next to the input (or `--out`), and prints the number of fillers cut, the seconds removed and each cut. It renders a one-section template with `trimSilence.fillers` through `leclap render`, so the file is what a template render of the same clip gives; `--fillers` (the language) is required; `--model` and `--force` apply.
+- `leclap transcribe <template>` pins the hesitation cuts of `trimSilence.fillers` into `meta.resolved.fillers` and prints them; `--force` looks for them again.
 
 ## [0.12.1] - 2026-12-21
 

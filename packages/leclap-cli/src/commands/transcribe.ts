@@ -16,6 +16,7 @@ import {
 import { fail, heading, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { collectRepeated, parseKeyValues } from '../render-args.js';
+import { autotrimVideo, parseAutotrim } from '../autotrim.js';
 
 // `leclap transcribe <template|media>`: speech → word-timed captions with whisper.cpp, locally.
 // - A template: every `subtitles.transcribe` request is transcribed from its section's clip and pinned
@@ -33,6 +34,7 @@ interface Flags {
   language?: string;
   model?: string;
   fillers?: string;
+  autotrim?: boolean;
   json?: boolean;
   srt?: boolean;
   downloadModel?: boolean;
@@ -243,7 +245,14 @@ export const transcribe = defineCommand({
     model: { type: 'string', description: 'Whisper model: tiny, base (default) or small' },
     fillers: {
       type: 'string',
-      description: 'Media: list the hesitations (euh, um…) of this language: en, fr, es, de, it (nothing is cut)',
+      description:
+        'Media: list the hesitations (euh, um…) of this language: en, fr, es, de, it (nothing is cut, unless --autotrim)',
+    },
+    autotrim: {
+      type: 'boolean',
+      description:
+        'Media, with --fillers: write the video with its hesitations cut out (picture and sound) to <name>.trimmed.<ext>, or --out',
+      default: false,
     },
     json: {
       type: 'boolean',
@@ -261,7 +270,7 @@ export const transcribe = defineCommand({
       description: 'Re-transcribe sections that are already pinned, and look for their hesitations again',
       default: false,
     },
-    out: { type: 'string', description: 'Write the pinned template here instead of in place' },
+    out: { type: 'string', description: 'Write the pinned template (or, with --autotrim, the trimmed video) here' },
     assets: { type: 'string', description: 'Assets dir for videoUrl clips (default ./assets)' },
     video: { type: 'string', description: 'Bind a clip: --video section=path (repeatable)' },
   },
@@ -270,6 +279,7 @@ export const transcribe = defineCommand({
       const flags = args as unknown as Flags;
       const model = parseModel(flags.model);
       const hesitations = parseFillers(flags);
+      const trimLanguage = parseAutotrim(flags);
       const stats = await fs.stat(flags.input);
 
       if (!stats.isFile()) throw new Error(`${flags.input} is not a file`);
@@ -278,6 +288,23 @@ export const transcribe = defineCommand({
 
       if (flags.input.toLowerCase().endsWith('.json')) {
         await transcribeTemplateFile(flags, model, rawArgs);
+
+        return;
+      }
+
+      if (trimLanguage !== undefined) {
+        process.stdout.write(wordmark());
+        console.log(
+          (
+            await autotrimVideo({
+              input: flags.input,
+              language: trimLanguage,
+              ...(model && { model }),
+              ...(flags.out && { out: flags.out }),
+              force: Boolean(flags.force),
+            })
+          ).lines.join('\n')
+        );
 
         return;
       }

@@ -64,7 +64,8 @@ export function comparisonOrientation(
   return known.every((s) => s.h > s.w) ? 'portrait' : 'landscape';
 }
 
-function even(n: number): number {
+/** The even side at or below `n`: 4:2:0 video has no odd one (FFmpeg's pad would round it down by itself). */
+export function even(n: number): number {
   return 2 * Math.floor(n / 2 + EPSILON);
 }
 

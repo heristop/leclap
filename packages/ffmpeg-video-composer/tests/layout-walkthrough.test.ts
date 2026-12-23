@@ -60,6 +60,23 @@ describe('walkthrough layout', () => {
     });
   });
 
+  // FFmpeg's pad rounds an odd side down for 4:2:0 video: a picture fitted to 725 would not go into its 724.
+  it('keeps the pane on even sides', () => {
+    const odd = layout({ geometry: { padding: 81, top: 152, pane: [725, 543] } });
+
+    expect(walkthroughRect(odd, FRAME)).toEqual({ x: 81, y: 152, w: 724, h: 542 });
+    expect(walkthroughRect(layout({ geometry: { top: 151, bottom: 124 } }), FRAME)).toEqual({
+      x: 0,
+      y: 151,
+      w: 1280,
+      h: 444,
+    });
+    expect(walkthroughPlace(odd, { width: 1280, height: 720, sizes: [{ w: 1024, h: 768 }] }).fit).toMatchObject({
+      w: 722,
+      h: 542,
+    });
+  });
+
   it('places the capture with its probed size first, then its declared size', () => {
     const declared = layout({ size: [640, 480] });
 

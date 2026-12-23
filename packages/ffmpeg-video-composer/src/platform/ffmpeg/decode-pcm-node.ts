@@ -11,7 +11,7 @@ import { inBlocks, streamOutput, type StreamOptions } from './stream-output-node
 export const ANALYSIS_SAMPLE_RATE = 22050;
 const SAMPLE_BYTES = 4;
 // The steady clock writes a hole in the timestamps as one block of silence, so a small file that jumps hours ahead made
-// FFmpeg itself hold gigabytes. This bounds the block: holes of about twenty minutes still fit.
+// FFmpeg itself hold gigabytes. This bounds the block: at 48 kHz a hole of 11 minutes still fits in stereo, 22 in mono.
 const HOLE_BYTES = 256 * 1024 * 1024;
 const HOLE_REFUSED = 'Failed to compensate for timestamp delta';
 

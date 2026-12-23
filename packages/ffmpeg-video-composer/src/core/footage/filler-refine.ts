@@ -232,9 +232,11 @@ export function planFillerCuts(input: FillerCutInput): FillerCutPlan {
 
   return {
     cuts: result,
+    // A word timed with no length holds no audio to keep, and a pinned window must have some (also once rounded).
     protect: real
       .filter((word) => nearACut(word, result))
-      .map((word): KeepRange => [round(word.start), round(word.end)]),
+      .map((word): KeepRange => [round(word.start), round(word.end)])
+      .filter(([from, to]) => to > from),
     dropped,
   };
 }

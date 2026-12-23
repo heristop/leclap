@@ -136,6 +136,23 @@ describe('planFillerCuts', () => {
   const duration = 6;
   const word = (text: string, start: number, end: number) => ({ text, start, end });
 
+  it('leaves a word with no length out of the protected windows', () => {
+    const words = [word('so', 0.2, 0.6), word('uh', 0.8, 1.1), word('oh', 1.35, 1.35), word('then', 1.5, 1.9)];
+    const plan = planFillerCuts({
+      hints: [words[1]],
+      real: [words[0], words[2], words[3]],
+      levels: levels(duration, [
+        [0.2, 0.6],
+        [0.9, 1.3],
+        [1.5, 1.9],
+      ]),
+      duration,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.protect).toEqual([[1.5, 1.9]]);
+  });
+
   it('cuts each refined hesitation and protects the real words', () => {
     const words = [word('so', 0.2, 0.6), word('uh', 0.8, 1.1), word('then', 1.5, 1.9)];
     const plan = planFillerCuts({

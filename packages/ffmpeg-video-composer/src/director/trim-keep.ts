@@ -4,7 +4,15 @@
 
 import type { KeepRange, TrimSilence } from '@/core/types';
 import type { FootageAnalyzer } from '@/core/footage/analyzer';
-import { computeKeepRanges, FILLER_JOIN_FADE, resolveTrimSilence, silenceCuts } from '@/core/footage/keep-ranges';
+import {
+  computeKeepRanges,
+  FILLER_JOIN_FADE,
+  resolveTrimSilence,
+  silenceCuts,
+  type FillerCuts,
+  type FillerParams,
+} from '@/core/footage/keep-ranges';
+import { silencesAroundSpeech } from '@/core/footage/speech-spans';
 import { resolveFillerCuts, type FillerContext, type FillerSection } from './filler-cuts';
 
 export interface TrimKeep {
@@ -20,6 +28,19 @@ export interface TrimKeepDeps {
   fillers?: FillerContext;
 }
 
+async function hesitations(
+  deps: TrimKeepDeps,
+  section: FillerSection,
+  source: string,
+  duration: number,
+  params: FillerParams | null
+): Promise<FillerCuts> {
+  const found =
+    params && deps.fillers ? await resolveFillerCuts(deps.fillers, section, source, duration, params) : null;
+
+  return found?.cuts ?? { cuts: [], protect: [] };
+}
+
 /** The windows to keep of `source` (`duration` seconds long) for a section's `trimSilence` option. */
 export async function trimKeep(
   deps: TrimKeepDeps,
@@ -29,14 +50,11 @@ export async function trimKeep(
   option: true | TrimSilence
 ): Promise<TrimKeep> {
   const params = resolveTrimSilence(option);
-  const silences = params.edges || params.gaps ? await deps.analyzer.silences(source, params) : [];
-  const found =
-    params.fillers && deps.fillers
-      ? await resolveFillerCuts(deps.fillers, section, source, duration, params.fillers)
-      : null;
-  const keep = computeKeepRanges(silences, duration, params, found?.cuts);
-
-  const crossfade = params.crossfade || (found?.cuts.cuts.length ?? 0) > 0;
+  const quiet = params.edges || params.gaps ? await deps.analyzer.silences(source, params) : [];
+  const found = await hesitations(deps, section, source, duration, params.fillers);
+  const silences = silencesAroundSpeech(quiet, found.speech ?? [], duration);
+  const keep = computeKeepRanges(silences, duration, params, found);
+  const crossfade = params.crossfade || found.cuts.length > 0;
 
   return {
     keep,

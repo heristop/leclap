@@ -10,6 +10,8 @@ import type { Transcriber } from '@/core/captions/transcript';
 import { awaitsTranscription } from '@/core/captions/transcribe-requests';
 import { staleTranscripts, transcriptRecords } from '@/core/captions/transcript-pin';
 import { sectionTranscriptEdit } from '@/core/captions/transcript-time';
+import type { DetectedLanguage } from '@/core/footage/detection-window';
+import type { TranscribeModelName } from '../schemas/transcribe.schemas';
 import { resolveTranscripts, type TranscriptPin } from './transcription';
 
 /** DI token of the host's transcription service. */
@@ -17,6 +19,11 @@ export const TRANSCRIPTION_SERVICE = 'transcriptionService';
 
 export interface TranscriptionService {
   transcribe: Transcriber;
+  /** The language spoken in a clip, null when no speech names one (Node). */
+  detectLanguage?: (
+    file: string,
+    request: { model?: TranscribeModelName; signal?: AbortSignal }
+  ) => Promise<DetectedLanguage | null>;
   /** sha256:<hex> of a clip file. */
   digest: (file: string) => Promise<string>;
   /** Mono PCM of a clip's audio, for the hesitation cuts to read the energy of (Node). */

@@ -7,7 +7,10 @@
 
 import type { Transcriber, Transcript } from '@/core/captions/transcript';
 import { fingerprintOf } from '@/core/captions/edit-fingerprint';
-import { fillerLanguage, splitFillers } from '@/core/footage/fillers';
+import { MIN_LANGUAGE_CONFIDENCE, type DetectedLanguage } from '@/core/footage/detection-window';
+import { FILLER_LANGUAGE_LIST, fillerLanguage, type FillerLanguage } from '@/core/footage/filler-lexicon';
+import { speechSpans } from '@/core/footage/speech-spans';
+import { splitFillers } from '@/core/footage/fillers';
 import { frameLevels, planFillerCuts, REFINE_DEFAULTS } from '@/core/footage/filler-refine';
 import type { FillerCuts, FillerParams } from '@/core/footage/keep-ranges';
 import type { FillerRecord } from '../schemas/transcribe.schemas';
@@ -15,7 +18,7 @@ import type { IEventEmitter } from '../platform/AbstractEventManager';
 import type { TranscriptionService } from './transcribe-sections';
 
 /** Bump when the refinement changes what it cuts: every older pin turns stale. */
-export const FILLER_ALGORITHM = 6;
+export const FILLER_ALGORITHM = 7;
 
 export interface FillerContext {
   /** The host's transcription service (resolved on first use), null when the host has none. */
@@ -117,8 +120,8 @@ export interface FillerResolution {
   record: FillerRecord;
 }
 
-// What the cuts depend on besides the clip: the request and the refinement.
-function paramsKey(language: string, params: FillerParams): string {
+// What the cuts depend on besides the clip: the request (not the language it resolved to) and the refinement.
+function paramsKey(language: string | null, params: FillerParams): string {
   return fingerprintOf({
     algorithm: FILLER_ALGORITHM,
     language,
@@ -129,10 +132,11 @@ function paramsKey(language: string, params: FillerParams): string {
   });
 }
 
-function languageOf(section: FillerSection, params: FillerParams): string | null {
+// The language the template names for the take, undefined when it leaves it to the detection.
+function namedLanguage(section: FillerSection, params: FillerParams): string | undefined {
   const transcribe = (section.subtitles as { transcribe?: { language?: string } } | undefined)?.transcribe;
 
-  return fillerLanguage(params.language ?? transcribe?.language);
+  return params.language ?? transcribe?.language;
 }
 
 function summary(name: string, record: FillerRecord, reused: boolean): string {
@@ -143,13 +147,63 @@ function summary(name: string, record: FillerRecord, reused: boolean): string {
   return `[Fillers] ${name}: ${record.cuts.length} hesitation${record.cuts.length === 1 ? '' : 's'} cut (${seconds}s${dropped}; ${how})`;
 }
 
-async function compute(
+type PcmService = TranscriptionService & { pcm: NonNullable<TranscriptionService['pcm']> };
+
+interface FillerRun {
+  section: FillerSection;
+  file: string;
+  duration: number;
+  params: FillerParams;
+  /** The language named by the template, or undefined to detect it. */
+  named: string | undefined;
+  digest: string;
+}
+
+interface SpokenLanguage {
+  language: FillerLanguage | null;
+  detected?: DetectedLanguage;
+}
+
+// Why no hesitation is cut from a take whose language was detected.
+function unsupported(name: string, detected: DetectedLanguage | null): string {
+  if (!detected || detected.confidence < MIN_LANGUAGE_CONFIDENCE) {
+    const heard = detected ? ` (best guess ${detected.language}, ${detected.confidence.toFixed(2)})` : '';
+
+    return (
+      `[fillers_language_unsure] ${name}: the spoken language could not be told${heard}, so no hesitation is cut. ` +
+      `Name it: ${FILLER_LANGUAGE_LIST}.`
+    );
+  }
+
+  return (
+    `[fillers_language_unsupported] ${name}: the speech is in "${detected.language}", whose hesitations are not ` +
+    `known, so none is cut. Known: ${FILLER_LANGUAGE_LIST}.`
+  );
+}
+
+async function spokenLanguage(ctx: FillerContext, service: PcmService, run: FillerRun): Promise<SpokenLanguage> {
+  if (run.named !== undefined) return { language: fillerLanguage(run.named) };
+
+  const detected = await ctx.cancellable(
+    async (signal) => (await service.detectLanguage?.(run.file, { model: run.params.model, signal })) ?? null
+  );
+  const sure = detected !== null && detected.confidence >= MIN_LANGUAGE_CONFIDENCE;
+  const language = sure ? fillerLanguage(detected.language) : null;
+
+  if (language === null) ctx.logger.warn(unsupported(run.section.name, detected));
+
+  return { language, ...(detected && { detected }) };
+}
+
+type Found = Pick<FillerRecord, 'engine' | 'model' | 'cuts' | 'protect' | 'speech' | 'dropped'>;
+
+async function findCuts(
   ctx: FillerContext,
-  service: TranscriptionService & { pcm: NonNullable<TranscriptionService['pcm']> },
-  run: { section: FillerSection; file: string; duration: number; language: string; params: FillerParams },
-  digest: string
-): Promise<FillerRecord | null> {
-  const { section, file, duration, language, params } = run;
+  service: PcmService,
+  run: FillerRun,
+  language: FillerLanguage
+): Promise<Found | null> {
+  const { section, file, duration, params } = run;
   const transcript = await ctx.cancellable((signal) =>
     ctx.transcribe(service)(file, {
       language,
@@ -170,31 +224,70 @@ async function compute(
 
   const { fillers, real } = splitFillers(transcript.words, { language, words: params.words });
   const { samples, sampleRate } = await service.pcm(file);
+  const levels = frameLevels(samples, sampleRate);
   const plan = planFillerCuts({
     hints: fillers,
     real,
-    levels: frameLevels(samples, sampleRate),
+    levels,
     duration,
     params: { ...REFINE_DEFAULTS, margin: params.margin },
   });
 
   return {
-    from: section.name,
     engine: transcript.engine,
     ...(transcript.model === undefined ? {} : { model: transcript.model }),
-    language,
-    digest,
-    params: paramsKey(language, params),
     cuts: plan.cuts,
     protect: plan.protect,
+    speech: speechSpans(real, levels),
     ...(plan.dropped.length > 0 ? { dropped: plan.dropped.length } : {}),
+  };
+}
+
+const NOTHING: Found = { engine: 'whisper.cpp', cuts: [], protect: [] };
+
+async function compute(ctx: FillerContext, service: PcmService, run: FillerRun): Promise<FillerRecord | null> {
+  const { language, detected } = await spokenLanguage(ctx, service, run);
+  // A take in a language without hesitations to know is pinned too: the render need not listen to it again.
+  const found = language === null ? NOTHING : await findCuts(ctx, service, run, language);
+
+  if (!found) return null;
+
+  return {
+    from: run.section.name,
+    ...found,
+    language: language ?? detected?.language ?? 'und',
+    ...(detected && { languageConfidence: detected.confidence }),
+    digest: run.digest,
+    params: paramsKey(run.named ?? null, run.params),
     ...(ctx.now ? { at: ctx.now() } : {}),
   };
 }
 
+function isCovered(named: string | undefined): boolean {
+  return named === undefined || fillerLanguage(named) !== null;
+}
+
+function isCurrent(pinned: FillerRecord, digest: string, params: string): boolean {
+  return pinned.digest === digest && pinned.params === params;
+}
+
+function stale(name: string): string {
+  return (
+    `[fillers_stale] ${name}: its hesitation cuts were pinned for another clip or other filler options; ` +
+    'looking for them again (`leclap transcribe --force` pins the new ones).'
+  );
+}
+
+function unavailable(name: string, named: string | undefined): string {
+  return (
+    `[fillers_unavailable] ${name}: cutting hesitations needs the Node transcription pass (whisper.cpp)` +
+    `${named === undefined ? '' : ` and a language of ${FILLER_LANGUAGE_LIST}`}; rendering the take without cutting them.`
+  );
+}
+
 /**
  * The hesitation cuts of one section's clip: from its valid pin, else from a prompted Whisper run refined on
- * the audio. Null (the take renders uncut, with a warning) when the host cannot do it.
+ * the audio, in the language named or detected. Null (the take renders uncut, with a warning) when the host cannot do it.
  */
 export function resolveFillerCuts(
   ctx: FillerContext,
@@ -204,40 +297,30 @@ export function resolveFillerCuts(
   params: FillerParams
 ): Promise<FillerResolution | null> {
   return ctx.serial(async () => {
-    const language = languageOf(section, params);
+    const named = namedLanguage(section, params);
     const service = await ctx.service();
 
-    if (language === null || !service?.pcm) {
-      ctx.logger.warn(
-        `[fillers_unavailable] ${section.name}: cutting hesitations needs the Node transcription pass (whisper.cpp) ` +
-          'and a language of en, fr, es, de or it; rendering the take without cutting them.'
-      );
+    if (!service?.pcm || !isCovered(named)) {
+      ctx.logger.warn(unavailable(section.name, named));
 
       return null;
     }
 
     const digest = await service.digest(file);
     const pinned = ctx.pins[section.name];
-    const current = pinned?.digest === digest && pinned.params === paramsKey(language, params);
 
-    if (pinned && current) {
+    if (pinned && isCurrent(pinned, digest, paramsKey(named ?? null, params))) {
       ctx.logger.info(summary(section.name, pinned, true));
 
-      return { cuts: { cuts: pinned.cuts, protect: pinned.protect }, reused: true, record: pinned };
+      return { cuts: pinned, reused: true, record: pinned };
     }
 
-    if (pinned) {
-      ctx.logger.warn(
-        `[fillers_stale] ${section.name}: its hesitation cuts were pinned for another clip or other filler options; ` +
-          'looking for them again (`leclap transcribe --force` pins the new ones).'
-      );
-    }
+    if (pinned) ctx.logger.warn(stale(section.name));
 
     const record = await compute(
       ctx,
       { ...service, pcm: service.pcm },
-      { section, file, duration, language, params },
-      digest
+      { section, file, duration, params, named, digest }
     );
 
     if (!record) return null;
@@ -246,6 +329,6 @@ export function resolveFillerCuts(
     ctx.fresh[section.name] = record;
     ctx.logger.info(summary(section.name, record, false));
 
-    return { cuts: { cuts: record.cuts, protect: record.protect }, reused: false, record };
+    return { cuts: record, reused: false, record };
   });
 }

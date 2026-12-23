@@ -294,3 +294,57 @@ describe('refineFillerCut on a hint that came early', () => {
     near(cut?.[1], 1.05);
   });
 });
+
+describe('refineFillerCut on a sound the context makes a hesitation', () => {
+  const bounds = { from: 0, to: 5 };
+  const hint = { start: 1.1, end: 1.3, context: true as const };
+
+  it('cuts it when it stands apart, and leaves it when it runs into its neighbour', () => {
+    const apart = refineFillerCut(hint, levels(3, [[1, 1.4]]), bounds, REFINE_DEFAULTS);
+    const attached = levels(3, [
+      [0.5, 1.4],
+      [1.4, 2, -24],
+    ]);
+
+    near(apart?.[0], 1);
+    near(apart?.[1], 1.4);
+    expect(refineFillerCut(hint, attached, { from: 0.9, to: 5 }, REFINE_DEFAULTS)).toBeNull();
+  });
+
+  it('leaves the burst before it alone: it may end a word Whisper timed short', () => {
+    // "porque" 0.2-0.9 is timed until 0.6 only; its last syllable is a burst of its own, 0.15 s before the "ahn".
+    const take = levels(3, [
+      [0.2, 0.6],
+      [0.7, 0.9],
+      [1.05, 1.4],
+    ]);
+    const cut = refineFillerCut({ start: 1.1, end: 1.3, context: true }, take, { from: 0.63, to: 3 }, REFINE_DEFAULTS);
+
+    near(cut?.[0], 1.05);
+    near(cut?.[1], 1.4);
+  });
+
+  it('takes the whole "ah, ah, ah" of an interrupted word, which Whisper hides under the repeat', () => {
+    // "from" 0.2-0.6, three bursts, then the "from" Whisper starts on the last of them.
+    const take = levels(3, [
+      [0.2, 0.6],
+      [1, 1.08],
+      [1.2, 1.3],
+      [1.45, 1.51],
+      [1.8, 2.1],
+    ]);
+    const before = { start: 0.2, end: 0.6 };
+    const after = { start: 1.4, end: 2.1 };
+    const plan = planFillerCuts({
+      hints: [{ start: 0.8, end: 1.4, context: true, repeated: [before, after] }],
+      real: [before, after],
+      levels: take,
+      duration: 3,
+      params: REFINE_DEFAULTS,
+    });
+
+    expect(plan.cuts).toHaveLength(1);
+    near(plan.cuts[0][0], 1);
+    near(plan.cuts[0][1], 1.51);
+  });
+});

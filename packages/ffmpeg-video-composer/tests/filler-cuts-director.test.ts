@@ -262,3 +262,63 @@ describe('resolveFillerCuts', () => {
     expect(emitter.listeners).toBe(0);
   });
 });
+
+describe('resolveFillerCuts without a language', () => {
+  const auto = resolveTrimSilence({ fillers: {} }).fillers!;
+
+  async function resolve(detected: { language: string; confidence: number } | null) {
+    const detectLanguage = vi.fn(async () => detected);
+    const { full, transcribe } = service({ detectLanguage });
+    const { ctx, warn } = context(full);
+    const result = await resolveFillerCuts(ctx, section, '/take.mp4', 3, auto);
+
+    return { result, transcribe, warn, detectLanguage, full, record: ctx.fresh.take };
+  }
+
+  it('looks for the hesitations of the language it hears, and pins it', async () => {
+    const { result, transcribe, record } = await resolve({ language: 'fr', confidence: 0.98 });
+
+    expect(transcribe).toHaveBeenCalledWith(
+      '/take.mp4',
+      expect.objectContaining({ language: 'fr', hesitations: 'fr' })
+    );
+    expect(result?.cuts.cuts).toHaveLength(1);
+    expect(record).toMatchObject({ language: 'fr', languageConfidence: 0.98 });
+  });
+
+  it('renders from its pin without listening again', async () => {
+    const { full, record, detectLanguage, transcribe } = await resolve({ language: 'fr', confidence: 0.98 });
+    const { ctx } = context(full, { take: record });
+
+    detectLanguage.mockClear();
+    transcribe.mockClear();
+
+    expect((await resolveFillerCuts(ctx, section, '/take.mp4', 3, auto))?.reused).toBe(true);
+    expect(detectLanguage).not.toHaveBeenCalled();
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an unsure detection', { language: 'fr', confidence: 0.3 }, 'fillers_language_unsure'],
+    ['no speech to name', null, 'fillers_language_unsure'],
+    ['a language without a lexicon', { language: 'ja', confidence: 0.99 }, 'fillers_language_unsupported'],
+  ])('cuts no hesitation on %s, and says why', async (_case, detected, code) => {
+    const { result, transcribe, warn, record } = await resolve(detected);
+
+    expect(result?.cuts.cuts).toEqual([]);
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`[${code}]`));
+    expect(record.language).toBe(detected?.language ?? 'und');
+  });
+
+  it('does not detect a language the transcription names', async () => {
+    const detectLanguage = vi.fn(async () => null);
+    const { full, transcribe } = service({ detectLanguage });
+    const named = { ...section, subtitles: { transcribe: { language: 'fr' } } };
+
+    await resolveFillerCuts(context(full).ctx, named, '/take.mp4', 3, auto);
+
+    expect(detectLanguage).not.toHaveBeenCalled();
+    expect(transcribe).toHaveBeenCalledWith('/take.mp4', expect.objectContaining({ language: 'fr' }));
+  });
+});

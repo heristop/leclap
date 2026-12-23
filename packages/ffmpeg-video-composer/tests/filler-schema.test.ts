@@ -42,12 +42,15 @@ describe('take validation of fillers', () => {
     expect(codes(template({ trimSilence: { edges: false, fillers: { language: 'fr' } } }))).toEqual([]);
   });
 
-  it('asks for a language: its own or the transcription one', () => {
-    expect(codes(template({ trimSilence: { fillers: {} } }))).toEqual(['trim_fillers_language']);
+  it('needs no language: the render detects it', () => {
+    expect(codes(template({ trimSilence: { fillers: {} } }))).toEqual([]);
     expect(codes(template({ trimSilence: { fillers: {} } }, { transcribe: { language: 'fr-FR' } }))).toEqual([]);
   });
 
-  it('refuses a language outside the five the lexicon covers', () => {
+  it('refuses a named language the lexicon does not cover, its own or the transcription one', () => {
+    expect(codes(template({ trimSilence: { fillers: {} } }, { transcribe: { language: 'ja' } }))).toEqual([
+      'trim_fillers_language',
+    ]);
     expect(codes(template({ trimSilence: { fillers: { language: 'ja' } } }))).toEqual(['trim_fillers_language']);
   });
 });

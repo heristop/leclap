@@ -70,7 +70,13 @@ export const FillerRecordSchema = z
     from: z.string().describe('The section whose clip was analysed.'),
     engine: z.string().describe('Recogniser that found the hesitation hints.'),
     model: z.string().optional().describe('Whisper model used.'),
-    language: z.string().describe('Language the hesitations were looked for in.'),
+    language: z.string().describe('Language the hesitations were looked for in (`und` when none could be told).'),
+    languageConfidence: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe('How sure the detection was of the language, 0..1; absent when the template names it.'),
     digest: z
       .string()
       .describe('sha256:<hex> of the source clip; a different clip makes the pin stale (fillers_stale).'),
@@ -82,6 +88,11 @@ export const FillerRecordSchema = z
       .array(CutWindowSchema)
       .max(4000)
       .describe('Source spans of the real words around the cuts: a kept piece over one is never dropped.'),
+    speech: z
+      .array(CutWindowSchema)
+      .max(4000)
+      .optional()
+      .describe('Source spans the real words are spoken in: no silence cut takes one, however quiet the voice.'),
     dropped: z.number().int().min(0).optional().describe('Hesitation hints no plausible stretch was found for.'),
     at: z.string().optional().describe('When the cuts were pinned (ISO 8601).'),
   })

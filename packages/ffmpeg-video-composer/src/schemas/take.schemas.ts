@@ -1,3 +1,4 @@
+import { FILLER_LANGUAGE_LIST } from '../core/footage/filler-lexicon';
 import { z } from 'zod';
 import { timeValue } from './time.schemas';
 import { LANGUAGE_TAG, TRANSCRIBE_MODELS } from './transcribe.schemas';
@@ -51,8 +52,8 @@ export const TrimSilenceSchema = z
           .regex(LANGUAGE_TAG, 'a BCP-47 language tag such as "fr" or "en-US"')
           .optional()
           .describe(
-            'Spoken language: en, fr, es, de or it (BCP-47 accepted). Defaults to subtitles.transcribe.language; ' +
-              'one of the two is required, since Whisper is prompted in the language to write the hesitations down.'
+            `Spoken language: ${FILLER_LANGUAGE_LIST} (BCP-47 accepted). Defaults to subtitles.transcribe.language, else ` +
+              'it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.'
           ),
         model: z
           .enum(TRANSCRIBE_MODELS)

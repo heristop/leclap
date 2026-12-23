@@ -14,6 +14,7 @@ import { speechSpans } from '@/core/audio/speech-spans';
 import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable, type WhisperBackend } from './whisper-detect';
 import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
+import { detectSpokenLanguage } from './detect-language-node';
 import { DEFAULT_WHISPER_MODEL, ensureWhisperModel, type WhisperModelName } from './whisper-models';
 import { runFfmpegWhisper, runProcess, runWhisperCli, type RawTranscript } from './whisper-run';
 import { fileDigest as hexDigest } from '../command-inputs-node';
@@ -150,6 +151,7 @@ export function nodeTranscriptionService(ffmpeg?: () => string | undefined): Tra
         ffmpeg: ffmpeg?.(),
         signal: request.signal,
       }),
+    detectLanguage: (file, request) => detectSpokenLanguage(file, { ...request, ffmpeg: ffmpeg?.() }),
     digest: fileDigest,
     pcm: (file) => decodeMonoPcm(file, { ffmpeg: ffmpeg?.(), sampleRate: WHISPER_RATE }),
   };

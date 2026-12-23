@@ -86,6 +86,8 @@ export {
   type TranscribeTemplateOptions,
   type TranscribeTemplateResult,
 } from './services/transcribe-node/transcribe-template-node';
+export { detectSpokenLanguage, type DetectLanguageOptions } from './services/transcribe-node/detect-language-node';
+export type { DetectedLanguage } from './core/footage/detection-window';
 export {
   planTakeTrim,
   clipSilenceThreshold,

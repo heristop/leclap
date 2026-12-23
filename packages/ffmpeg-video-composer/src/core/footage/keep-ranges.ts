@@ -27,6 +27,8 @@ export interface FillerCuts {
   cuts: KeepRange[];
   /** Spans of the real words: a kept piece over one is never dropped for being short. */
   protect: KeepRange[];
+  /** Where the transcript has real words: never part of a silence cut, however quiet. */
+  speech?: KeepRange[];
 }
 
 /** `small` hears more hesitations than the captions' `base`, and invents fewer. */

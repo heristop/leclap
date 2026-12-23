@@ -105,7 +105,13 @@
                   },
                   "language": {
                     "type": "string",
-                    "description": "Language the hesitations were looked for in."
+                    "description": "Language the hesitations were looked for in (`und` when none could be told)."
+                  },
+                  "languageConfidence": {
+                    "description": "How sure the detection was of the language, 0..1; absent when the template names it.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
                   },
                   "digest": {
                     "type": "string",
@@ -156,6 +162,27 @@
                       "maxItems": 2
                     },
                     "description": "Source spans of the real words around the cuts: a kept piece over one is never dropped."
+                  },
+                  "speech": {
+                    "description": "Source spans the real words are spoken in: no silence cut takes one, however quiet the voice.",
+                    "maxItems": 4000,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
                   },
                   "dropped": {
                     "description": "Hesitation hints no plausible stretch was found for.",
@@ -5222,7 +5249,7 @@
                             "type": "object",
                             "properties": {
                               "language": {
-                                "description": "Spoken language: en, fr, es, de or it (BCP-47 accepted). Defaults to subtitles.transcribe.language; one of the two is required, since Whisper is prompted in the language to write the hesitations down.",
+                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
                                 "type": "string",
                                 "minLength": 2,
                                 "maxLength": 35,
@@ -8527,7 +8554,7 @@
                             "type": "object",
                             "properties": {
                               "language": {
-                                "description": "Spoken language: en, fr, es, de or it (BCP-47 accepted). Defaults to subtitles.transcribe.language; one of the two is required, since Whisper is prompted in the language to write the hesitations down.",
+                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
                                 "type": "string",
                                 "minLength": 2,
                                 "maxLength": 35,

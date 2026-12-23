@@ -4,7 +4,7 @@
 // - look_strength_unsupported: `strength` on a look that is neither LUT-backed nor retro (nothing to dial).
 // - keep_and_trim_silence: both the explicit windows and the analysis on one section.
 // - trim_silence_noop: `edges: false` without `gaps` or `fillers` cuts nothing.
-// - trim_fillers_language: `fillers` without a language the lexicon covers (its own, or the section's transcription one).
+// - trim_fillers_language: `fillers` in a language without a lexicon (its own, or the section's transcription one).
 // - keep_range_invalid: a window that ends before it starts, or windows out of order / overlapping.
 // - cutaway_overlap: cutaways out of order or overlapping (one B-roll clip at a time).
 // - cutaway_out_of_range: a cutaway that runs past the section's known length.
@@ -15,7 +15,7 @@
 import { LUT_LOOK_PRESETS, RETRO_LOOK_PRESETS } from '../schemas/effects.schemas';
 import type { Section, TemplateDescriptor } from '../schemas/template.schemas';
 import { knownDuration } from '@/core/timing/timeline';
-import { fillerLanguage } from '@/core/footage/fillers';
+import { FILLER_LANGUAGE_LIST, fillerLanguage } from '@/core/footage/filler-lexicon';
 import type { ValidationError } from './validation/types';
 
 // The retro looks scale every component by strength (editor/presets/retro-looks.ts).
@@ -93,16 +93,17 @@ function fillerErrors(section: Section, path: string, trim: unknown): Validation
   const subtitles = (section as { subtitles?: { transcribe?: { language?: string } } }).subtitles;
   const language = fillers.language ?? subtitles?.transcribe?.language;
 
-  if (fillerLanguage(language) !== null) return [];
+  // None named: the render detects it from the speech.
+  if (language === undefined || fillerLanguage(language) !== null) return [];
 
-  const message = `Section "${section.name}": trimSilence.fillers needs a language of en, fr, es, de or it (got ${language ?? 'none'})`;
+  const message = `Section "${section.name}": trimSilence.fillers knows no hesitation in "${language}"`;
 
   return [
     {
       path: `${path}.options.trimSilence.fillers.language`,
       message,
       code: 'trim_fillers_language',
-      hint: 'Set fillers.language (or subtitles.transcribe.language): Whisper is prompted in that language to write the hesitations down.',
+      hint: `Use ${FILLER_LANGUAGE_LIST}, or leave fillers.language out to detect it from the speech.`,
       kind: 'judgement',
     },
   ];

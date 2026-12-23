@@ -54,6 +54,9 @@ export function runProcess(
 export function whisperLanguage(language: string | undefined): string {
   const primary = (language ?? '').split(/[-_]/)[0]?.toLowerCase() ?? '';
 
+  // Whisper names Bokmål by the older code of Norwegian.
+  if (primary === 'nb') return 'no';
+
   return /^[a-z]{2,3}$/.test(primary) ? primary : 'auto';
 }
 

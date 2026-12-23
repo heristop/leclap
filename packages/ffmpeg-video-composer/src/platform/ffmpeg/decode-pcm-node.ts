@@ -11,7 +11,7 @@ import { inBlocks, streamOutput, type StreamOptions } from './stream-output-node
 export const ANALYSIS_SAMPLE_RATE = 22050;
 const SAMPLE_BYTES = 4;
 // The steady clock writes a hole in the timestamps as one block of silence, so a small file that jumps hours ahead made
-// FFmpeg itself hold gigabytes. This bounds the block: holes of about an hour still fit.
+// FFmpeg itself hold gigabytes. This bounds the block: holes of about twenty minutes still fit.
 const HOLE_BYTES = 256 * 1024 * 1024;
 const HOLE_REFUSED = 'Failed to compensate for timestamp delta';
 
@@ -23,23 +23,14 @@ export interface DecodeOptions extends StreamOptions {
   maxBytes?: number;
 }
 
-/** FFmpeg's arguments to read the sound of `file` as mono at `rate`, on the clock the cuts are made on. */
-export function monoInput(file: string, rate: number): string[] {
-  const filter = `aresample=${rate},aformat=channel_layouts=mono,${STEADY_CLOCK}`;
+/**
+ * FFmpeg's arguments to read the sound of `file` on the clock the cuts are made on. The output options resample it after:
+ * the other order rounds the samples differently, which is enough for Whisper to write other words.
+ */
+export function steadyInput(file: string): string[] {
+  const bounded = ['-hide_banner', '-nostdin', '-max_alloc', String(HOLE_BYTES), '-v', 'error'];
 
-  return [
-    '-hide_banner',
-    '-nostdin',
-    '-max_alloc',
-    String(HOLE_BYTES),
-    '-v',
-    'error',
-    '-i',
-    file,
-    '-vn',
-    '-af',
-    filter,
-  ];
+  return [...bounded, '-i', file, '-vn', '-af', STEADY_CLOCK];
 }
 
 /** FFmpeg goes on after a hole it cannot fill, and every later time would be wrong: its log is what tells. */
@@ -58,7 +49,7 @@ async function streamPcm(
 ): Promise<void> {
   const rate = options.sampleRate ?? ANALYSIS_SAMPLE_RATE;
   const limit = options.maxSeconds === undefined ? [] : ['-t', String(options.maxSeconds)];
-  const args = [...monoInput(file, rate), ...limit, '-f', 'f32le', '-ac', '1', '-ar', String(rate), '-'];
+  const args = [...steadyInput(file), ...limit, '-f', 'f32le', '-ac', '1', '-ar', String(rate), '-'];
 
   try {
     const tooMuch = tooLong(maxBytes / (rate * SAMPLE_BYTES));

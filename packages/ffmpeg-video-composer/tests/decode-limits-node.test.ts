@@ -51,9 +51,9 @@ beforeAll(() => {
 
 describe('a file that decodes to far more than its size', () => {
   it('is refused past the limit, by the pass that holds the samples and the one that does not', async () => {
-    const file = jumping(0.5);
+    const file = jumping(0.25);
 
-    // 30 minutes of samples take 115 MB.
+    // 15 minutes of samples take 58 MB.
     expect(fs.statSync(file).size).toBeLessThan(100_000);
 
     const options = { sampleRate: 16000, maxBytes: 1_000_000 };
@@ -65,7 +65,7 @@ describe('a file that decodes to far more than its size', () => {
   it('is refused for a transcript too, rather than transcribed in part', async () => {
     const wav = path.join(dir, 'long.wav');
 
-    await expect(extractWav(jumping(0.5), wav, 'ffmpeg', undefined, 60)).rejects.toThrow('more than 60 s of sound');
+    await expect(extractWav(jumping(0.25), wav, 'ffmpeg', undefined, 60)).rejects.toThrow('more than 60 s of sound');
     expect(fs.statSync(wav).size).toBeLessThan(2_000_000);
   });
 

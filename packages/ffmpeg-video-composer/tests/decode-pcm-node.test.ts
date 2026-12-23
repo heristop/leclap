@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { frameLevels } from '@/core/footage/sound-levels';
-import { decodeLevels, decodeMonoPcm } from '@/platform/ffmpeg/decode-pcm-node';
+import { STEADY_CLOCK } from '@/core/audio/steady-clock';
+import { decodeLevels, decodeMonoPcm, steadyInput } from '@/platform/ffmpeg/decode-pcm-node';
 import { testBuildDir } from './fixtures/build-dir';
 
 const dir = testBuildDir('decode-pcm');
@@ -36,6 +37,10 @@ describe('decoding a clip to PCM', () => {
     expect(levels.length).toBeGreaterThanOrEqual(299);
     expect(levels[125]).toBeLessThan(-90);
     expect(levels[170]).toBeGreaterThan(-30);
+  });
+
+  it('resamples after the clock is steadied: the figures of the hesitation cuts were measured on that sound', () => {
+    expect(steadyInput('take.mp4').at(-1)).toBe(STEADY_CLOCK);
   });
 
   it('says why a file cannot be decoded', async () => {

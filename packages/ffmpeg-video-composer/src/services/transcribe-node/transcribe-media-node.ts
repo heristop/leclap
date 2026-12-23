@@ -12,7 +12,7 @@ import { anchorWordTimes, refineWordTimes } from '@/core/captions/word-timing';
 import { fillerPrompt } from '@/core/footage/fillers';
 import { MAX_ANALYSIS_SECONDS, MAX_HESITATION_SECONDS } from '@/core/footage/analysis-limits';
 import { SPAN_FRAME_SECONDS, voicedSpans } from '@/core/audio/speech-spans';
-import { assertSteady, decodeLevels, decodeMonoPcm, monoInput, tooLong } from '../../platform/ffmpeg/decode-pcm-node';
+import { assertSteady, decodeLevels, decodeMonoPcm, steadyInput, tooLong } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable, type WhisperBackend } from './whisper-detect';
 import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
 import { detectSpokenLanguage } from './detect-language-node';
@@ -62,7 +62,7 @@ export async function extractWav(
 ): Promise<void> {
   // One second more than allowed: a file that fills it is too long.
   const write = ['-t', String(maxSeconds + 1), '-ac', '1', '-ar', String(WHISPER_RATE), '-c:a', 'pcm_s16le', '-y', wav];
-  const { stderr } = await runProcess(ffmpeg, [...monoInput(file, WHISPER_RATE), ...write], { signal });
+  const { stderr } = await runProcess(ffmpeg, [...steadyInput(file), ...write], { signal });
 
   assertSteady(stderr);
 

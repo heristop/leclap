@@ -365,7 +365,7 @@ describe('autotrim page', () => {
     expect(html).not.toMatch(/<video\b/);
   });
 
-  it('lists the five languages with the engine’s own hesitations', () => {
+  it('lists the engine’s languages with their own hesitations', () => {
     const html = pages.fr['/autotrim'];
 
     for (const word of ['euh', 'um', 'äh', 'ehm']) expect(html).toContain(`>${word}<`);

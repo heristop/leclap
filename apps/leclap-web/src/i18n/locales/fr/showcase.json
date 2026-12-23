@@ -406,7 +406,7 @@
         }
       },
       "languagesTitle": "À chaque langue ses hésitations",
-      "languagesNote": "Pour l’instant, seul l’anglais a été vérifié sur des enregistrements annotés, et les chiffres plus haut portent sur l’anglais. Dans une langue absente de la liste, les silences partent quand même et les hésitations restent : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand.",
+      "languagesNote": "Seul l’anglais a été mesuré, sur des enregistrements annotés : les chiffres plus haut sont les siens. Le français a été essayé sur dix extraits sans annotations, les autres langues sur aucun enregistrement réel pour l’instant. Dans une langue absente de la liste, les silences partent quand même et les hésitations restent : aucune liste ne convient à toutes les langues à la fois, « er » étant un pronom tout à fait respectable en allemand.",
       "languagesMeasured": "Mesuré",
       "languagesInContext": "Coupé seulement si le contexte indique une hésitation"
     },

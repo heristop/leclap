@@ -406,7 +406,7 @@
         }
       },
       "languagesTitle": "Cada idioma hesita do seu jeito",
-      "languagesNote": "Por enquanto, só o inglês foi conferido com gravações anotadas, e os números acima são do inglês. Em um idioma fora da lista os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão.",
+      "languagesNote": "Só o inglês foi medido, com gravações anotadas: os números acima são dele. O francês foi testado em dez trechos sem anotações, e os outros idiomas, por enquanto, em nenhuma gravação real. Em um idioma fora da lista os silêncios saem do mesmo jeito e as hesitações ficam: não existe uma lista segura para todos de uma vez, já que “er” é um pronome bem respeitável em alemão.",
       "languagesMeasured": "Medido",
       "languagesInContext": "Cortado só quando o contexto indica uma hesitação"
     },

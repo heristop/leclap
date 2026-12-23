@@ -135,9 +135,22 @@ describe('AutotrimLanguages', () => {
 
     expect(html.match(/<li/g)).toHaveLength(AUTOTRIM_LANGUAGES.length);
 
-    for (const word of AUTOTRIM_LANGUAGES.flatMap(({ always }) => always)) expect(html).toContain(`>${word}<`);
+    for (const word of AUTOTRIM_LANGUAGES.flatMap(({ always, inContext }) => [...always, ...inContext])) {
+      expect(html).toContain(`>${word}<`);
+    }
 
     expect(html.match(new RegExp(`>${autotrim.use.languagesMeasured}<`, 'g'))).toHaveLength(1);
+  });
+
+  // German "er" is a pronoun, English "er" a hesitation or a reaction: the page keeps the engine's two tiers apart.
+  it('tells the sounds cut on context from the ones always cut', () => {
+    const english = AUTOTRIM_LANGUAGES.find(({ code }) => code === 'en');
+    const german = AUTOTRIM_LANGUAGES.find(({ code }) => code === 'de');
+
+    expect(english?.always).toContain('um');
+    expect(english?.always).not.toContain('er');
+    expect(english?.inContext).toEqual(expect.arrayContaining(['er', 'oh']));
+    expect([...(german?.always ?? []), ...(german?.inContext ?? [])]).not.toContain('er');
   });
 
   it('explains the context-dependent sounds only when there are some', () => {

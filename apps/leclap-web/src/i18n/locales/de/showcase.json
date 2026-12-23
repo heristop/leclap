@@ -406,7 +406,7 @@
         }
       },
       "languagesTitle": "Jede Sprache zögert anders",
-      "languagesNote": "Bisher wurde nur Englisch an annotierten Aufnahmen geprüft, und die Zahlen oben gelten für Englisch. In einer Sprache, die hier fehlt, geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen.",
+      "languagesNote": "Gemessen wurde bisher nur Englisch, an annotierten Aufnahmen: Die Zahlen oben sind seine. Französisch wurde an zehn Ausschnitten ohne Annotationen ausprobiert, die übrigen Sprachen noch an keiner echten Aufnahme. In einer Sprache, die hier fehlt, geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen.",
       "languagesMeasured": "Gemessen",
       "languagesInContext": "Nur geschnitten, wenn der Kontext ein Zögern zeigt"
     },

@@ -406,7 +406,7 @@
         }
       },
       "languagesTitle": "Ogni lingua esita a modo suo",
-      "languagesNote": "Per ora solo l’inglese è stato verificato su registrazioni annotate, e le cifre qui sopra riguardano l’inglese. In una lingua che non è in elenco i silenzi se ne vanno comunque e le esitazioni restano: non esiste una lista sicura per tutte insieme, visto che «er» in tedesco è un pronome rispettabilissimo.",
+      "languagesNote": "Solo l’inglese è stato misurato, su registrazioni annotate: le cifre qui sopra sono le sue. Il francese è stato provato su dieci estratti senza annotazioni, le altre lingue per ora su nessuna registrazione reale. In una lingua che non è in elenco i silenzi se ne vanno comunque e le esitazioni restano: non esiste una lista sicura per tutte insieme, visto che «er» in tedesco è un pronome rispettabilissimo.",
       "languagesMeasured": "Misurato",
       "languagesInContext": "Tagliato solo se il contesto indica un’esitazione"
     },

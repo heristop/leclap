@@ -406,7 +406,7 @@
         }
       },
       "languagesTitle": "Cada idioma duda a su manera",
-      "languagesNote": "Por ahora solo el inglés se ha comprobado con grabaciones anotadas, y las cifras de arriba son del inglés. En un idioma que no está en la lista los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán.",
+      "languagesNote": "Solo se ha medido el inglés, con grabaciones anotadas: las cifras de arriba son las suyas. El francés se ha probado con diez fragmentos sin anotar, y los demás idiomas, con ninguna grabación real por ahora. En un idioma que no está en la lista los silencios se van igual y las vacilaciones se quedan: no hay una lista segura para todos a la vez, ya que «er» es un pronombre de lo más respetable en alemán.",
       "languagesMeasured": "Medido",
       "languagesInContext": "Solo se corta si el contexto indica una vacilación"
     },

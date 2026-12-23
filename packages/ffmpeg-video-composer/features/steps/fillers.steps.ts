@@ -50,7 +50,14 @@ Given(
   async function (this: CompileWorld, language: string, voiceName: string) {
     const voice = await canRun('say', ['-v', voiceName, '-o', path.join(this.buildDir, 'probe.aiff'), 'test']);
 
-    if (!voice || !(await whisperReady())) return 'skipped';
+    if (!voice || !(await whisperReady())) {
+      // Reported as skipped (never as passed): this host has no macOS voice, whisper-cli or base model.
+      console.warn(
+        `[fillers] scenario skipped: needs the macOS voice "${voiceName}", whisper-cli and the whisper base model`
+      );
+
+      return 'skipped';
+    }
 
     const speech = path.join(this.buildDir, 'take.aiff');
     const take = path.join(this.buildDir, 'take.mp4');

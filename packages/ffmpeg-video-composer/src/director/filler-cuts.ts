@@ -17,7 +17,7 @@ import type { IEventEmitter } from '../platform/AbstractEventManager';
 import type { TranscriptionService } from './transcribe-sections';
 
 /** Bump when the refinement changes what it cuts: every older pin turns stale. */
-export const FILLER_ALGORITHM = 9;
+export const FILLER_ALGORITHM = 10;
 
 export interface FillerContext {
   /** The host's transcription service (resolved on first use), null when the host has none. */

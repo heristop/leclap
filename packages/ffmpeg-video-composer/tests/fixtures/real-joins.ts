@@ -81,7 +81,8 @@ export const REAL_JOINS: readonly RealJoin[] = [
       { text: 'um,', start: 0.94, end: 0.94 },
     ],
     hint: 1,
-    cut: [0.72, 0.99],
+    // From the pulse the voice opens on, 60 ms before the "um" itself, and a frame of the pause.
+    cut: [0.65, 0.99],
     levels: [
       -19, -14, -16, -15, -16, -16, -16, -16, -17, -17, -17, -17, -17, -18, -18, -19, -26, -25, -26, -27, -28, -30, -30,
       -23, -23, -17, -17, -19, -19, -21, -21, -21, -23, -29, -35, -38, -38, -42, -43, -43, -32, -33, -37, -40, -38, -43,

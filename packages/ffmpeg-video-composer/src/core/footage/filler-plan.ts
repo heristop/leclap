@@ -9,6 +9,7 @@ import { splitFillers } from './fillers';
 import type { FillerLanguage } from './filler-languages';
 import { framePitch } from './frame-pitch';
 import type { FillerCuts, FillerParams } from './keep-ranges';
+import { frameTone } from './loose-sounds';
 import { REFINE_DEFAULTS } from './refine-params';
 import { clipLevels, frameLevels } from './sound-levels';
 import { speechSpans } from './speech-spans';
@@ -32,6 +33,7 @@ export function planTake(
     real,
     levels,
     pitch: framePitch(samples, sampleRate),
+    tone: frameTone(samples, sampleRate),
     duration,
     params: refine,
   });

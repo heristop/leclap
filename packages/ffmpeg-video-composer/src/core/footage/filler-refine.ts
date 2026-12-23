@@ -20,6 +20,7 @@ import {
 import type { FramePitch } from './frame-pitch';
 import { FRAME_SECONDS } from './frame-seconds';
 import { MIN_KEEP_SECONDS } from './keep-ranges';
+import { withLooseSounds, type FrameTone } from './loose-sounds';
 import type { RefineParams } from './refine-params';
 import { clipLevels, frameOf, meanLevel, peakOf, voicedRuns, type ClipSound, type Run } from './sound-levels';
 
@@ -260,6 +261,8 @@ export interface FillerCutInput {
   levels: readonly number[];
   /** The pitch of the same frames (`framePitch`); without it a hiss as loud as a voice counts as one. */
   pitch?: FramePitch;
+  /** How bright the same frames are (`frameTone`); without it every short sound next to a cut counts as the voice's. */
+  tone?: FrameTone;
   /** Source length in seconds. */
   duration: number;
   params: RefineParams;
@@ -375,12 +378,17 @@ export function planFillerCuts(input: FillerCutInput): FillerCutPlan {
         ? refineFillerCut(hint, input.levels, room, input.params, clip)
         : null;
 
-    if (cut) cuts.push([Math.max(0, cut[0]), Math.min(input.duration, cut[1])]);
+    if (cut) cuts.push(cut);
 
     if (!cut) dropped.push(hint);
   }
 
-  const result = merged(cuts, real);
+  const { quiet } = hearing(clip, input.params);
+  const whole = withLooseSounds(cuts, { levels: input.levels, quiet, ...(input.tone && { tone: input.tone }) });
+  const result = merged(
+    whole.map(([from, to]): KeepRange => [Math.max(0, from), Math.min(input.duration, to)]),
+    real
+  );
 
   return {
     cuts: result,

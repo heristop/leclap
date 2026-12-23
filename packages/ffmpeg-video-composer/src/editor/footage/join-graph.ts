@@ -36,11 +36,14 @@ interface Reads {
 interface Kind {
   id: 'v' | 'a';
   split: string;
-  trim: string;
+  /** The trim that cuts a window out, its bounds in the unit of the pad: frames of the grid, or seconds. */
+  trim: (from: number, to: number) => string;
 }
 
-const PICTURE: Kind = { id: 'v', split: 'split', trim: 'trim' };
-const SOUND: Kind = { id: 'a', split: 'asplit', trim: 'atrim' };
+// After `fps` one unit of time is one frame, and `trim` rounds its bounds to that unit: frames are named by their number,
+// for bounds in seconds would fall on either side.
+const PICTURE: Kind = { id: 'v', split: 'split', trim: (from, to) => `trim=start_pts=${from}:end_pts=${to}` };
+const SOUND: Kind = { id: 'a', split: 'asplit', trim: (from, to) => `atrim=start=${from}:end=${to}` };
 
 function pads(prefix: string, count: number, from = 0): string[] {
   return Array.from({ length: count }, (_, i) => `[${prefix}${from + i}]`);
@@ -63,7 +66,7 @@ function sharedReads(source: string, windows: readonly KeepRange[], kind: Kind):
     const end = Math.max(...own.map(([, to]) => to));
     const out = pads(`fs${kind.id}`, own.length, index * size).join('');
 
-    return `${group}${kind.trim}=start=${start}:end=${end},${kind.split}=${own.length}${out}`;
+    return `${group}${kind.trim(start, end)},${kind.split}=${own.length}${out}`;
   });
 
   return { nodes: [`${source},${kind.split}=${count}${groups.join('')}`, ...nodes], pads: each };
@@ -79,13 +82,8 @@ function soundWindows({ keep, fade }: JoinInput): KeepRange[] {
   ]);
 }
 
-// The frames [first, end) as a window trim reads: bounds sit half a frame before the frame they name.
-function frameWindow([first, end]: readonly [number, number], fps: number): KeepRange {
-  return [seconds(Math.max(0, first - 0.5) / fps), seconds(Math.max(0, end - 0.5) / fps)];
-}
-
 interface Picture {
-  /** The windows read from the clip. */
+  /** The windows read from the clip, as frames [first, end). */
   windows: KeepRange[];
   /** The node of each, `[pad]…[out]`, then those that blend two of them. */
   nodes: (pads: readonly string[]) => string[];
@@ -101,8 +99,8 @@ function pictureLegs({ keep, fps, dissolve = [] }: JoinInput): Picture {
   const order: string[] = [];
   const blends: string[] = [];
 
-  function read(frames: readonly [number, number], out: string): void {
-    windows.push(frameWindow(frames, fps));
+  function read(frames: KeepRange, out: string): void {
+    windows.push(frames);
     outs.push(out);
   }
 
@@ -131,7 +129,7 @@ function pictureLegs({ keep, fps, dissolve = [] }: JoinInput): Picture {
   return {
     windows,
     nodes: (pads) => [
-      ...windows.map(([from, to], i) => `${pads[i]}trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${outs[i]}]`),
+      ...windows.map(([from, to], i) => `${pads[i]}${PICTURE.trim(from, to)},setpts=PTS-STARTPTS[${outs[i]}]`),
       ...blends,
       `${order.join('')}concat=n=${order.length}:v=1:a=0[fkv]`,
     ],
@@ -174,7 +172,7 @@ export function joinedLegs(input: JoinInput): string[] {
     ...frames.nodes,
     ...picture.nodes(frames.pads),
     ...samples.nodes,
-    ...sound.map(([from, to], i) => `${samples.pads[i]}atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[fk${i}a]`),
+    ...sound.map(([from, to], i) => `${samples.pads[i]}${SOUND.trim(from, to)},asetpts=PTS-STARTPTS[fk${i}a]`),
     ...crossfades(keep.length, fade),
   ];
 }

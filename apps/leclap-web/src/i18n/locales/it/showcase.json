@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Agganciare",
-          "body": "Ogni taglio viene spostato sull’audio, tra due cali di energia. Un’esitazione senza un lato quieto dove unire resta dov’è, piuttosto che rischiare la parola accanto."
+          "body": "Ogni taglio viene spostato sull’audio, dove il suono dell’esitazione comincia e finisce. Se quel suono non si distingue dalla parola accanto, resta dov’è."
         },
         "join": {
           "title": "Unire",
@@ -358,10 +358,10 @@
       "found": "Esitazioni trovate",
       "precise": "Tagli che cadono su un’esitazione",
       "models": {
-        "small": "Il predefinito. Più lento, e migliore in entrambe le colonne.",
+        "small": "Il predefinito. Più lento, e ne trova di più.",
         "base": "Più veloce, e ne perde circa la metà."
       },
-      "note": "In parole povere: il modello predefinito lascia circa un’esitazione su tre, e circa un taglio su dieci cade su altro. Quindi resta da attivare, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
+      "note": "In parole povere: il modello predefinito lascia circa un’esitazione su tre, e circa un taglio su quattordici cade su altro. Le regole sono state messe a punto su questi stessi estratti, quindi sui tuoi aspettati qualcosa in meno. Resta da attivare, e uno sguardo alla lista dei tagli prima di pubblicare resta una buona idea."
     },
     "use": {
       "title": "Un’opzione, due compiti",

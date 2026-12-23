@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Caler",
-          "body": "Chaque coupe est recalée sur l’audio, entre deux creux d’énergie. Une hésitation sans côté calme où raccorder reste en place, plutôt que de risquer le mot d’à côté."
+          "body": "Chaque coupe est recalée sur l’audio, là où le son de l’hésitation commence et s’arrête. Si ce son ne se distingue pas du mot d’à côté, il reste en place."
         },
         "join": {
           "title": "Raccorder",
@@ -358,10 +358,10 @@
       "found": "Hésitations trouvées",
       "precise": "Coupes qui tombent sur une hésitation",
       "models": {
-        "small": "Par défaut. Plus lent, et meilleur sur les deux plans.",
+        "small": "Par défaut. Plus lent, et il en trouve davantage.",
         "base": "Plus rapide, et il en rate environ la moitié."
       },
-      "note": "En clair : le modèle par défaut laisse environ une hésitation sur trois, et environ une coupe sur dix tombe sur autre chose. La fonction reste donc à activer, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
+      "note": "En clair : le modèle par défaut laisse environ une hésitation sur trois, et environ une coupe sur quatorze tombe sur autre chose. Les règles ont été réglées sur ces mêmes extraits : attendez-vous à un peu moins sur les vôtres. La fonction reste à activer, et un coup d’œil à la liste des coupes avant de publier reste une bonne idée."
     },
     "use": {
       "title": "Une option, deux usages",

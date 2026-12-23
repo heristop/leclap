@@ -14,11 +14,11 @@ export const AUTOTRIM_GOALS = [
 
 /**
  * Hesitations only (silences have no such figure): `found` is recall, `precise` precision, on ten English podcast
- * clips annotated by hand, from the pull request that shipped `trimSilence.fillers`.
+ * clips (115 hesitations annotated by hand), from the pull request that shipped `trimSilence.fillers`.
  */
 export const AUTOTRIM_QUALITY = [
-  { model: 'small', found: 0.65, precise: 0.91 },
-  { model: 'base', found: 0.52, precise: 0.87 },
+  { model: 'small', found: 0.66, precise: 0.93 },
+  { model: 'base', found: 0.53, precise: 0.93 },
 ] as const;
 
 export interface AutotrimLanguage {

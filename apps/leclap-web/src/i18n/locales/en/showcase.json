@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Snap",
-          "body": "Each cut is moved onto the audio, between two dips in energy. A hesitation with no quiet side to join at stays in, rather than risk the word next to it."
+          "body": "Each cut is moved onto the audio, to where the sound of the hesitation starts and stops. If that sound cannot be told apart from the word next to it, it stays in."
         },
         "join": {
           "title": "Join",
@@ -358,10 +358,10 @@
       "found": "Hesitations found",
       "precise": "Cuts that land on a hesitation",
       "models": {
-        "small": "The default. Slower, and better on both counts.",
+        "small": "The default. Slower, and it finds more.",
         "base": "Quicker, and it misses about half."
       },
-      "note": "In plain terms: the default leaves about one hesitation in three, and about one cut in ten lands on something else. So it stays opt-in, and a look at the list of cuts before you publish is still a good idea."
+      "note": "In plain terms: the default leaves about one hesitation in three, and about one cut in fourteen lands on something else. The rules were tuned on these same clips, so expect a little less on yours. It stays opt-in, and a look at the list of cuts before you publish is still a good idea."
     },
     "use": {
       "title": "One flag, two jobs",

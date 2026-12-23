@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Einrasten",
-          "body": "Jeder Schnitt wird auf das Audio gelegt, zwischen zwei Energiesenken. Ein Laut ohne ruhige Seite zum Anschließen bleibt drin, statt das Wort daneben zu riskieren."
+          "body": "Jeder Schnitt wird auf das Audio gelegt, dorthin, wo der Verzögerungslaut anfängt und aufhört. Lässt er sich nicht vom Wort daneben unterscheiden, bleibt er drin."
         },
         "join": {
           "title": "Verbinden",
@@ -358,10 +358,10 @@
       "found": "Gefundene Verzögerungslaute",
       "precise": "Schnitte, die einen Verzögerungslaut treffen",
       "models": {
-        "small": "Standard. Langsamer, und in beiden Spalten besser.",
+        "small": "Standard. Langsamer, und es findet mehr.",
         "base": "Schneller, und es übersieht etwa die Hälfte."
       },
-      "note": "Im Klartext: Das Standardmodell lässt etwa jeden dritten Verzögerungslaut stehen, und etwa jeder zehnte Schnitt trifft etwas anderes. Deshalb bleibt es optional, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
+      "note": "Im Klartext: Das Standardmodell lässt etwa jeden dritten Verzögerungslaut stehen, und etwa jeder vierzehnte Schnitt trifft etwas anderes. Die Regeln wurden an denselben Ausschnitten abgestimmt, bei Ihren ist also etwas weniger zu erwarten. Es bleibt optional, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
     },
     "use": {
       "title": "Ein Flag, zwei Aufgaben",

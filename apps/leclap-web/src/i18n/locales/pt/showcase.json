@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Encaixar",
-          "body": "Cada corte é levado para o áudio, entre duas quedas de energia. Uma hesitação sem um lado calmo onde emendar fica, em vez de arriscar a palavra ao lado."
+          "body": "Cada corte é levado para o áudio, até onde o som da hesitação começa e termina. Se esse som não se distingue da palavra ao lado, ele fica."
         },
         "join": {
           "title": "Emendar",
@@ -358,10 +358,10 @@
       "found": "Hesitações encontradas",
       "precise": "Cortes que caem em uma hesitação",
       "models": {
-        "small": "O padrão. Mais lento, e melhor nas duas colunas.",
+        "small": "O padrão. Mais lento, e encontra mais.",
         "base": "Mais rápido, e deixa passar cerca de metade."
       },
-      "note": "Trocando em miúdos: o modelo padrão deixa cerca de uma hesitação em cada três, e cerca de um corte em cada dez cai em outra coisa. Por isso o recurso é opcional, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
+      "note": "Trocando em miúdos: o modelo padrão deixa cerca de uma hesitação em cada três, e cerca de um corte em cada catorze cai em outra coisa. As regras foram ajustadas nestes mesmos trechos, então espere um pouco menos nos seus. O recurso é opcional, e dar uma olhada na lista de cortes antes de publicar continua sendo uma boa ideia."
     },
     "use": {
       "title": "Uma opção, duas tarefas",

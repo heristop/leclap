@@ -342,7 +342,7 @@
         },
         "snap": {
           "title": "Ajustar",
-          "body": "Cada corte se coloca sobre el audio, entre dos valles de energía. Una vacilación sin un lado tranquilo donde empalmar se queda, antes que arriesgar la palabra de al lado."
+          "body": "Cada corte se coloca sobre el audio, donde el sonido de la vacilación empieza y termina. Si ese sonido no se distingue de la palabra de al lado, se queda."
         },
         "join": {
           "title": "Empalmar",
@@ -358,10 +358,10 @@
       "found": "Vacilaciones encontradas",
       "precise": "Cortes que caen en una vacilación",
       "models": {
-        "small": "El predeterminado. Más lento, y mejor en ambas columnas.",
+        "small": "El predeterminado. Más lento, y encuentra más.",
         "base": "Más rápido, y se le escapa cerca de la mitad."
       },
-      "note": "Dicho claro: el modelo predeterminado deja cerca de una vacilación de cada tres, y cerca de un corte de cada diez cae en otra cosa. Por eso hay que activarlo, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
+      "note": "Dicho claro: el modelo predeterminado deja cerca de una vacilación de cada tres, y cerca de un corte de cada catorce cae en otra cosa. Las reglas se ajustaron con estos mismos fragmentos, así que espera algo menos en los tuyos. Hay que activarlo, y echar un vistazo a la lista de cortes antes de publicar sigue siendo buena idea."
     },
     "use": {
       "title": "Una opción, dos tareas",

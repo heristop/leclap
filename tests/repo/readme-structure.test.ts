@@ -75,7 +75,7 @@ describe('README structure', () => {
       .split('\n')
       .filter((line) => /\w/.test(line));
     expect(title).toBe('# LeClap');
-    expect(definition).toMatch(/^\*\*Build one video template\. Reuse it across coding agents\.\*\*/);
+    expect(definition).toMatch(/^\*\*One template\. Many videos\.\*\*/);
 
     const why = readme.indexOf('## 🧭 Why LeClap');
     const comparison = readme.indexOf('## 🆚 How it compares');

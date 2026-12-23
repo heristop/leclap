@@ -4,7 +4,7 @@
 
 # LeClap
 
-**Build one video template. Reuse it across coding agents.** LeClap renders editable JSON templates with FFmpeg on Node, in the browser or on your phone. Give the same template to another MCP client, or swap inputs and render new videos without spending tokens.
+**One template. Many videos.** LeClap renders editable JSON templates with FFmpeg on Node, in the browser or on your phone. Give the same template to another MCP client, or swap inputs and render new videos without spending tokens.
 
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)

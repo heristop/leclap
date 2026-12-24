@@ -1,0 +1,106 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "AUTOTRIM",
+  "summary": "A new /autotrim page: cut the hesitations, the silences, or both",
+  "intro": {
+    "headline": "CUT THE UM, KEEP THE WORDS"
+  },
+  "outro": {
+    "headline": "AUTOTRIM, EXPLAINED",
+    "subtitle": "New page: /autotrim, linked from the home page and the footer"
+  },
+  "viewports": [
+    {
+      "name": "autotrim",
+      "width": 1216,
+      "height": 444,
+      "mode": "walkthrough",
+      "title": "The /autotrim page",
+      "clipSeconds": 58,
+      "steps": [
+        {
+          "at": 0.2,
+          "text": "From the home page: a new card opens it",
+          "focus": {
+            "x": 299,
+            "y": 42,
+            "w": 322,
+            "h": 360
+          }
+        },
+        {
+          "at": 3.3,
+          "text": "The page: the claim, then a real take"
+        },
+        {
+          "at": 7,
+          "text": "Scroll down: the hesitations fold out of the take"
+        },
+        {
+          "at": 11.2,
+          "text": "Scroll back up: they come back, frame by frame"
+        },
+        {
+          "at": 14.3,
+          "text": "Or pick a side with the toggle"
+        },
+        {
+          "at": 19.1,
+          "text": "Press a cut: that join, as filmed, then autotrimmed",
+          "focus": {
+            "x": 116,
+            "y": 28,
+            "w": 984,
+            "h": 387
+          }
+        },
+        {
+          "at": 28.2,
+          "text": "A real interview, before and after, played on request"
+        },
+        {
+          "at": 32.7,
+          "text": "Three passes: Whisper points, the audio decides",
+          "focus": {
+            "x": 3,
+            "y": 77,
+            "w": 1210,
+            "h": 289
+          }
+        },
+        {
+          "at": 37.2,
+          "text": "The measured numbers, for hesitations",
+          "focus": {
+            "x": 80,
+            "y": 47,
+            "w": 1056,
+            "h": 349
+          }
+        },
+        {
+          "at": 41.6,
+          "text": "One flag, two jobs: silences, hesitations, or both"
+        },
+        {
+          "at": 46.3,
+          "text": "What it needs, and what happens without Whisper"
+        },
+        {
+          "at": 50.7,
+          "text": "Hesitations by language, from the engine's lexicon"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/autotrim-evidence/walk.webm",
+          "trim": 5.6,
+          "pane": {
+            "title": "/autotrim, 1216 px, light"
+          },
+          "cursor": "../../../build/autotrim-evidence/walk.cursor.json"
+        }
+      ]
+    }
+  ]
+}

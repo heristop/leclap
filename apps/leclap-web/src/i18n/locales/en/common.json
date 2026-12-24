@@ -117,7 +117,8 @@
     "engine": "Engine configuration",
     "mcp": "MCP server",
     "cli": "CLI",
-    "compare": "LeClap vs Remotion"
+    "compare": "LeClap vs Remotion",
+    "autotrim": "Autotrim"
   },
   "quickStart": {
     "label": "Quick start in a terminal",

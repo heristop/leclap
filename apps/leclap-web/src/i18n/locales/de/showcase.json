@@ -301,5 +301,148 @@
     "home": "Pull-Request-Belege ansehen"
   },
   "guidesTitle": "Anleitungen",
-  "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst."
+  "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Weg mit dem „äh“. Die Worte bleiben.",
+      "tagline": "Noch niemand hat ein Video vor der Kamera fertiggestellt und sich mehr „ähm“ darin gewünscht. Autotrim schneidet die Verzögerungslaute aus Bild und Ton zugleich: Whisper findet sie, LeClap schneidet sie, auf Ihrem Rechner.",
+      "listen": "Den Unterschied hören",
+      "use": "Auf ein Video anwenden"
+    },
+    "strip": {
+      "toggle": "Aufnahme zeigen",
+      "before": "Wie gedreht",
+      "after": "Nach Autotrim",
+      "statusBefore_one": "{{count}} Verzögerungslaut in der Aufnahme",
+      "statusBefore_other": "{{count}} Verzögerungslaute in der Aufnahme",
+      "statusAfter_one": "{{count}} Verzögerungslaut geschnitten, Bild und Ton",
+      "statusAfter_other": "{{count}} Verzögerungslaute geschnitten, Bild und Ton",
+      "hint": "Wählen Sie einen Schnitt: erst wie gedreht, dann nach Autotrim.",
+      "error": "Der Ton konnte nicht geladen werden. Drücken Sie erneut, um es noch einmal zu versuchen.",
+      "cut": "Schnitt {{index}} von {{count}}, „{{word}}“ bei {{time}}: vorher und nachher anhören",
+      "playBefore": "Schnitt {{index}} wie gedreht abspielen",
+      "playAfter": "Schnitt {{index}} nach Autotrim abspielen",
+      "source": "Der gemessene Ton eines echten Interviews auf Englisch und die Schnitte, die Autotrim darin gesetzt hat."
+    },
+    "demo": {
+      "title": "Die Schnitte hören",
+      "subtitle": "Ein echtes Interview, erst wie gedreht, dann nach Autotrim, im selben Bildausschnitt. Ton an: Auf die Übergänge kommt es an.",
+      "name": "Autotrim, vorher und nachher",
+      "credits": "Material",
+      "interview": "{{name}} im Interview mit {{author}}",
+      "changes": "Änderungen: ein beschnittener Ausschnitt, dessen Verzögerungslaute LeClap geschnitten hat, mit ergänzten Titeln und Untertiteln.",
+      "disclaimer": "Nur zu Demonstrationszwecken gezeigt. Die gezeigten Personen und The Green Interview stehen in keiner Verbindung zu LeClap und empfehlen es nicht."
+    },
+    "how": {
+      "title": "Whisper zeigt, das Audio entscheidet",
+      "subtitle": "Whisper hört gut zu und stoppt schlecht die Zeit, also sagt es nur, wo man suchen soll. Wo geschnitten wird, entscheidet die Wellenform.",
+      "steps": {
+        "spot": {
+          "title": "Finden",
+          "body": "Ein lokaler Whisper-Lauf, mit den Verzögerungslauten Ihrer Sprache angestoßen, schreibt sie auf, statt sie wegzuglätten. Seine Zeiten sind Hinweise, keine Grenzen."
+        },
+        "snap": {
+          "title": "Einrasten",
+          "body": "Jeder Schnitt wird auf das Audio gelegt, dorthin, wo der Verzögerungslaut anfängt und aufhört. Lässt er sich nicht vom Wort daneben unterscheiden, bleibt er drin."
+        },
+        "join": {
+          "title": "Verbinden",
+          "body": "Bild und Ton werden an denselben Grenzen geschnitten, jeder Übergang bekommt eine leistungsgleiche Überblendung von 10 ms, damit der Raumklang weiterläuft. Die Untertitel zeigen nie einen Verzögerungslaut."
+        }
+      }
+    },
+    "quality": {
+      "title": "Ehrliche Zahlen",
+      "subtitle": "Lieber bleibt ein „äh“ drin, als dass ein Wort fehlt. Gemessen an zehn englischen Podcast-Ausschnitten, von Hand annotiert.",
+      "caption": "Autotrim-Qualität je Whisper-Modell",
+      "model": "Modell",
+      "found": "Gefundene Verzögerungslaute",
+      "precise": "Schnitte, die einen Verzögerungslaut treffen",
+      "models": {
+        "small": "Standard. Langsamer, und es findet mehr.",
+        "base": "Schneller, und es übersieht etwa die Hälfte."
+      },
+      "note": "Im Klartext: Das Standardmodell lässt etwa jeden dritten Verzögerungslaut stehen, und etwa jeder vierzehnte Schnitt trifft etwas anderes. Die Regeln wurden an denselben Ausschnitten abgestimmt, bei Ihren ist also etwas weniger zu erwarten. Es bleibt optional, und ein Blick auf die Liste der Schnitte vor dem Veröffentlichen schadet nicht."
+    },
+    "use": {
+      "title": "Ein Flag, zwei Aufgaben",
+      "subtitle": "Stille schneiden ist eine Aufgabe, Verzögerungslaute schneiden eine andere. Wählen Sie eine davon oder beide für dieselbe Aufnahme.",
+      "goals": {
+        "silences": {
+          "title": "Stille",
+          "body": "Die Stille am Anfang und am Ende und die langen Pausen. Ohne Whisper, ohne Modell, in jeder Sprache."
+        },
+        "both": {
+          "title": "Stille und Verzögerungslaute",
+          "body": "Dasselbe, plus das „äh“, das so laut ist wie ein Wort. Danach sucht Whisper."
+        },
+        "hesitations": {
+          "title": "Nur Verzögerungslaute",
+          "body": "Die Pausen bleiben, wo sie gesetzt wurden. Manche waren Absicht."
+        }
+      },
+      "cliLabel": "Terminal",
+      "cliBody": "Die geschnittene Kopie liegt neben dem Original oder dort, wo --out es sagt, die Liste der Schnitte im Terminal. Für Verzögerungslaute läuft Whisper auf diesem Rechner; das Modell einmal mit --download-model holen.",
+      "templateLabel": "Template",
+      "templateBody": "In einem Template steckt beides in trimSilence auf einer Footage-Sektion: edges und gaps für die Stille, fillers für die Verzögerungslaute. leclap transcribe fixiert deren Schnitte, und jedes Rendering wiederholt sie, ohne Whisper erneut zu starten.",
+      "needs": {
+        "title": "Was es braucht",
+        "body": "Autotrim läuft auf Ihrem Computer, mit der LeClap-CLI. Nicht im Browser.",
+        "silences": {
+          "title": "Stille",
+          "body": "Nichts weiter. Der Tonpegel genügt."
+        },
+        "hesitations": {
+          "title": "Verzögerungslaute",
+          "body": "Whisper, auf Ihrem eigenen Rechner: whisper-cli und ein Modell von {{size}}, einmal heruntergeladen und nur, wenn Sie es verlangen. Ihr Video geht nirgendwohin."
+        },
+        "without": {
+          "title": "Ohne Whisper",
+          "body": "Die Stille wird trotzdem geschnitten. Die Verzögerungslaute bleiben: Autotrim sagt es Ihnen, und auch, wie Sie Whisper bekommen."
+        },
+        "recorded": {
+          "title": "Ein Rendering mit gespeicherten Schnitten",
+          "body": "Nichts. Die Schnitte stehen im Template, und Whisper läuft nicht noch einmal."
+        }
+      },
+      "languagesTitle": "Jede Sprache zögert anders",
+      "languagesNote": "Gemessen wurde bisher nur Englisch, an annotierten Aufnahmen: Die Zahlen oben sind seine. Französisch wurde an zehn Ausschnitten ohne Annotationen ausprobiert, die übrigen Sprachen noch an keiner echten Aufnahme. In einer Sprache, die hier fehlt, geht die Stille trotzdem, und die Verzögerungslaute bleiben: Es gibt keine sichere Liste für alle Sprachen zugleich, „er“ ist im Deutschen schließlich ein ganz ordentliches Pronomen.",
+      "languagesMeasured": "Gemessen",
+      "languagesInContext": "Nur geschnitten, wenn der Kontext ein Zögern zeigt"
+    },
+    "limits": {
+      "title": "Das Kleingedruckte, groß gedruckt",
+      "subtitle": "Was Autotrim nicht tut, so klar gesagt wie das, was es tut.",
+      "optIn": {
+        "title": "Optional.",
+        "body": "Nichts wird geschnitten, wenn Sie es nicht verlangen, und ein Template ohne die Option rendert genau wie vorher."
+      },
+      "language": {
+        "title": "Verzögerungslaute hängen von der Sprache ab.",
+        "body": "Autotrim erkennt sie, oder Sie geben sie an: --fillers de. Verzögerungslaute werden in den oben aufgeführten Sprachen geschnitten, Stille in jeder."
+      },
+      "local": {
+        "title": "Kein Upload.",
+        "body": "Whisper läuft über whisper.cpp auf Ihrem Rechner; das Audio verlässt ihn nie."
+      },
+      "hosts": {
+        "title": "Nur Node und die CLI.",
+        "body": "Im Browser und auf dem Telefon bleibt die Aufnahme, wie sie ist, mit einer Warnung."
+      },
+      "length": {
+        "title": "Bis zu sechs Stunden.",
+        "body": "Eine längere Aufnahme wird abgelehnt, nie gekürzt. Nach Verzögerungslauten wird in Aufnahmen von bis zu drei Stunden gesucht."
+      },
+      "check": {
+        "title": "Gemessen, nicht garantiert.",
+        "body": "Manche Verzögerungslaute bleiben, und ein Schnitt kann das Ende eines Wortes kappen. Die Liste der Schnitte sagt, wo man hinhören sollte."
+      }
+    },
+    "cta": {
+      "title": "Dieselbe Aufnahme, weniger „äh“",
+      "body": "Ein Flag in der CLI oder eine Option im Template. Die meisten Verzögerungslaute gehen, und Bild und Ton bleiben auf demselben Schnitt.",
+      "cli": "CLI-Referenz",
+      "template": "Die Template-Option"
+    }
+  }
 }

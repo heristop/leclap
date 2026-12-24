@@ -59,7 +59,16 @@ export const localeUrl = (lng: Language, path: string): string =>
  */
 export type LocalizedRoute = {
   path: string;
-  seoKey: 'default' | 'studio' | 'about' | 'compareRemotion' | 'evidence' | 'showcase' | 'legal' | 'privacy';
+  seoKey:
+    | 'default'
+    | 'studio'
+    | 'about'
+    | 'compareRemotion'
+    | 'evidence'
+    | 'autotrim'
+    | 'showcase'
+    | 'legal'
+    | 'privacy';
   titleVerbatim?: boolean;
   priority: string;
   changefreq: string;
@@ -75,6 +84,7 @@ export const LOCALIZED_ROUTES: readonly LocalizedRoute[] = [
   { path: '/compare/remotion', seoKey: 'compareRemotion', titleVerbatim: true, priority: '0.7', changefreq: 'monthly' },
   // titleVerbatim: the bundle title already names LeClap.
   { path: '/evidence', seoKey: 'evidence', titleVerbatim: true, priority: '0.7', changefreq: 'monthly' },
+  { path: '/autotrim', seoKey: 'autotrim', priority: '0.7', changefreq: 'monthly' },
   { path: '/legal', seoKey: 'legal', priority: '0.2', changefreq: 'yearly' },
   { path: '/privacy', seoKey: 'privacy', priority: '0.2', changefreq: 'yearly' },
 ];

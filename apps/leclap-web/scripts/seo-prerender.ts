@@ -68,6 +68,7 @@ const seoByLocale = Object.fromEntries(
     about: SeoEntry;
     compareRemotion: SeoEntry;
     evidence: SeoEntry & { imageAlt: string };
+    autotrim: SeoEntry;
     legal: SeoEntry;
     privacy: SeoEntry;
     showcase: SeoEntry;
@@ -417,6 +418,7 @@ const PAGE_MODULES: Record<string, string> = {
   '/about': 'src/presentation/pages/static-pages.ts',
   '/compare/remotion': 'src/presentation/pages/compare-remotion.tsx',
   '/evidence': 'src/presentation/pages/evidence.tsx',
+  '/autotrim': 'src/presentation/pages/autotrim.tsx',
   '/legal': 'src/presentation/pages/static-pages.ts',
   '/privacy': 'src/presentation/pages/static-pages.ts',
 };

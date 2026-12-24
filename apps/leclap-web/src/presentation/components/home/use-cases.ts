@@ -1,22 +1,23 @@
 import { samplePage } from '@/config/sample-pages';
 
-// What people build with LeClap, as the samples in examples/showcase/catalog.json already render it. Each card
-// shows one of those renders and links to it, so every claim on the card can be watched and its template
-// downloaded. The titles and lines live under `home.useCases.items.<id>`.
+// What people build with LeClap. Each card shows a real render and opens it: a sample of
+// examples/showcase/catalog.json, whose template can be downloaded, or the page of the site that tells the use case in
+// full. The titles and lines live under `home.useCases.items.<id>`.
 export interface UseCasePoster {
   src: string;
   /** The frame's shape, so the card reserves its space before the image arrives. */
   shape: 'landscape' | 'portrait' | 'square';
 }
 
-export interface UseCase {
+/** What a card opens: a showcase sample, or a page of the site. */
+export type UseCaseTarget = { sample: string; page?: undefined } | { page: string; sample?: undefined };
+
+export type UseCase = UseCaseTarget & {
   id: string;
-  /** The showcase sample the card shows and opens. */
-  sample: string;
   posters: readonly UseCasePoster[];
   /**
-   * A short silent loop cut from the sample's own render (public/images/use-cases/, about three seconds of
-   * `/videos/showcase/<sample>.mp4` as an animated WebP). The card fetches it only once it plays
+   * A short silent loop cut from the card's own render (public/images/use-cases/, about three seconds of the
+   * sample's `/videos/showcase/<sample>.mp4`, or of the page's film, as an animated WebP). The card fetches it only once it plays
    * (use-case-previews.ts); the poster stays the image the page loads.
    */
   preview?: string;
@@ -25,9 +26,7 @@ export interface UseCase {
    * soft. Fetched only once it plays.
    */
   film?: string;
-  /** A page of the site that tells this use case in full; the card opens it instead of the sample. */
-  page?: string;
-}
+};
 
 const poster = (sample: string): UseCasePoster[] => [{ src: `/videos/showcase/${sample}.webp`, shape: 'landscape' }];
 
@@ -37,9 +36,8 @@ const preview = (sample: string): string => `/images/use-cases/${sample}-loop.we
 export const USE_CASES: readonly UseCase[] = [
   {
     id: 'evidence',
-    sample: 'pr-evidence',
-    // Seven seconds of the demo shop's change, both sides then the freeze, looped: the sample's own film spends most of
-    // its length on title cards. Made by .github/pr-media/site-video-polish/make-media.sh.
+    // Seven seconds of the demo shop's change, both sides then the freeze, looped: the `pr-evidence` sample's film spends
+    // most of its length on title cards. Made by .github/pr-media/site-video-polish/make-media.sh.
     posters: [{ src: '/videos/home/evidence/shop-123-loop.webp', shape: 'landscape' }],
     film: '/videos/home/evidence/shop-123-loop.mp4',
     page: '/evidence',
@@ -60,6 +58,14 @@ export const USE_CASES: readonly UseCase[] = [
   { id: 'listing', sample: 'html-card', posters: poster('html-card'), preview: preview('html-card') },
   { id: 'speaker', sample: 'html-speaker', posters: poster('html-speaker'), preview: preview('html-speaker') },
   { id: 'captions', sample: 'word-captions', posters: poster('word-captions'), preview: preview('word-captions') },
+  {
+    id: 'autotrim',
+    // The words and the waveform of /autotrim's film, without its speaker, so the card shows no one to credit. Made by
+    // .github/pr-media/web-autotrim-page/use-case-loop.sh.
+    posters: [{ src: '/images/use-cases/autotrim.webp', shape: 'landscape' }],
+    preview: preview('autotrim'),
+    page: '/autotrim',
+  },
   { id: 'data', sample: 'html-stats', posters: poster('html-stats'), preview: preview('html-stats') },
   {
     id: 'device',

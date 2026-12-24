@@ -38,7 +38,7 @@
   },
   "useCases": {
     "title": "Ce qu’on en fait",
-    "subtitle": "Huit usages que la vitrine rend déjà. L’un d’eux ressemble sans doute à votre semaine.",
+    "subtitle": "Neuf usages qui marchent déjà. L’un d’eux ressemble sans doute à votre semaine.",
     "items": {
       "promo": {
         "title": "Lancements produit et promos",
@@ -59,6 +59,10 @@
       "captions": {
         "title": "Sous-titres calés au mot",
         "body": "Les timings de la transcription en entrée ; un surlignage karaoké ou des capitales qui claquent en sortie."
+      },
+      "autotrim": {
+        "title": "Les « euh » en moins",
+        "body": "Autotrim coupe les silences et les hésitations, image et son ensemble, sur votre machine."
       },
       "evidence": {
         "title": "Preuves de pull request en CI",

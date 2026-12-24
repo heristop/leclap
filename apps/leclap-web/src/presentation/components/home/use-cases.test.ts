@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_PAGES } from '@/config/sample-pages';
-import { LOCALE_CODES } from '@/config/site';
+import { LOCALE_CODES, LOCALIZED_ROUTES } from '@/config/site';
 import { SHOWCASE_SAMPLES } from '@/presentation/components/showcase/catalog';
 import { USE_CASES, sampleHref } from './use-cases';
 
@@ -14,18 +14,20 @@ const homeBundle = async (language: string) =>
   };
 
 describe('use cases', () => {
-  it('lists six to eight, each once', () => {
-    expect(USE_CASES.length).toBeGreaterThanOrEqual(6);
-    expect(USE_CASES.length).toBeLessThanOrEqual(8);
+  // The lead takes a whole row, the others go two or four to a row: any other count leaves a card alone.
+  it('fills its rows, each use case once', () => {
+    expect((USE_CASES.length - 1) % 4).toBe(0);
     expect(new Set(USE_CASES.map(({ id }) => id)).size).toBe(USE_CASES.length);
   });
 
-  // Every card is backed by a sample the repo actually renders: no invented customers or capabilities.
-  it('points every card at a sample in the showcase catalog', () => {
+  // Every card is backed by a sample the repo actually renders, or by a page of the site: no invented customers or
+  // capabilities.
+  it('points every card at a sample in the showcase catalog or at a page of the site', () => {
     const ids = new Set(SHOWCASE_SAMPLES.map(({ id }) => id));
+    const paths = new Set<string>(LOCALIZED_ROUTES.map(({ path }) => path));
 
-    for (const { id, sample } of USE_CASES) {
-      expect(ids.has(sample), `${id} → ${sample}`).toBe(true);
+    for (const { id, sample, page } of USE_CASES) {
+      expect(page === undefined ? ids.has(sample) : paths.has(page), id).toBe(true);
     }
   });
 
@@ -34,7 +36,9 @@ describe('use cases', () => {
       expect(posters.length, id).toBeGreaterThan(0);
 
       for (const { src } of posters) {
-        expect(src, id).toMatch(/^\/(videos\/showcase|videos\/home\/evidence|images\/concept)\/[\w-]+\.webp$/);
+        expect(src, id).toMatch(
+          /^\/(videos\/showcase|videos\/home\/evidence|images\/concept|images\/use-cases)\/[\w-]+\.webp$/
+        );
         expect(existsSync(join(publicDir, src)), src).toBe(true);
       }
     }
@@ -89,6 +93,13 @@ describe('the lead use case', () => {
 describe('use case pages', () => {
   it('sends the pull request evidence card to its own page', () => {
     expect(USE_CASES.find(({ id }) => id === 'evidence')?.page).toBe('/evidence');
+  });
+
+  it('sends the autotrim card to its own page, beside the other talking-head cards', () => {
+    const ids = USE_CASES.map(({ id }) => id);
+
+    expect(USE_CASES.find(({ id }) => id === 'autotrim')?.page).toBe('/autotrim');
+    expect(ids[ids.indexOf('autotrim') - 1]).toBe('captions');
   });
 });
 

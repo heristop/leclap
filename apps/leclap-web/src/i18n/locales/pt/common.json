@@ -117,7 +117,8 @@
     "engine": "Configuração do motor",
     "mcp": "Servidor MCP",
     "cli": "CLI",
-    "compare": "LeClap vs Remotion"
+    "compare": "LeClap vs Remotion",
+    "autotrim": "Autotrim"
   },
   "quickStart": {
     "label": "Início rápido num terminal",

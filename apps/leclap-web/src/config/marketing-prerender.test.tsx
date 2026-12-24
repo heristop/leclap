@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { AUTOTRIM_LANGUAGES } from '@/presentation/components/autotrim/autotrim-content';
 import { renderMarketing } from '../../scripts/render-marketing';
 import { FAQ_IDS } from './faq';
 import { LOCALE_CODES, LOCALIZED_ROUTES, type Language } from './site';
@@ -312,5 +313,67 @@ describe('evidence page', () => {
     expect(pages.en['/']).toContain('href="/evidence"');
     expect(pages.fr['/']).toContain('href="/fr/evidence"');
     expect(pages.fr['/evidence']).toContain('Montrez-le');
+  });
+});
+
+describe('autotrim page', () => {
+  const autotrim = showcase.autotrimPage;
+
+  // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML. The strip's
+  // error shows only once its sound has failed to load.
+  it('renders every string of the English bundle', () => {
+    const html = pages.en['/autotrim'];
+    const rendered = html.replace(/<[^>]+>/g, '');
+    const { error, ...strip } = autotrim.strip;
+    // The legend of the context-dependent sounds shows once the engine lists some.
+    const legend = AUTOTRIM_LANGUAGES.some(({ inContext }) => inContext.length > 0)
+      ? ''
+      : autotrim.use.languagesInContext;
+    const strings = leaves({ ...autotrim, strip }).filter((text) => !text.includes('{{') && text !== legend);
+
+    for (const text of strings) {
+      expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
+    }
+
+    expect(rendered).not.toContain(escapeHtml(error));
+  });
+
+  it('opens on its claim and the take as filmed, then the demo, the passes, the numbers, the use and the limits', () => {
+    const html = pages.en['/autotrim'];
+
+    expect(headingTexts(html, 'h1')).toEqual([escapeHtml(autotrim.hero.title)]);
+    expect(html).toContain('data-cut="false"');
+    expect(html).toContain('We grew up believing');
+
+    const order = ['id="demo"', 'id="how"', 'id="quality"', 'id="use"', 'id="limits"', 'id="autotrim-cta"'].map(
+      (anchor) => html.indexOf(anchor)
+    );
+
+    expect(order.every((index) => index > html.indexOf('</h1>'))).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('states the measured figures, the command and the template option, and loads no video up front', () => {
+    const html = pages.en['/autotrim'];
+
+    for (const figure of ['53%', '66%', '93%']) expect(html).toContain(figure);
+    for (const flags of ['--autotrim', '--autotrim --fillers', '--autotrim --fillers --keep-pauses']) {
+      expect(html).toContain(`>${flags}</code>`);
+    }
+
+    expect(html).toContain('trimSilence');
+    expect(html).not.toMatch(/<video\b/);
+  });
+
+  it('lists the engine’s languages with their own hesitations', () => {
+    const html = pages.fr['/autotrim'];
+
+    for (const word of ['euh', 'um', 'äh', 'ehm']) expect(html).toContain(`>${word}<`);
+    expect(html).toContain('allemand');
+  });
+
+  it('is linked from the footer in every language', () => {
+    expect(pages.en['/']).toContain('href="/autotrim"');
+    expect(pages.de['/about']).toContain('href="/de/autotrim"');
   });
 });

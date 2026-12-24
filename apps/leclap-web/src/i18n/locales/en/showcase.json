@@ -301,5 +301,148 @@
     "home": "See pull request evidence"
   },
   "guidesTitle": "Guides",
-  "guidesBody": "Watch an example, then download its JSON and render it yourself."
+  "guidesBody": "Watch an example, then download its JSON and render it yourself.",
+  "autotrimPage": {
+    "hero": {
+      "title": "Cut the “um”. Keep the words.",
+      "tagline": "Nobody ever finished a talking-head video wishing it had more “uh” in it. Autotrim cuts the hesitations out of the picture and the sound at once: Whisper finds them, LeClap cuts them, on your machine.",
+      "listen": "Hear the difference",
+      "use": "Run it on a video"
+    },
+    "strip": {
+      "toggle": "Show the take",
+      "before": "As filmed",
+      "after": "Autotrimmed",
+      "statusBefore_one": "{{count}} hesitation in the take",
+      "statusBefore_other": "{{count}} hesitations in the take",
+      "statusAfter_one": "{{count}} hesitation cut, picture and sound",
+      "statusAfter_other": "{{count}} hesitations cut, picture and sound",
+      "hint": "Pick a cut: it plays as filmed, then autotrimmed.",
+      "error": "The sound did not load. Press again to retry.",
+      "cut": "Cut {{index}} of {{count}}, “{{word}}” at {{time}}: hear it before and after",
+      "playBefore": "Play cut {{index}} as filmed",
+      "playAfter": "Play cut {{index}} autotrimmed",
+      "source": "The measured sound of a real interview, and the cuts autotrim made in it."
+    },
+    "demo": {
+      "title": "Hear the cuts",
+      "subtitle": "A real interview, as filmed and then autotrimmed, in the same frame. Turn the sound on: the joins are the part worth checking.",
+      "name": "Autotrim, before and after",
+      "credits": "Footage",
+      "interview": "{{name}}, interviewed by {{author}}",
+      "changes": "Changes made: a cropped excerpt, with its hesitations cut by LeClap, plus titles and captions.",
+      "disclaimer": "Shown for demonstration only. The people shown and The Green Interview are not affiliated with LeClap and do not endorse it."
+    },
+    "how": {
+      "title": "Whisper points, the audio decides",
+      "subtitle": "Whisper is a fine listener and a poor stopwatch, so it only says where to look. Where the cut goes is up to the waveform.",
+      "steps": {
+        "spot": {
+          "title": "Spot",
+          "body": "A local Whisper run, prompted with the hesitations of your language, writes them down instead of tidying them away. Its timings are hints, not bounds."
+        },
+        "snap": {
+          "title": "Snap",
+          "body": "Each cut is moved onto the audio, to where the sound of the hesitation starts and stops. If that sound cannot be told apart from the word next to it, it stays in."
+        },
+        "join": {
+          "title": "Join",
+          "body": "Picture and sound are cut on the same bounds and each join gets a 10 ms equal-power crossfade, so the room tone carries on. The captions never show a hesitation."
+        }
+      }
+    },
+    "quality": {
+      "title": "Honest numbers",
+      "subtitle": "It would rather leave an “um” in than cut a word out. Measured on ten English podcast clips, annotated by hand.",
+      "caption": "Autotrim quality per Whisper model",
+      "model": "Model",
+      "found": "Hesitations found",
+      "precise": "Cuts that land on a hesitation",
+      "models": {
+        "small": "The default. Slower, and it finds more.",
+        "base": "Quicker, and it misses about half."
+      },
+      "note": "In plain terms: the default leaves about one hesitation in three, and about one cut in fourteen lands on something else. The rules were tuned on these same clips, so expect a little less on yours. It stays opt-in, and a look at the list of cuts before you publish is still a good idea."
+    },
+    "use": {
+      "title": "One flag, two jobs",
+      "subtitle": "Cutting the silences is one job, cutting the hesitations is another. Ask for either, or let them share the take.",
+      "goals": {
+        "silences": {
+          "title": "Silences",
+          "body": "The quiet at both ends and the long pauses. No Whisper, no model, and it works in any language."
+        },
+        "both": {
+          "title": "Silences and hesitations",
+          "body": "The same, plus the “um” that is as loud as a word. Whisper listens for those."
+        },
+        "hesitations": {
+          "title": "Hesitations only",
+          "body": "The pauses stay where the speaker left them. Some of them were on purpose."
+        }
+      },
+      "cliLabel": "Terminal",
+      "cliBody": "The trimmed copy lands next to the original, or where --out says, and the list of cuts in your terminal. For hesitations, Whisper runs on this machine; fetch its model once with --download-model.",
+      "templateLabel": "Template",
+      "templateBody": "In a template, both live in trimSilence on a footage section: edges and gaps for the silences, fillers for the hesitations. leclap transcribe pins the hesitation cuts, and every render replays them without running Whisper again.",
+      "needs": {
+        "title": "What it needs",
+        "body": "Autotrim runs on your computer, with the LeClap CLI. Not in the browser.",
+        "silences": {
+          "title": "Silences",
+          "body": "Nothing extra. The sound level is enough."
+        },
+        "hesitations": {
+          "title": "Hesitations",
+          "body": "Whisper, on your own machine: whisper-cli and a {{size}} model, downloaded once and only if you say so. Your video goes nowhere."
+        },
+        "without": {
+          "title": "Without Whisper",
+          "body": "The silences are still cut. The hesitations stay, and it tells you so, with how to get Whisper."
+        },
+        "recorded": {
+          "title": "A render with recorded cuts",
+          "body": "Nothing. The cuts are in the template, and Whisper does not run again."
+        }
+      },
+      "languagesTitle": "Every language hesitates its own way",
+      "languagesNote": "Only English has been measured, on annotated recordings: the figures above are its own. French was tried on ten clips without annotations, the others on no real recording yet. In a language that is not listed the silences still go, and the hesitations stay: there is no safe list for every language at once, “er” being a perfectly good pronoun in German.",
+      "languagesMeasured": "Measured",
+      "languagesInContext": "Cut only when the context shows a hesitation"
+    },
+    "limits": {
+      "title": "The fine print, in large print",
+      "subtitle": "What autotrim will not do, said as plainly as what it does.",
+      "optIn": {
+        "title": "Opt-in.",
+        "body": "Nothing is cut unless you ask, and a template without it renders exactly as before."
+      },
+      "language": {
+        "title": "Hesitations depend on the language.",
+        "body": "Autotrim detects it, or you name it: --fillers fr. Hesitations are cut in the languages listed above, silences in any language."
+      },
+      "local": {
+        "title": "No upload.",
+        "body": "Whisper runs on your machine through whisper.cpp; the audio never leaves it."
+      },
+      "hosts": {
+        "title": "Node and the CLI only.",
+        "body": "In the browser and on the phone, the take is left as it is, with a warning."
+      },
+      "length": {
+        "title": "Up to six hours.",
+        "body": "A longer recording is refused, never cut short. Hesitations are looked for in takes of up to three hours."
+      },
+      "check": {
+        "title": "Measured, not guaranteed.",
+        "body": "Some hesitations stay in, and a cut can clip the end of a word. The list of cuts tells you where to listen."
+      }
+    },
+    "cta": {
+      "title": "Same take, fewer “um”",
+      "body": "One flag on the CLI, or one option in a template. Most of the hesitations go, and the picture and the sound stay on the same cut.",
+      "cli": "CLI reference",
+      "template": "The template option"
+    }
+  }
 }

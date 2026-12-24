@@ -21,7 +21,12 @@ import VideoEditor from './editor/VideoEditor';
 import MusicComposer from './editor/MusicComposer';
 import AnimationComposer from './editor/AnimationComposer';
 import Project from './core/models/Project';
-import Template, { assertEffectsResolved, clampResolution, setResolutionPlatform } from './core/models/Template';
+import Template, {
+  assertEffectsResolved,
+  clampResolution,
+  runWithResolutionPlatform,
+  setResolutionPlatform,
+} from './core/models/Template';
 import { HTML_RASTERISER, type HtmlRasteriser } from './core/html/html-rasteriser';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 
@@ -198,6 +203,34 @@ export async function compileReactNative(
   engine: NativeEngine,
   onProgress?: (progress: number) => void
 ): Promise<string | null> {
+  return compileOnDevice(projectConfig, templateDescriptor, engine, onProgress, false);
+}
+
+/**
+ * The same compile with the device's resolution limits lifted: `global.resolution` is rendered as asked
+ * (2160p included) instead of being downgraded to 720p and refused as `resolution_unsupported`. Only the
+ * on-device 4K bench (issue #212) calls it, to measure what the encoders can do before the refusal is
+ * reconsidered; the app's export path, templates and builder go through `compileReactNative` and keep it.
+ * The limits come back when the compile settles, and nothing else may build while it runs.
+ */
+export async function compileReactNativeForBench(
+  projectConfig: ProjectConfig,
+  templateDescriptor: TemplateDescriptor,
+  engine: NativeEngine,
+  onProgress?: (progress: number) => void
+): Promise<string | null> {
+  return runWithResolutionPlatform('node', () =>
+    compileOnDevice(projectConfig, templateDescriptor, engine, onProgress, true)
+  );
+}
+
+async function compileOnDevice(
+  projectConfig: ProjectConfig,
+  templateDescriptor: TemplateDescriptor,
+  engine: NativeEngine,
+  onProgress: ((progress: number) => void) | undefined,
+  unlockResolution: boolean
+): Promise<string | null> {
   assertEffectsResolved(templateDescriptor);
   initializePlatform(engine);
 
@@ -215,7 +248,9 @@ export async function compileReactNative(
   container.registerInstance('segment', new Segment());
 
   // The device encoders are not capability-checked for larger frames yet.
-  const { descriptor, warning } = clampResolution(templateDescriptor, 'on device');
+  const { descriptor, warning } = unlockResolution
+    ? { descriptor: templateDescriptor, warning: undefined }
+    : clampResolution(templateDescriptor, 'on device');
 
   if (warning) ctx.logger.warn(warning);
 

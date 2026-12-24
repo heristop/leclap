@@ -35,6 +35,26 @@ export function supportedResolutions(forPlatform: ResolutionPlatform = platform)
   return PLATFORM_RESOLUTIONS[forPlatform];
 }
 
+/**
+ * Runs `work` as if the build were on `forPlatform`, then puts the previous platform back, even when `work`
+ * throws. It exists for the on-device 4K bench, the one caller allowed to render a frame the device refuses
+ * while measuring whether it can. The platform is process-wide, so nothing else may build during `work`.
+ */
+export async function runWithResolutionPlatform<T>(
+  forPlatform: ResolutionPlatform,
+  work: () => Promise<T>
+): Promise<T> {
+  const previous = platform;
+
+  platform = forPlatform;
+
+  try {
+    return await work();
+  } finally {
+    platform = previous;
+  }
+}
+
 const SHORT_SIDE: Record<Resolution, number> = { '720p': 720, '1080p': 1080, '4k': 2160 };
 
 // The short side every bundled and authored template's pixels are written against, per orientation.

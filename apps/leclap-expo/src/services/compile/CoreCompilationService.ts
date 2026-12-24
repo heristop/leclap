@@ -3,7 +3,12 @@ import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 // Import the PRE-BUILT output (decorators compiled) — not the raw src — so Metro/Hermes never sees
 // the core's tsyringe decorators. reflect-metadata is loaded once at the app entry (app/_layout.tsx).
-import { compileReactNative, registerHtmlRasteriser, type NativeEngine } from 'ffmpeg-video-composer/reactnative';
+import {
+  compileReactNative,
+  compileReactNativeForBench,
+  registerHtmlRasteriser,
+  type NativeEngine,
+} from 'ffmpeg-video-composer/reactnative';
 import { renderQuip } from '@leclap/creative-kit/render-quips';
 import {
   MUSIC_ASSETS,
@@ -256,7 +261,7 @@ async function stageBundledWatermark(descriptor: CompileInput['descriptor'], ass
 }
 
 // Prepare the on-device build/asset dirs and the ProjectConfig the core compiles against.
-async function buildProjectConfig(input: CompileInput) {
+async function buildProjectConfig(input: CompileInput, benchCodec?: string) {
   const { descriptor, clips, qualityTier } = input;
   const cache = toPath(FileSystem.cacheDirectory ?? '');
   const buildDir = `${cache}leclap-build`;
@@ -290,7 +295,7 @@ async function buildProjectConfig(input: CompileInput) {
     // h264_videotoolbox (hardware, in the iOS build) — the core treats videotoolbox as a hardware
     // encoder (bitrate target, no libx264-only flags). Verified encoding on the simulator.
     codecConfig: {
-      videoCodec: Platform.OS === 'ios' ? 'h264_videotoolbox' : 'libopenh264',
+      videoCodec: benchCodec ?? (Platform.OS === 'ios' ? 'h264_videotoolbox' : 'libopenh264'),
       audioCodec: 'aac',
     },
     hardwareConfig: { hwaccel: null, preset: 'medium' },
@@ -317,7 +322,19 @@ function hasHtmlLayers(descriptor: CompileInput['descriptor']): boolean {
   return sections.some((section) => section.inputs?.some((item) => item.type === 'html'));
 }
 
+/**
+ * Set only by the 4K bench screen (issue #212). It lifts the device's resolution limits for that compile and
+ * picks the encoder to measure. `compileOnDevice`, the one entry the builder and exports use, builds the
+ * service without it, so a template cannot reach it: it is a constructor argument, not part of the descriptor.
+ */
+export interface BenchOptions {
+  /** The `-c:v` name to encode with instead of the platform's own (libopenh264, mpeg4, h264_videotoolbox). */
+  videoCodec: string;
+}
+
 export class CoreCompilationService implements CompileService {
+  constructor(private readonly options: { bench?: BenchOptions } = {}) {}
+
   async compile(input: CompileInput, options: CompileOptions = {}): Promise<CompileResult> {
     if (options.signal?.aborted) {
       return { success: false, error: 'Compilation cancelled.' };
@@ -336,8 +353,19 @@ export class CoreCompilationService implements CompileService {
     }
   }
 
+  // The bench option picks the encoder and the entry that lifts the device resolution limits; without it the
+  // platform encoder and the entry that keeps them.
+  private async prepare(input: CompileInput) {
+    const { bench } = this.options;
+
+    return {
+      projectConfig: await buildProjectConfig(input, bench?.videoCodec),
+      compile: bench ? compileReactNativeForBench : compileReactNative,
+    };
+  }
+
   private async compileWithPage(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
-    const projectConfig = await buildProjectConfig(input);
+    const { projectConfig, compile } = await this.prepare(input);
 
     // Cooperative cancellation: ffmpeg exits as on SIGTERM, the failed run rejects inside
     // compileReactNative, and the catch below surfaces it as a failed compile.
@@ -348,7 +376,7 @@ export class CoreCompilationService implements CompileService {
     options.signal?.addEventListener('abort', onAbort);
 
     try {
-      const outputPath = await compileReactNative(
+      const outputPath = await compile(
         projectConfig,
         input.descriptor as Parameters<typeof compileReactNative>[1],
         engine,

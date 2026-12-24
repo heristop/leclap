@@ -48,6 +48,69 @@ slot (`?only=interview,story-reel` narrows it). Each template logs a `LECLAP_ALL
 line with its render time, so a run reads from `adb logcat` or the simulator log. With a Release build
 installed, `maestro test apps/leclap-expo/.maestro/all-templates.yaml` runs it and fails on any FAIL.
 
+## 4K bench (issue #212)
+
+On device `global.resolution: "4k"` is refused (`resolution_unsupported`), and 1080p is still downgraded to 720p by
+`compileReactNative`, because nobody has measured what the phone encoders do with large frames. The bench produces
+those measurements on a real phone, so the refusal can be lifted behind a capability probe or documented as staying.
+
+**What it does.** It renders a fixed matrix of 5 s clips, one after another: each encoder x 1080p, 2160p x landscape
+(1920x1080, 3840x2160), portrait (1080x1920, 2160x3840). Android runs `libopenh264` (what exports use) and `mpeg4` (the
+LGPL software fallback); iOS runs `h264_videotoolbox` (what exports use; iOS ships no openh264) and `mpeg4`. Each case
+is a title card and a captioned clip (the native engine check's template, without music). The only way past the
+refusal is `compileReactNativeForBench`, called from `CoreCompilationService` built with the bench option. That is a
+constructor argument, not a descriptor field, and `compileOnDevice` (the builder and every export) never passes it;
+`tests/reactnative-bench-entry.test.ts` and `compileOnDevice.test.ts` pin that a 4K template still gets
+`resolution_unsupported` / the 720p downgrade.
+
+**Running it on a phone** (do it on the low-end and on a recent one):
+
+1. Hydrate `apps/leclap-expo/assets/sample.mp4` from Git LFS (a pointer file cannot be decoded), build the engine and stage
+   the assets: `pnpm --filter ffmpeg-video-composer build && node scripts/copy-core-assets.ts`, with the engine
+   binaries staged as in [Building the engine locally](#building-the-engine-locally).
+2. Install a dev build, release variant for honest timings: `pnpm --filter @leclap/expo exec expo run:android --variant release --device`
+   (iOS: `expo run:ios --configuration Release --device`). A debug build also works with Metro running (and `adb reverse` on Android).
+3. Keep the phone plugged in with the screen on (Android: Developer options, Stay awake; iOS: Auto-Lock to Never). A thermally
+   throttled phone is itself a result: let it cool between devices.
+4. Open the hidden screen by deep link; nothing in the UI links to it. Android:
+   `adb shell am start -a android.intent.action.VIEW -d "leclap://resolution-bench?label=pixel-3a"`. iOS: type
+   `leclap://resolution-bench?label=iphone-15` in Safari on the phone (simulator: `xcrun simctl openurl booted ...`).
+   `label` is free text copied into the report; iOS does not expose the model name to JavaScript, so set it there.
+5. Tap **Start bench** and wait. Each case shows `OK`, `FAIL` with the engine's message, or `KILLED`. If the system kills the
+   app (likely memory), relaunch the same link: the case that was running is recorded as `KILLED` and **Continue** carries on.
+   **Reset** clears the saved state.
+6. Tap **Share report (JSON)** (the share sheet has Copy), or read it from the log:
+   `adb logcat -s ReactNativeJS | grep LECLAP_RESBENCH` (one line per case, then `LECLAP_RESBENCH_REPORT <json>`).
+
+**Reading the report** (`BenchReport`, `schema: 1`): `device` (platform, OS version, model, label), `engine.ffmpegVersion`, and
+for every case:
+
+| Field                           | Meaning and how it is obtained                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `outcome`, `error`, `errorKind` | `ok`, `error` or `crashed` (app killed mid-case, detected on relaunch). `error` is the engine's exact text, including any H.264 level or frame size limit message; `errorKind` is a coarse reading (`level_or_size_limit`, `out_of_memory`, `encoder_unavailable`, `cancelled`, `other`).                                                                                                                                                                                                                                                                                                              |
+| `renderMs`                      | Wall clock around the whole compile of that case, asset staging included.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `outputBytes`                   | Size of the output file, read before it is deleted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `probe`                         | `ffprobe` read back through the device engine: codec, profile, **level**, width x height, pixel format, frame rate, duration. `mpeg4` reports no level.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `dimensionsMatch`               | The probed frame equals `expectedWidth` x `expectedHeight`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `memory`                        | Android only: the app process's resident set read from `/proc/self/status`. `peakRssKb` is the highest `VmRSS` sampled every 250 ms during the case (a spike shorter than that can be missed), `rssBeforeKb` / `rssAfterKb` bracket it, and `processPeakKb` is the kernel's `VmHWM` for the whole process so far (it never drops between cases, so use it as an upper bound). The engine runs in the app process, so this is the engine plus the app. iOS exposes nothing to JavaScript: `source: "unavailable"`; use Instruments (Allocations) on the run, and rely on `KILLED` as the memory signal. |
+
+`verdict.device` summarises the production encoder alone: `capable` when both 2160p cases rendered, came out at the frame
+asked for, and took at most `BENCH_MAX_REALTIME_FACTOR` (8) times the clip length (40 s for 5 s); `refuse` otherwise, with
+`verdict.reasons` naming the cases; `inconclusive` when the 1080p baseline failed or a case is missing (the bench, not the
+phone, is then at fault: rerun). `verdict.mpeg4Renders2160p` says whether the fallback encoder managed 2160p.
+
+**Decision rule for #212.**
+
+- Both phones `capable`: lift the refusal behind a capability probe (frame size and level accepted by the encoder, free memory) with a fallback
+  to 1080p and a `resolution_downgraded` warning when the probe fails.
+- The recent phone is `capable` and the low-end one is `refuse` or `KILLED`: lift it only if the probe can tell them apart
+  from a signal the app can read before rendering (total RAM, a trial encode of one 2160p frame); otherwise it stays refused.
+- Neither is `capable`, or a `capable` phone only manages it with `mpeg4`: keep the refusal and document why (the
+  measured level or size error, the time, the memory) in the engine configuration docs. An `mpeg4` 4K file is not a
+  baseline to ship: it is MPEG-4 Part 2 at far higher bitrates, with poor player support.
+- Whatever the verdict, 1080p on device (still clamped to 720p) is a separate question the same report answers: its cases
+  show whether 1080p can stop being downgraded.
+
 ## Why
 
 The native backend embeds the FFmpeg `ffmpeg`/`ffprobe` programs (pinned to n8.0, with `drawtext` enabled) in a Rust library. It is another `AbstractFFmpeg` implementation in the existing director/builder pipeline: shared managers build commands, and the backend executes them. Runtime support depends on the built codecs/filters and available media, rather than a promise that every descriptor renders offline.

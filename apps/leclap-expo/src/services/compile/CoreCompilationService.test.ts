@@ -1,7 +1,11 @@
 import { CoreCompilationService } from './CoreCompilationService';
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import * as FileSystem from 'expo-file-system/legacy';
-import { compileReactNative, registerHtmlRasteriser } from 'ffmpeg-video-composer/reactnative';
+import {
+  compileReactNative,
+  compileReactNativeForBench,
+  registerHtmlRasteriser,
+} from 'ffmpeg-video-composer/reactnative';
 import { htmlRasterHost } from './html-raster/html-raster-host';
 import type { CompileInput } from './CompileService';
 
@@ -61,6 +65,7 @@ jest.mock('@/src/data/mediaCatalog', () => ({
 
 jest.mock('ffmpeg-video-composer/reactnative', () => ({
   compileReactNative: jest.fn(),
+  compileReactNativeForBench: jest.fn(),
   registerHtmlRasteriser: jest.fn(),
 }));
 
@@ -328,5 +333,41 @@ describe('CoreCompilationService output publishing', () => {
       from: 'file:///cache/build/output.mp4',
       to: expect.stringMatching(/^file:\/\/\/cache\/leclap-outputs\/.+\.mp4$/),
     });
+  });
+});
+
+describe('CoreCompilationService resolution bench mode', () => {
+  const bench = { videoCodec: 'mpeg4' };
+  const codecOf = (mock: unknown): string =>
+    ((mock as MockFn).mock.calls[0] as [{ codecConfig: { videoCodec: string } }])[0].codecConfig.videoCodec;
+
+  it('keeps the device limits for every compile that did not ask for the bench', async () => {
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    await new CoreCompilationService().compile(input);
+
+    expect(compileReactNative).toHaveBeenCalledTimes(1);
+    expect(compileReactNativeForBench).not.toHaveBeenCalled();
+    expect(codecOf(compileReactNative)).toBe('h264_videotoolbox');
+  });
+
+  it('lifts them, and takes the encoder it was given, only when built with the bench option', async () => {
+    (compileReactNativeForBench as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    const result = await new CoreCompilationService({ bench }).compile(input);
+
+    expect(result.success).toBe(true);
+    expect(compileReactNative).not.toHaveBeenCalled();
+    expect(codecOf(compileReactNativeForBench)).toBe('mpeg4');
+  });
+
+  it('still reports a failed bench compile as an error result', async () => {
+    (compileReactNativeForBench as unknown as MockFn).mockImplementation(async () => {
+      throw new Error('rc=-22 Unsupported level');
+    });
+
+    const result = await new CoreCompilationService({ bench }).compile(input);
+
+    expect(result).toEqual({ success: false, error: 'rc=-22 Unsupported level' });
   });
 });

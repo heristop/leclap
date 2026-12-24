@@ -1,5 +1,6 @@
 // Records the new /autotrim page for the PR video: one walkthrough capture at the size of the evidence pane
-// (1216x444 in the 1280x720 video), so the page fills it and its text is drawn 1:1. Motion is on: the take folds its
+// (1216x444 in the 1280x720 video), so the page fills it and its text is drawn 1:1. It opens on the home page's card,
+// which leads there. Motion is on: the take folds its
 // hesitations away as the page scrolls down and unfolds them as it scrolls back up, a side is picked and a cut is
 // pressed, then the film, the passes, the numbers, the flags, the needs and the languages. The mouse goes through the
 // engine's pointer recorder (recordCursor), so the capture gets its track: <out>/walk.webm and walk.cursor.json.
@@ -82,7 +83,9 @@ const page = await ctx.newPage();
 const cursor = recordCursor(page, { size: SIZE });
 const t0 = Date.now();
 const now = () => (Date.now() - t0) / 1000;
+// Both pages once before the take, so the one that follows the click is ready.
 await page.goto(`${AFTER}/autotrim`, { waitUntil: 'networkidle' });
+await page.goto(AFTER, { waitUntil: 'networkidle' });
 await page.evaluate(() => document.fonts.ready);
 // The fixed site header would sit across the page: leave it out of the capture.
 await page.addStyleTag({ content: 'body header.fixed { display: none !important; }' });
@@ -100,9 +103,19 @@ const frame = async (locator, ms) => {
   }
 };
 
-const h1 = await box(page.locator('h1'));
-await cursor.move(h1.x + h1.w * 0.5, h1.y + h1.h * 0.5);
+// The way in: the card of the home page, its loop playing under the pointer.
+const card = page.locator('[data-card-id="autotrim"]');
+await frame(card, 1200);
+await sleep(600);
 const start = now();
+await step(card);
+const link = await box(card);
+await cursor.move(link.x + link.w * 0.6, link.y + link.h * 0.35, { steps: GLIDE_STEPS });
+await sleep(2000);
+await cursor.click(card.getByRole('link'), { steps: GLIDE_STEPS });
+await page.waitForURL('**/autotrim');
+await page.locator('.take-strip').waitFor();
+await sleep(500);
 await step(
   page
     .locator('header')
@@ -143,14 +156,14 @@ await cursor.click(firstCut, { steps: GLIDE_STEPS });
 await sleep(6700);
 
 for (const [sel, hold] of [
-  ['#demo :is(img, video)', 3000],
-  ['#how ol', 3000],
-  ['#quality div:has(> table)', 3000],
-  ['#use ul:has(code)', 3400],
-  [NEEDS, 3400],
+  ['#demo :is(img, video)', 2200],
+  ['#how ol', 2200],
+  ['#quality div:has(> table)', 2200],
+  ['#use ul:has(code)', 2400],
+  [NEEDS, 2400],
 ]) {
   const target = page.locator(sel).first();
-  await frame(target, 1800);
+  await frame(target, 1500);
   await sleep(200);
   await step(target);
   const b = await box(target);
@@ -160,7 +173,7 @@ for (const [sel, hold] of [
 
 // The languages: taller than the pane, so the page goes through the list down to its note.
 const languages = page.locator(LANGUAGES);
-await frame(languages, 1800);
+await frame(languages, 1500);
 steps.push({ at: tenth(now() - start) });
 await sleep(1600);
 const list = await box(languages);

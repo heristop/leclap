@@ -7,7 +7,7 @@
   },
   "outro": {
     "headline": "AUTOTRIM, EXPLAINED",
-    "subtitle": "New page: /autotrim, linked from the footer"
+    "subtitle": "New page: /autotrim, linked from the home page and the footer"
   },
   "viewports": [
     {
@@ -16,26 +16,36 @@
       "height": 444,
       "mode": "walkthrough",
       "title": "The /autotrim page",
-      "clipSeconds": 60,
+      "clipSeconds": 58,
       "steps": [
         {
           "at": 0.2,
-          "text": "A new page: the claim, then a real take"
+          "text": "From the home page: a new card opens it",
+          "focus": {
+            "x": 299,
+            "y": 42,
+            "w": 322,
+            "h": 360
+          }
         },
         {
-          "at": 3.8,
+          "at": 3.3,
+          "text": "The page: the claim, then a real take"
+        },
+        {
+          "at": 7,
           "text": "Scroll down: the hesitations fold out of the take"
         },
         {
-          "at": 8.1,
+          "at": 11.2,
           "text": "Scroll back up: they come back, frame by frame"
         },
         {
-          "at": 11.2,
+          "at": 14.3,
           "text": "Or pick a side with the toggle"
         },
         {
-          "at": 15.8,
+          "at": 19.1,
           "text": "Press a cut: that join, as filmed, then autotrimmed",
           "focus": {
             "x": 116,
@@ -45,11 +55,11 @@
           }
         },
         {
-          "at": 25.3,
+          "at": 28.2,
           "text": "A real interview, before and after, played on request"
         },
         {
-          "at": 30.8,
+          "at": 32.7,
           "text": "Three passes: Whisper points, the audio decides",
           "focus": {
             "x": 3,
@@ -59,7 +69,7 @@
           }
         },
         {
-          "at": 36.2,
+          "at": 37.2,
           "text": "The measured numbers, for hesitations",
           "focus": {
             "x": 80,
@@ -69,22 +79,22 @@
           }
         },
         {
-          "at": 41.7,
+          "at": 41.6,
           "text": "One flag, two jobs: silences, hesitations, or both"
         },
         {
-          "at": 47.6,
+          "at": 46.3,
           "text": "What it needs, and what happens without Whisper"
         },
         {
-          "at": 53.2,
+          "at": 50.7,
           "text": "Hesitations by language, from the engine's lexicon"
         }
       ],
       "sides": [
         {
           "capture": "../../../build/autotrim-evidence/walk.webm",
-          "trim": 1.7,
+          "trim": 5.6,
           "pane": {
             "title": "/autotrim, 1216 px, light"
           },

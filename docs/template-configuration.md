@@ -466,6 +466,9 @@ Each language has two tiers of sounds. The first are words in no context (`um`, 
 | `en`                                                                                     | measured on real speech with annotated hesitations                                                   |
 | `fr`                                                                                     | partly measured: real speech, hesitations counted but not timed                                      |
 | `es`, `de`, `it`, `pt`, `nl`, `pl`, `sv`, `da`, `nb`, `ca`, `ro`, `cs`, `tr`, `ru`, `uk` | not measured on real recordings: tried on one synthetic voice each. Check the cuts before publishing |
+| `ja`, `zh`, `hi`                                                                         | not measured on real recordings: tried on synthetic voices only. Check the cuts before publishing    |
+
+Japanese and Chinese are written without spaces, so their transcript is read by clause: a sound is found only when punctuation sets it off ("今日は、えーと、…"), never inside a phrase, and an entry of `words` matches a whole clause. Ordinary words stay. Chinese `那个` and `这个`, and Hindi `मतलब`, `वो` and `जो`, are cut only when `words` lists them; `嗯`, which is also "yes", only before a repeated word; `呃`, which Whisper also writes for a spoken "yes", only inside a sentence; Japanese `あの` and `その` only between two commas in the middle of a sentence. `zh` is Mandarin, in simplified or traditional characters (`zh-CN`, `zh-TW`); Cantonese (`yue`) is not in the list.
 
 When the detection is unsure (`fillers_language_unsure`, under 0.5) or hears a language outside the table (`fillers_language_unsupported`), no hesitation is cut and the render says why; the silences still go. Close languages can fall under that floor (Norwegian does on a short clip): name them.
 
@@ -1128,7 +1131,7 @@ Pinning replaces `transcribe` with `words` and records how they were made in `me
 } } } }
 ```
 
-Word times are recognised in clip seconds and mapped to section seconds through the source section's edits, in the order the lowering applies them: `clip` range (or the kept windows of `keep` / `trimSilence`), `speedRamp`, `freeze` holds, then `speed`; words outside the kept footage are dropped, and words past `duration` are cut. Spoken hesitations ("euh", "um", "äh") never reach the captions: when the transcript's language is `en`, `fr`, `es`, `de` or `it`, its filler words are dropped before pinning (they stay in the audio).
+Word times are recognised in clip seconds and mapped to section seconds through the source section's edits, in the order the lowering applies them: `clip` range (or the kept windows of `keep` / `trimSilence`), `speedRamp`, `freeze` holds, then `speed`; words outside the kept footage are dropped, and words past `duration` are cut. Spoken hesitations ("euh", "um", "äh") never reach the captions: when the transcript's language is in the [table of hesitations](#cutting-hesitations-trimsilencefillers), those that are words in no context are dropped before pinning, inside a Japanese or Chinese phrase too (they stay in the audio unless `trimSilence.fillers` cuts them).
 
 **Where it runs.** Audio never leaves the device; there is no cloud speech API.
 

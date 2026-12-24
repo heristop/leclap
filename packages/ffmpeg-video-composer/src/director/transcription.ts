@@ -63,9 +63,13 @@ async function resolveOne<T extends LooseDescriptor>(descriptor: T, target: Tran
 
   const transcript = await deps.transcribe(file, { ...target.request, ...(deps.signal && { signal: deps.signal }) });
   const source = sections[target.sourceIndex];
-  // Captions never show a hesitation, whether the take cuts it or not (a language outside the five keeps all).
-  const { isFiller } = await import('@/core/footage/fillers');
-  const spoken = transcript.words.filter((word) => !isFiller(word.text, transcript.language));
+  // Captions never show a hesitation, whether the take cuts it or not (a language without a lexicon keeps all).
+  const { withoutFillers } = await import('@/core/footage/fillers');
+  const spoken = transcript.words.flatMap((word) => {
+    const text = withoutFillers(word.text, transcript.language);
+
+    return text === null ? [] : [{ ...word, text }];
+  });
   const words = mapTranscriptWords(spoken, await deps.editOf(source));
   // The compile path never reads the clock (a render must repeat byte for byte): a pin carries a time only
   // when the caller injects one, as `leclap transcribe` does.

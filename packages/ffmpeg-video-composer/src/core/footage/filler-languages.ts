@@ -19,11 +19,14 @@ export const FILLER_LANGUAGES = [
   'tr',
   'ru',
   'uk',
+  'ja',
+  'zh',
+  'hi',
 ] as const;
 
 export type FillerLanguage = (typeof FILLER_LANGUAGES)[number];
 
-/** The languages, for a message: "en, fr, … or uk". */
+/** The languages, for a message: "en, fr, … or hi". */
 export const FILLER_LANGUAGE_LIST = `${FILLER_LANGUAGES.slice(0, -1).join(', ')} or ${FILLER_LANGUAGES.at(-1)}`;
 
 // Whisper says `no` or `nn` for Norwegian.

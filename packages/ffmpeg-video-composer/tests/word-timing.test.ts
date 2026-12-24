@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { refineWordTimes, type RawWord } from '@/core/captions/word-timing';
 import { speechSpans } from '@/core/audio/speech-spans';
-import { parseWhisperJson } from '@/services/transcribe-node/whisper-json';
+import { parseWhisperJson, readWhisperJson } from '@/services/transcribe-node/whisper-json';
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'speech');
 const whisper = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'whisper-cli-base-dtw.json'), 'utf8'));
@@ -67,6 +67,41 @@ describe('parseWhisperJson', () => {
     ]);
     expect(read('ja').words.map((word) => word.text)).toEqual(['今\uFFFD\uFFFD、えーと、はい。']);
     expect(read('fr')).not.toHaveProperty('clauses');
+  });
+
+  it('puts back together a character whose bytes came in several tokens', () => {
+    const bytes = (...values: number[]) => Buffer.from(values).toString('latin1');
+    const text = (value: string) => Buffer.from(value).toString('latin1');
+    const token = (value: string, from: number, to: number) => ({
+      text: value,
+      offsets: { from, to },
+      p: 0.8,
+      t_dtw: to / 10,
+    });
+    // 呃 is E5 91 83.
+    const json = {
+      result: { language: 'zh' },
+      transcription: [
+        {
+          tokens: [
+            token('[_BEG_]', 0, 0),
+            token(text('我们，'), 0, 400),
+            token(bytes(0xe5, 0x91), 500, 600),
+            token(bytes(0x83), 600, 700),
+            token(text('，'), 700, 800),
+            token(text('走吧。'), 900, 1400),
+          ],
+        },
+      ],
+    };
+    const { clauses, language } = readWhisperJson(Buffer.from(JSON.stringify(json), 'latin1'));
+
+    expect(language).toBe('zh');
+    expect(clauses?.map((clause) => [clause.text, clause.from, clause.dtw])).toEqual([
+      ['我们，', 0, 0.4],
+      ['呃，', 0.5, 0.7],
+      ['走吧。', 0.9, 1.4],
+    ]);
   });
 
   it('rejects output that is not a whisper.cpp transcript', () => {

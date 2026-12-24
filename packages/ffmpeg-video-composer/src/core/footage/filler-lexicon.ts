@@ -4,10 +4,16 @@
 // Every `sure` entry must be a non-word in its language: German "er", Catalan "em" and Portuguese "é" are left out, and
 // the Spanish tag "¿eh?", the Portuguese "hã?" and the Russian name of the letter M ("эм") need the context.
 
+//
+// Japanese and Chinese are written without spaces: their transcript is read by clause (`Transcript.clauses`), so a sound
+// is found there only when punctuation sets it off, never inside a phrase.
+
 import type { FillerLanguage } from './filler-languages';
 
 export interface LanguageFillers {
   sure: readonly string[];
+  /** Other spellings of the same sounds, Latin ones included: read like `sure`, kept out of the prompt. */
+  variants?: readonly string[];
   /** Cut when set off from both neighbours in the middle of a sentence, or before a repeated word. */
   apart: readonly string[];
   /** Cut before a repeated word only. */
@@ -16,7 +22,9 @@ export interface LanguageFillers {
    * A sentence that uses the hesitations: as a Whisper prompt, it shows the model a transcript that writes them down.
    */
   prompt: string;
-  /** What follows a sound that is quoted, not hesitated: "ええと言いました" is "said yes". */
+  /** What comes before a reply, for a language whose "yes" Whisper also writes as one of the `sure` sounds. */
+  replyAfter?: RegExp;
+  /** What follows a sound that is quoted, not hesitated: "えーと、と言いました" is "said 'er'". */
   quotedBefore?: RegExp;
   /** The sounds may hold a silent stop ("えっと"): the bursts under one hint are one hesitation. */
   bursts?: true;
@@ -124,5 +132,49 @@ export const FILLER_TABLE = {
     apart: ['ем', 'ах'],
     repeat: [],
     prompt: 'Ем, отже, е-е, я думаю, що це, хм, еее, ммм, гарна ідея.',
+  },
+  ja: {
+    sure: ['えーと', 'えっと', 'ええと', 'えーっと', 'あのー'],
+    variants: [
+      'えーとー',
+      'えっとー',
+      'えーっとー',
+      'あのう',
+      'あのお',
+      'そのー',
+      'そのお',
+      'んーと',
+      'うーんと',
+      'etto',
+      'uh',
+      'um',
+    ],
+    // "ええ" (yes) comes back as "えー" at the start of a reply; "あの" and "その" are "that" before a noun, where no
+    // comma parts them from it.
+    apart: ['えー', 'うーん', 'んー', 'あの', 'その'],
+    repeat: [],
+    quotedBefore: /^(?:と|って)?(?:言|いう|いっ|いわ|いいま)/u,
+    bursts: true,
+    prompt: 'えーと、今日は、えっと、あのー、うーん、えー、ええと、えーっと、いい考えだと思います。',
+  },
+  zh: {
+    sure: ['呃', '呃呃'],
+    variants: ['uh', 'um', 'uhm'],
+    // "额" is a forehead or an amount.
+    apart: ['额', '額'],
+    // Whisper writes a comma before the reply "嗯" (yes): nothing tells it from a hesitation in the middle of a
+    // sentence. "那个" and "这个" (that, this) are never cut unless listed: set off by commas, they may be a list.
+    repeat: ['嗯'],
+    // "嗯嗯" (yes) comes back as "呃": after a sentence or a question, with or without its mark, the sound stays.
+    replyAfter: /[.?!。！？吗嗎吧][\s"'”’」』，,]*$/u,
+    prompt: '呃，我想，嗯，这个，呃呃，是一个好主意。',
+  },
+  hi: {
+    sure: ['उम', 'उम्म', 'हम्म', 'अम्म'],
+    variants: ['ह्म्म', 'um', 'uh', 'uhm', 'hmm'],
+    // Also a letter of the alphabet.
+    apart: ['अं'],
+    repeat: [],
+    prompt: 'उम, तो, अं, मुझे लगता है, हम्म, उम्म, अम्म, यह एक अच्छा विचार है।',
   },
 } satisfies Record<FillerLanguage, LanguageFillers>;

@@ -324,7 +324,7 @@ under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`.
 cut. Hesitations default to the `small` model (488 MB, fetched once with `--download-model`), which
 finds more of them than `base`; `--model base` uses the captions' one.
 
-`--fillers <lang>` names the language instead: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk. Only `en`
+`--fillers <lang>` names the language instead: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru, uk, ja, zh or hi. Only `en`
 is measured on annotated recordings and `fr` partly; the others are tried on synthetic voices only. When the detection
 is unsure or the language is not in the list, no hesitation is cut and the command says why. Some hesitations are always
 missed: listen to the result before publishing.

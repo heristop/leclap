@@ -2,6 +2,7 @@
 // the others (sub-words, punctuation) extend it; `[_BEG_]`-style special tokens are skipped. A word's
 // DTW time is its last SPOKEN token's (punctuation tokens align to the pause after it). Pure.
 
+import { isUtf8 } from 'node:buffer';
 import type { RawWord } from '@/core/captions/word-timing';
 
 interface WhisperToken {
@@ -75,7 +76,7 @@ function appendToken(
 
 // Written without spaces: a phrase comes back as one word.
 const UNSPACED = new Set(['ja', 'zh']);
-const CLAUSE_END = /[、，。！？；,.!?;]\s*$/;
+const CLAUSE_END = /[、﹑，。！？；,.!?;]\s*$/;
 
 function opensWord(_current: Building, text: string): boolean {
   return text.startsWith(' ');
@@ -123,4 +124,44 @@ export function parseWhisperJson(json: unknown): { language?: string; words: Raw
     ...(language !== undefined &&
       UNSPACED.has(language) && { clauses: segments.flatMap((tokens) => tokenWords(tokens, opensClause)) }),
   };
+}
+
+function decoded(bytes: string): string {
+  return Buffer.from(bytes, 'latin1').toString('utf8');
+}
+
+// UTF-8 bytes 80 to BF never start a character: such a token goes on with the one before it.
+const CONTINUES = /^[\u0080-\u00bf]/;
+
+function wholeCharacters(tokens: readonly WhisperToken[]): WhisperToken[] {
+  const whole: Array<WhisperToken & { text: string }> = [];
+
+  for (const token of tokens) {
+    const text = typeof token.text === 'string' ? token.text : '';
+    const last = whole.at(-1);
+
+    if (!last || !CONTINUES.test(text)) {
+      whole.push({ ...token, text });
+      continue;
+    }
+
+    last.text += text;
+    last.offsets = { from: last.offsets?.from, to: token.offsets?.to };
+    last.t_dtw = token.t_dtw;
+  }
+
+  return whole.map((token) => ({ ...token, text: decoded(token.text) }));
+}
+
+/**
+ * Reads the transcript file whisper.cpp wrote. Before 1.9 it cuts a character that spans several tokens into pieces that
+ * are not UTF-8: the file is then read by the byte, and each character put back together.
+ */
+export function readWhisperJson(file: Buffer): ReturnType<typeof parseWhisperJson> {
+  if (isUtf8(file)) return parseWhisperJson(JSON.parse(file.toString('utf8')));
+
+  const data = JSON.parse(file.toString('latin1')) as WhisperJson;
+  const transcription = data.transcription?.map(({ tokens = [] }) => ({ tokens: wholeCharacters(tokens) }));
+
+  return parseWhisperJson({ ...data, transcription });
 }

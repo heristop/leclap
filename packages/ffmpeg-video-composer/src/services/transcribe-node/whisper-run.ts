@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { RawWord } from '@/core/captions/word-timing';
-import { parseWhisperJson } from './whisper-json';
+import { readWhisperJson } from './whisper-json';
 
 export type ProcessRunner = (
   binary: string,
@@ -107,7 +107,7 @@ export async function runWhisperCli(options: CliRun): Promise<RawTranscript> {
   try {
     await (options.run ?? runProcess)(options.binary, args, { signal: options.signal });
 
-    return parseWhisperJson(JSON.parse(fs.readFileSync(`${base}.json`, 'utf8')));
+    return readWhisperJson(fs.readFileSync(`${base}.json`));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

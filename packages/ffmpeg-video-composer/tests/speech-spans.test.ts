@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeKeepRanges, resolveTrimSilence, silenceCuts } from '@/core/footage/keep-ranges';
+import { splitFillers } from '@/core/footage/fillers';
 import { silencesAroundSpeech, speechSpans } from '@/core/footage/speech-spans';
 
 // One level per 10 ms: the room at -70 dB, speech at the given level.
@@ -42,6 +43,30 @@ describe('speechSpans', () => {
     ).toEqual([
       [0, 2],
       [5, 5.6],
+    ]);
+  });
+});
+
+describe('the phrases of a language written without spaces', () => {
+  it('covers all the voice of a phrase, on both sides of a pause inside it, and not the hesitation next to it', () => {
+    const take = levels(10, [
+      [0, 1, -20],
+      [1.5, 2, -20],
+      [4, 4.5, -40],
+      [7, 9, -20],
+    ]);
+    const clauses = [
+      { text: '今日は、', start: 0, end: 1, confidence: 0.9 },
+      { text: 'えーと、', start: 1.5, end: 2, confidence: 0.9 },
+      { text: '新しい話です。', start: 4, end: 9, confidence: 0.9 },
+    ];
+    const { fillers, real } = splitFillers(clauses, { language: 'ja' });
+
+    expect(fillers.map(({ text }) => text)).toEqual(['えーと、']);
+    expect(speechSpans(real, take)).toEqual([
+      [0, 1],
+      [4, 4.5],
+      [7, 9],
     ]);
   });
 });

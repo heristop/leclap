@@ -8,6 +8,7 @@ import type { TranscriptWord } from '../captions/transcript-time';
 import { isContextFiller, type ContextRules } from './filler-context';
 import { FILLER_LANGUAGES, fillerLanguage, type FillerLanguage } from './filler-languages';
 import { FILLER_TABLE, type LanguageFillers } from './filler-lexicon';
+import { plainScript } from './filler-scripts';
 
 export { fillerLanguage };
 
@@ -25,10 +26,11 @@ export const FILLER_LEXICON: Readonly<Record<FillerLanguage, readonly string[]>>
 
 /**
  * Lower case, straight apostrophes, no surrounding punctuation, stretched letters collapsed ("Euuuh…", "э-э-э"). A
- * held single letter keeps two ("Mmm" → "mm"): one alone is an initial, never a hesitation.
+ * held single letter keeps two ("Mmm" → "mm"): one alone is an initial, never a hesitation. Japanese and Hindi sounds
+ * come back in one spelling (filler-scripts.ts).
  */
 export function normalizeFiller(word: string): string {
-  const letters = word
+  const letters = plainScript(word)
     .toLowerCase()
     .replace(/[’`]/g, "'")
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '')
@@ -38,7 +40,11 @@ export function normalizeFiller(word: string): string {
   return collapsed.length === 1 && letters.length > 1 ? collapsed.repeat(2) : collapsed;
 }
 
-const NORMALIZED = perLanguage((language) => new Set(FILLER_TABLE[language].sure.map(normalizeFiller)));
+const NORMALIZED = perLanguage((language) => {
+  const { sure, variants = [] }: LanguageFillers = FILLER_TABLE[language];
+
+  return new Set([...sure, ...variants].map(normalizeFiller));
+});
 const CONTEXT = perLanguage((language): ContextRules => ({
   apart: new Set(FILLER_TABLE[language].apart.map(normalizeFiller)),
   repeat: new Set(FILLER_TABLE[language].repeat.map(normalizeFiller)),
@@ -53,6 +59,24 @@ export function isFiller(word: string, language: string | undefined, extra: read
   const key = normalizeFiller(word);
 
   return NORMALIZED[lang].has(key) || extra.some((entry) => normalizeFiller(entry) === key);
+}
+
+// Japanese and Chinese come back as whole phrases: the clauses of one, each with the punctuation that ends it.
+const UNSPACED: ReadonlySet<FillerLanguage> = new Set(['ja', 'zh']);
+const CLAUSES = /(?<=[、﹑，。！？；,.!?;])/u;
+
+/**
+ * What a caption shows of a transcript's word: the word itself, null for a hesitation, and in a language written
+ * without spaces the phrase without its hesitations.
+ */
+export function withoutFillers(text: string, language: string | undefined): string | null {
+  const lang = fillerLanguage(language);
+  const clauses = lang !== null && UNSPACED.has(lang) ? text.split(CLAUSES) : [text];
+  const spoken = clauses.filter(
+    (clause, index) => lang === null || isQuoted(lang, clauses.at(index + 1)) || !isFiller(clause, lang)
+  );
+
+  return spoken.length > 0 ? spoken.join('') : null;
 }
 
 /** A short sentence full of the language's hesitations, to prompt Whisper into writing them; none without a lexicon. */
@@ -120,13 +144,27 @@ interface Lookup {
 
 // A sound asked back ("Hmm?") is a reply, not a hesitation.
 function isAsked(text: string): boolean {
-  return /[?？][\s"'»”’)\]]*$/.test(text);
+  return /[?？][\s"'»”’)\]」』]*$/.test(text);
 }
 
 function isQuoted(lang: FillerLanguage, next: string | undefined): boolean {
   const { quotedBefore }: LanguageFillers = FILLER_TABLE[lang];
 
   return next !== undefined && (quotedBefore?.test(next.trimStart()) ?? false);
+}
+
+// Whether a sound stands where a reply does: first, or after what calls for one, other such sounds aside.
+function isReply({ words, keys, lang }: Lookup, index: number): boolean {
+  const { replyAfter }: LanguageFillers = FILLER_TABLE[lang];
+
+  if (!replyAfter) return false;
+
+  const before = words
+    .slice(0, index)
+    .filter((_, at) => !NORMALIZED[lang].has(keys[at]) && !CONTEXT[lang].repeat.has(keys[at]))
+    .at(-1);
+
+  return before === undefined || replyAfter.test(before.text);
 }
 
 function inContext({ words, keys, lang }: Lookup, index: number): boolean {
@@ -159,7 +197,9 @@ function matchAt(lookup: Lookup, index: number): { length: number; context: bool
 
   if (isQuoted(lang, words.at(index + 1)?.text)) return { length: 0, context: false };
 
-  if (NORMALIZED[lang].has(keys[index]) && !isAsked(words[index].text)) return { length: 1, context: false };
+  const sure = NORMALIZED[lang].has(keys[index]) && !isAsked(words[index].text) && !isReply(lookup, index);
+
+  if (sure) return { length: 1, context: false };
 
   const context = inContext(lookup, index);
 

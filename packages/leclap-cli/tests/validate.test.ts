@@ -36,6 +36,7 @@ vi.mock('ffmpeg-video-composer', () => ({
   templateFontErrors: (...args: unknown[]) => templateFontErrorsMock(...args),
   nodeLabelFit: (...args: unknown[]) => nodeLabelFitMock(...args),
   nodeGlyphWarnings: async () => [],
+  evidenceBackdrop: () => null,
   expandSectionsSafe: (data: unknown) => ({ ok: true, data }),
 }));
 

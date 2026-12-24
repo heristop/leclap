@@ -635,6 +635,29 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(rule([{ name: 'desktop', sides, reveal: 'wipe', wipeFrom: 'bottom' }])).toEqual([]);
   });
 
+  it('advises on what a sequence ignores', () => {
+    const rect = { x: 0, y: 0, w: 10, h: 10 };
+    const viewport = { name: 'desktop', sides: [capture('a'), capture('b')], zoom: rect, slowmo: { at: 1, span: 1 } };
+
+    expect(rule([viewport])).toEqual([]);
+    expect(rule([{ ...viewport, reveal: 'sequence' }])).toEqual([
+      'warn evidence_sequence_keys_unused viewports[0].slowmo',
+      'warn evidence_sequence_keys_unused viewports[0].zoom',
+    ]);
+  });
+
+  it('refuses a closeUp on one side only, and advises on one in a walkthrough', () => {
+    const near = { ...capture('a'), closeUp: { x: 0, y: 0, w: 10, h: 10 } };
+
+    expect(rule([{ name: 'desktop', sides: [near, near] }])).toEqual([]);
+    expect(rule([{ name: 'desktop', sides: [near, capture('b')] }])).toEqual([
+      'error evidence_close_up_sides viewports[0].sides[1].closeUp',
+    ]);
+    expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [near] }])).toEqual([
+      'warn evidence_walkthrough_keys_unused viewports[0].sides[0].closeUp',
+    ]);
+  });
+
   describe('a wipe with a highlight on each side', () => {
     const box = { x: 0, y: 0, w: 4, h: 4 };
     const lit = (reveal?: string) => ({
@@ -774,5 +797,32 @@ describe('evidence rules: where validation reports a viewport finding', () => {
     expect((errors ?? []).map((error) => `${error.code} ${error.path}`)).toContain(
       'scope_ignored_key evidence.text.titleLines'
     );
+  });
+});
+
+describe('evidence rules: a backdrop and the transition', () => {
+  const found = (transition: unknown, theme: object = { backdrop: 'pictures/dusk.png' }) =>
+    evidenceScopeRule({ theme, transition }, {}, template, {}).filter(
+      ({ code }) => code === 'evidence_backdrop_transition'
+    );
+
+  it.each(['fade', 'dissolve', 'wipeleft', 'circleopen', 'iris', 'cut'])('says nothing about %s', (type) => {
+    expect(found({ type, duration: 0.4 })).toEqual([]);
+  });
+
+  it.each(['slideleft', 'fadeblack', 'fadewhite', 'zoomin', 'pixelize'])(
+    'names %s, which moves or flashes it',
+    (type) => {
+      const [finding, ...rest] = found({ type, duration: 0.4 });
+
+      expect(rest).toEqual([]);
+      expect(finding).toMatchObject({ path: 'transition.type', severity: 'warn' });
+      expect(finding.message).toContain(`"${type}"`);
+    }
+  );
+
+  it('says nothing without a backdrop', () => {
+    expect(found({ type: 'slideleft' }, {})).toEqual([]);
+    expect(found({ type: 'slideleft' }, { backdrop: null })).toEqual([]);
   });
 });

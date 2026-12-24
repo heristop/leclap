@@ -59,6 +59,15 @@ export const COMPARISON_DOCS: Record<string, string> = {
   'panes.redact.y': 'Top edge of the rect, in capture pixels.',
   'panes.redact.w': 'Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
   'panes.redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  'panes.crop':
+    'The region of the capture this pane shows, in capture pixels: a close-up. It is grown to the shape of the pane, ' +
+    'around its centre and inside the capture, so the picture fills the pane without stretching; cut after the ' +
+    'redaction. A crop takes no focus, spotlight, outline, cursor nor wipe (comparison_crop_alone), and one that ' +
+    'leaves the probed capture stops the render (comparison_rect_outside_source).',
+  'panes.crop.x': 'Left edge of the region, in capture pixels (0 or more).',
+  'panes.crop.y': 'Top edge of the region, in capture pixels (0 or more).',
+  'panes.crop.w': 'Width of the region, in capture pixels, at least 2.',
+  'panes.crop.h': 'Height of the region, in capture pixels, at least 2.',
   redactBlock: "Pixelation block size of every pane's `redact`, in capture pixels, 4 to 64 (default 16).",
   orientation:
     'auto (default) follows the captures: captures taller than wide make portrait panes, narrow and centred. ' +
@@ -99,6 +108,10 @@ export const COMPARISON_DOCS: Record<string, string> = {
     "sweep (default false); it fades in once the edge has left the capture's end and out before it reaches the other, so it is never cut and never leaves the line. Drawn from generated images: a segment that takes no extra input, or a build without fade, " +
     'draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.',
   duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
+  still:
+    'Shows one frame of each capture for the whole `duration`: the one that many seconds after its trim. The cues ' +
+    '`hold` and `hold-end` mark the section start and end. It takes no hold, slow motion, focus, spotlight, outline, ' +
+    'cursor nor wipe (comparison_still_alone).',
   hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',
   'hold.at':
     'Seconds from the start of the shown capture where the picture freezes, read after the slow-motion stretch.',
@@ -188,6 +201,11 @@ export const COMPARISON_DOCS: Record<string, string> = {
     'Height of the label pill band in px at 1280 wide (default 36); it sits 16 px above the pane.',
   'geometry.pane':
     'A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); "fit" sizes it to the room between top and bottom, at the aspect of the first pane `size` (the height gives way when two panes would not fit the frame width; no room left is `comparison_pane_collapsed`).',
+  'geometry.arrange':
+    'row (default): the panes sit side by side. stack: the before above the after, each as wide as the padding ' +
+    'leaves (or a fixed `pane`, centred), `gap` px apart, which leaves room for a label over the second. For wide, ' +
+    'flat pictures: a table row, a toolbar, a close-up of a line. Not with a wipe (comparison_stack_wipe); ' +
+    '`columns` is read in a row only.',
   'geometry.columns':
     'Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half ' +
     '(at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.',

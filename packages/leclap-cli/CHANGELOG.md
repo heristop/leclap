@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `leclap transcribe` and `leclap render` check for Whisper and its model before any slow work. At a terminal with Homebrew they offer to install the program, then to download the model, as two questions; Enter alone installs nothing, and CI, pipes and `--json` are never asked. Without Whisper, `--autotrim --fillers` cuts the silences and keeps the hesitations, and says so; with `--keep-pauses` it stops, since nothing is left to cut.
 - `leclap diagnose` lists the Whisper program and the models found.
 - `leclap transcribe <template>` pins the hesitation cuts of `trimSilence.fillers` into `meta.resolved.fillers` and prints them; `--force` looks for them again.
+- `leclap validate` and `render` read the size of each capture and refuse a `sides[].closeUp` that is not fully inside it (`evidence_close_up_outside_capture`).
+- `leclap validate` and `render` refuse an `evidence.theme.backdrop` that is missing, leads outside the assets directory or is not a still picture (`media_missing`, `media_outside_project`, `media_not_media`) and warn when the text colours do not read on it (`evidence_backdrop_contrast`).
 
 ### Fixed
 

@@ -1,5 +1,6 @@
 import { coerceScalar } from '../core/fields/coerce';
 import type { ScopeRuleFinding } from '../core/scopes';
+import { wideScreenFindings } from './evidence-wide-screen-rules';
 
 // The cross-key rules of the `evidence` block for a viewport's mode: its sides, its steps and the keys a walkthrough
 // does not read. Part of evidenceScopeRule (schemas/evidence-rules.ts), Node only.
@@ -379,6 +380,7 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
       ...walkthroughKeysFindings(view),
       ...wipeHighlightFindings(merged, view),
       ...wipeUnusedFindings(view),
+      ...wideScreenFindings(view),
     ]),
   ];
 }

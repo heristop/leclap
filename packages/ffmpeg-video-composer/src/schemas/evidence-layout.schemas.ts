@@ -39,6 +39,9 @@ export const PORTRAIT_LAYOUT_KEYS = {
 
 export const LAYOUT_SHAPE = {
   ...FIELDS,
+  screenRadius: px(64).describe(
+    'Corner radius of the one screen of a walkthrough or of a sequence; default 0: square corners.'
+  ),
   portrait: z
     .object(FIELDS)
     .pick(PORTRAIT_LAYOUT_KEYS)

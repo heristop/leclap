@@ -9,6 +9,8 @@ import {
   type ProjectConfig,
 } from 'ffmpeg-video-composer';
 import { EngineFailure } from './render-errors.js';
+import { resolveAssetsDir } from './resolve-assets-dir.js';
+import { backdropChecks } from './backdrop.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { musicBedAdvisories } from './music-bed.js';
@@ -79,11 +81,16 @@ export async function validationAdvisories(
   const advised = warnings.map(toAdvisory);
   const captures = await templateCaptureChecks(template, config, engineCaptureProbe, measured);
 
-  if (captures.errors.length > 0) {
-    throw new EngineFailure(
-      captures.errors.map((found) => `${found.path}: ${found.message}\n  → ${found.hint}`).join('\n')
-    );
-  }
+  const backdrop = await backdropChecks(template, config, {
+    assetsDir: config.assetsDir ?? resolveAssetsDir(process.cwd()),
+    accepted: config.trustedFiles ?? [],
+  });
+  const refused = [
+    ...captures.errors.map((found) => `${found.path}: ${found.message}\n  → ${found.hint}`),
+    ...backdrop.errors.map((found) => `${found.path}: ${found.message}`),
+  ];
+
+  if (refused.length > 0) throw new EngineFailure(refused.join('\n'));
 
   const geometry = await nodeGeometryWarnings(template as Parameters<typeof nodeGeometryWarnings>[0], { validator });
 
@@ -91,6 +98,7 @@ export async function validationAdvisories(
     ...advised,
     ...musicBedAdvisories(fields, project).map(toAdvisory),
     ...captures.warnings.map(toAdvisory),
+    ...backdrop.warnings.map(toAdvisory),
     ...geometry,
     ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),
   ];

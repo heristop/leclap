@@ -84,6 +84,33 @@
     "metaWeight": 400,
     "card": "$color.surface",
     "hairline": "#323337",
+    "backdrop": null,
+    "cardCameraOf": {
+      "$first": [
+        {
+          "$when": "!backdrop",
+          "value": "{{ cardCamera }}"
+        },
+        {
+          "value": null
+        }
+      ]
+    },
+    "ground": {
+      "$first": [
+        {
+          "$when": "backdrop",
+          "type": "image_background",
+          "color": null,
+          "fill": "transparent"
+        },
+        {
+          "type": "color_background",
+          "color": "{{ surface }}",
+          "fill": "{{ surface }}"
+        }
+      ]
+    },
     "surface": "$color.bg",
     "ink": "$color.fg",
     "inkSubtle": "$color.muted",
@@ -214,10 +241,11 @@
   "sections": [
     {
       "name": "{{ sectionName }}",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
         "duration": "{{ duration.value }}",
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "muteSection": "{{ muteSection }}"
       },
       "inputs": [
@@ -241,7 +269,7 @@
           }
         }
       ],
-      "camera": "{{ cardCamera }}"
+      "camera": "{{ cardCameraOf.value }}"
     }
   ]
 }

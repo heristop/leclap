@@ -1,3 +1,4 @@
+import { backdropFindings } from './evidence-backdrop-rules';
 import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { fallbackFontFindings } from './evidence-font-rules';
@@ -368,6 +369,7 @@ export function evidenceScopeRule(
   values?: unknown
 ): ScopeRuleFinding[] {
   const findings = [
+    ...backdropFindings(merged),
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),

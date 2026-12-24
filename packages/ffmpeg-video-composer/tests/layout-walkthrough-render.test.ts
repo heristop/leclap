@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Filter } from '@/core/types';
 import { layoutToFilters, type LayoutEnv } from '@/editor/presets/layout';
+import { screenRect, walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { renderFilterGraph } from '@/editor/utils/filter-graph';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
@@ -25,6 +26,15 @@ const SURFACE = '0x14141f';
 const LETTERBOX = '0x0c0d11';
 
 type Rgb = [number, number, number];
+
+const near = (a: Rgb, b: Rgb, by: number) => a.every((value, channel) => Math.abs(value - b[channel]) <= by);
+
+// The plate the engine rasterises for a radius: white, transparent outside its rounded corners.
+function roundedPng(r: number): string {
+  const [dx, dy] = [`max(max(${r}-X\\,X-(W-1-${r}))\\,0)`, `max(max(${r}-Y\\,Y-(H-1-${r}))\\,0)`];
+
+  return `format=rgba,geq=r=255:g=255:b=255:a='255*lte(hypot(${dx}\\,${dy})\\,${r})'`;
+}
 
 describe('walkthrough layout, real render', () => {
   let dir = '';
@@ -107,7 +117,7 @@ describe('walkthrough layout, real render', () => {
       color: (c) => c.replace('#', '0x'),
     };
     const text = (filter: Filter): string => {
-      if (filter.graph) return renderFilterGraph(filter.graph, text, () => 1);
+      if (filter.graph) return renderFilterGraph(filter.graph, text, (key) => (key === 'wlk_0' ? 1 : 2));
 
       return filter.value === undefined ? filter.type : `${filter.type}=${filter.value}`;
     };
@@ -189,4 +199,87 @@ describe('walkthrough layout, real render', () => {
     expect(near(sample(0.2), [255, 0, 255]), sample(0.2).join(',')).toBe(true);
     expect(near(sample(at + 0.4 + 0.1), [255, 0, 0]), sample(at + 0.5).join(',')).toBe(true);
   });
+
+  // FFmpeg's own answer to the odd pane: before the pane was brought to even sides this graph did not configure.
+  it('renders a 1024x768 capture in a pane of an odd width', () => {
+    const chain = layoutChain({ size: [1024, 768], geometry: { padding: 278, top: 152, pane: [725, 544] } });
+    const source = ['-f', 'lavfi', '-i', `testsrc2=s=1024x768:r=${FPS}:d=3`];
+    const canvas = ['-f', 'lavfi', '-i', `color=c=${SURFACE}:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=3`];
+
+    expect(chain).toContain('pad=724:544');
+    expect(() => pixel([...canvas, ...source], `[0:v]${chain}`, 1, 640, 400)).not.toThrow();
+  });
+
+  it('cuts the corners of the screen and of its dim, and leaves the rest alone', () => {
+    const mask = join(dir, 'mask.png');
+    // The 16:9 capture fitted in the wider pane: its corners are rounded, not those of the letterbox round it.
+    const { x, y, w, h } = screenRect(
+      walkthroughPlace(WalkthroughLayoutSchema.parse({ type: 'walkthrough', source: 'a.mp4', geometry: PANE }), {
+        width: FRAME.w,
+        height: FRAME.h,
+        sizes: [FRAME],
+      })
+    );
+
+    execFileSync(ffmpeg, [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `color=white:s=${w}x${h}`,
+      '-vf',
+      roundedPng(24),
+      '-frames:v',
+      '1',
+      mask,
+    ]);
+
+    const focus = { style: 'spotlight', steps: [{ at: 0, rect: { x: 540, y: 260, w: 200, h: 200 } }] };
+    const chain = (geometry: object) =>
+      layoutChain({ source: quadrants(), geometry: { ...PANE, letterbox: '#ff00ff', ...geometry }, focus });
+    const frame = (geometry: object) =>
+      execFileSync(
+        ffmpeg,
+        [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          `color=c=${SURFACE}:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=3`,
+          '-i',
+          quadrants(),
+          '-loop',
+          '1',
+          '-i',
+          mask,
+          '-filter_complex',
+          `[0:v]${chain(geometry)},format=rgb24`,
+          '-frames:v',
+          '1',
+          '-f',
+          'rawvideo',
+          '-',
+        ],
+        { maxBuffer: FRAME.w * FRAME.h * 4 }
+      );
+    const at = (picture: Buffer, [x, y]: [number, number]): Rgb => {
+      const offset = (y * FRAME.w + x) * 3;
+
+      return [picture[offset], picture[offset + 1], picture[offset + 2]];
+    };
+    const [square, rounded] = [frame({}), frame({ radius: 24 })];
+    const corner: [number, number] = [x + 1, y + 1];
+    const centre: [number, number] = [x + w / 2, y + h / 2];
+    const beside: [number, number] = [x - 20, y + h / 2];
+
+    expect(w).toBeLessThan(PANE_SIZE.w);
+    expect(near(at(square, corner), [0x14, 0x14, 0x1f], 4)).toBe(false);
+    expect(near(at(square, beside), [0xff, 0, 0xff], 8), 'square: the letterbox').toBe(true);
+    expect(near(at(rounded, beside), [0x14, 0x14, 0x1f], 4), 'rounded: no letterbox').toBe(true);
+    expect(near(at(rounded, corner), [0x14, 0x14, 0x1f], 4), 'the corner shows the surface').toBe(true);
+    expect(near(at(rounded, centre), at(square, centre), 3), 'the picture is untouched').toBe(true);
+  }, 60_000);
 });

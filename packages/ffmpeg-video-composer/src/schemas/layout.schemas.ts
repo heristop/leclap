@@ -71,6 +71,16 @@ const PaneRedactRectSchema = z
   })
   .strict();
 
+// The region of the capture a pane shows, in capture pixels: a schema of its own, for its own prose.
+const PaneCropSchema = z
+  .object({
+    x: z.number().min(0),
+    y: z.number().min(0),
+    w: z.number().min(2),
+    h: z.number().min(2),
+  })
+  .strict();
+
 const ComparisonPaneSchema = z
   .object({
     source: LayoutSourceSchema,
@@ -85,6 +95,7 @@ const ComparisonPaneSchema = z
     chip: z.string().optional(),
     accent: ColorToken.optional(),
     redact: z.array(PaneRedactRectSchema).max(REDACT_MAX_RECTS).optional(),
+    crop: PaneCropSchema.optional(),
     cursor: PaneCursorSchema.optional(),
   })
   .strict();
@@ -107,6 +118,7 @@ const ComparisonGeometryOverrideSchema = z.object(ComparisonGeometryBase).strict
 const ComparisonGeometrySchema = z
   .object({
     ...ComparisonGeometryBase,
+    arrange: z.enum(['row', 'stack']).optional(),
     portrait: ComparisonGeometryOverrideSchema.optional(),
     landscape: ComparisonGeometryOverrideSchema.optional(),
   })
@@ -152,6 +164,7 @@ export const ComparisonLayoutSchema = z
     reveal: z.enum(['side-by-side', 'wipe']).optional(),
     wipe: ComparisonWipeSchema.optional(),
     duration: z.number().gt(0).max(60),
+    still: z.number().min(0).max(600).optional(),
     hold: z
       .object({
         at: z.number().min(0),

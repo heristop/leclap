@@ -11,6 +11,7 @@ import {
   type ComparisonTimeline,
 } from '@/core/layout/comparison-timeline';
 import type { Size } from '@/core/layout/comparison-geometry';
+import { closeUpRefusal } from '../core/layout/comparison-still-refusal';
 import { wipeRegionRefusal, wipeSizeRefusal } from '../core/layout/comparison-wipe-refusal';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
 import { walkthroughRect } from '../core/layout/walkthrough-geometry';
@@ -237,6 +238,22 @@ function unusedWipe(layout: Comparison, path: string): ValidationError[] {
   ];
 }
 
+// A crop past the size its pane declares. The probed size is checked before the render (director/comparison-probe.ts).
+function cropErrors(layout: Comparison, path: string): ValidationError[] {
+  return layout.panes.flatMap(({ crop, size }, index) => {
+    if (!crop || !size || (crop.x + crop.w <= size[0] && crop.y + crop.h <= size[1])) return [];
+
+    return [
+      {
+        path: `${path}.layout.panes[${index}].crop`,
+        message: `the crop ends at ${crop.x + crop.w}x${crop.y + crop.h}, past the ${size.join('x')} capture`,
+        code: 'comparison_crop_outside_source',
+        hint: 'A crop is in capture pixels: keep x + w and y + h inside panes[].size.',
+      },
+    ];
+  });
+}
+
 function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: Size): ValidationError[] {
   const layout = owner.layout;
 
@@ -249,7 +266,16 @@ function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: 
     return found ? [{ ...found, path: `${path}.layout`, code, kind: 'judgement' as const }] : [];
   });
 
-  return [...checked, ...unusedWipe(layout, path), ...collapsedPane(layout, frame, path)];
+  const refusal = closeUpRefusal(layout);
+  const alone = refusal ? [{ ...refusal, path: `${path}.layout`, kind: 'judgement' as const }] : [];
+
+  return [
+    ...alone,
+    ...checked,
+    ...cropErrors(layout, path),
+    ...unusedWipe(layout, path),
+    ...collapsedPane(layout, frame, path),
+  ];
 }
 
 // The walkthrough pane is authored pixels, checked on the authored frame (core/layout/walkthrough-geometry.ts): a

@@ -875,6 +875,12 @@
               ],
               "description": "The colour of the rings; null (default): each ring takes the accent of its side."
             },
+            "screenRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64,
+              "description": "Corner radius of the one screen of a walkthrough or of a sequence; default 0: square corners."
+            },
             "portrait": {
               "type": "object",
               "properties": {
@@ -947,6 +953,10 @@
               "type": "string",
               "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
               "description": "Background of the video."
+            },
+            "backdrop": {
+              "description": "An image behind every section, resolved like brand.icon (under the assets directory). It covers the frame, cropped around its centre and never stretched. Panels keep theme.card; the logo beat and the sections of the content keep their own background. Default null: theme.surface alone.",
+              "type": ["string", "null"]
             },
             "letterbox": {
               "type": "string",

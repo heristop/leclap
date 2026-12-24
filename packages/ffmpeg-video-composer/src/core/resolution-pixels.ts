@@ -369,7 +369,7 @@ function scaleWalkthroughFocus(focus: Obj, factor: number): Obj {
 // grow, and take the centring offset. A side left at 0 stays on the frame's edge, unless `pane` fixes the size:
 // the pane then starts at an absolute (padding, top), 0 by default.
 function scaleWalkthroughGeometry(geometry: Obj, factor: number): Obj {
-  const { padding, top, bottom, pane } = geometry;
+  const { padding, top, bottom, pane, radius } = geometry;
 
   if (Array.isArray(pane)) {
     return {
@@ -377,6 +377,7 @@ function scaleWalkthroughGeometry(geometry: Obj, factor: number): Obj {
       padding: scalePosition(padding ?? 0, 'x', factor, true),
       top: scalePosition(top ?? 0, 'y', factor, true),
       pane: pane.map((side: Json) => scaleValue(side, factor)),
+      ...scaleKeys({ radius }, ['radius'], factor),
     };
   }
 
@@ -385,6 +386,7 @@ function scaleWalkthroughGeometry(geometry: Obj, factor: number): Obj {
     padding: scalePosition(padding, 'x', factor, false),
     top: scalePosition(top, 'y', factor, false),
     bottom: scalePosition(bottom, 'y', factor, false),
+    ...scaleKeys({ radius }, ['radius'], factor),
   };
 }
 

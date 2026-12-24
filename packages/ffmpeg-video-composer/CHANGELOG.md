@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `trimSilence.dissolve: true` blends the picture over 0.1 s at the joins that would jump inside one shot (default `false`). Small steps and changes of camera stay hard cuts, and the length does not change.
 - `findWhisperGap` and `whisperNeeds` (Node) say, before any slow work, what a Whisper pass or a template lacks on this machine: the program, then the model.
 - `planTakeTrim(file, trimSilence)` (Node) returns what `trimSilence` cuts from one clip without rendering it: the silences, the hesitations, the windows kept and the seconds removed. `clipSilenceThreshold(file)` reads a silence threshold from the levels of the clip. `pinFillers` is exported with them, and `getInfos` reports the clip's `frameRate`.
+- The `walkthrough` layout takes `geometry.radius` (0 to 64 px, default 0): the finished screen, with its dim, focus marks, zoom and cursor, is cut to rounded corners, with no letterbox round it. The evidence block sets it with `layout.screenRadius`; `layout.paneRadius` stays the comparison's.
+- The `comparison` layout takes `geometry.arrange: "stack"` (the after under the before), `panes[].crop` (a region of the capture, grown to the shape of its pane and never stretched) and `still` (one frame of each capture for the whole `duration`): two close-ups one above the other. Refused combinations: `comparison_still_alone`, `comparison_crop_alone`, `comparison_stack_wipe`.
+- Evidence content for wide and dense screens: `viewports[].reveal: "sequence"` plays the before then the after, each over the full width, and `sides[].closeUp` on both sides adds a section with the two regions one above the other. `evidence_close_up_sides` refuses a close-up on one side, `evidence_sequence_keys_unused` names what a sequence ignores.
+- An image behind an evidence video: `evidence.theme.backdrop` in `leclap.config.json` (default null: `theme.surface`), shared by every section, covering the frame without stretching. `evidence_backdrop_transition` names a transition that would move or flash it; `evidenceBackdrop` and `backdropContrast` read it and measure the text against its pixels.
 
 ### Changed
 
@@ -23,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `keep`, `trimSilence` and `leclap transcribe --autotrim` refuse a clip whose timestamps jump too far, before anything is decoded or rendered: a few kilobytes could ask FFmpeg for gigabytes of silence, or for hours of one repeated frame. The sound may jump by 256 MB of silence (11 minutes at 48 kHz stereo), the picture stand still for an hour. A clip longer than 6 hours is refused too, also by `keep`, which used to take it, since many short jumps are as long to fill as a few long ones. The silence detection has the limits of the other passes, and a take cut with hard joins is read once, not once per window kept.
 - `videoUrl` with a template variable is resolved for `trimSilence`, which used to render such a clip uncut with a warning.
 - Pinned captions never show a hesitation: `subtitles.transcribe` drops the filler words of the transcript's language before mapping and pinning them, and the pin's confidence is the mean of the words kept. A language without a hesitation list pins every word, as before.
+
+### Fixed
+
+- A `walkthrough` layout whose pane has an odd side renders instead of failing. FFmpeg's `pad` rounds an odd side down for 4:2:0 video, so a 1024x768 capture in a 725 px pane was fitted to 725 and padded to 724 ("Padded dimensions cannot be smaller than input dimensions"), after `validate` had passed. The pane is brought to even sides, as a comparison's already is.
 
 ## [3.8.1] - 2026-12-21
 

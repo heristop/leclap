@@ -60,6 +60,23 @@ describe('walkthrough layout', () => {
     });
   });
 
+  // FFmpeg's pad rounds an odd side down for 4:2:0 video: a picture fitted to 725 would not go into its 724.
+  it('keeps the pane on even sides', () => {
+    const odd = layout({ geometry: { padding: 81, top: 152, pane: [725, 543] } });
+
+    expect(walkthroughRect(odd, FRAME)).toEqual({ x: 81, y: 152, w: 724, h: 542 });
+    expect(walkthroughRect(layout({ geometry: { top: 151, bottom: 124 } }), FRAME)).toEqual({
+      x: 0,
+      y: 151,
+      w: 1280,
+      h: 444,
+    });
+    expect(walkthroughPlace(odd, { width: 1280, height: 720, sizes: [{ w: 1024, h: 768 }] }).fit).toMatchObject({
+      w: 722,
+      h: 542,
+    });
+  });
+
   it('places the capture with its probed size first, then its declared size', () => {
     const declared = layout({ size: [640, 480] });
 
@@ -101,6 +118,50 @@ describe('walkthrough layout', () => {
 
     expect(filter.type).toBe('graph');
     expect(filter.graph?.[0].outputs).toEqual(['wlk_c']);
+  });
+
+  it('cuts the finished screen, marks included, to its rounded corners', () => {
+    const rounded = layout({
+      geometry: { ...GEOMETRY, radius: 18 },
+      focus: { style: 'highlight', steps: [{ at: 1, rect: RECT }] },
+    });
+    const inputs: Record<string, string | undefined> = {};
+    const chains = walkthroughGraph(
+      rounded,
+      env({
+        sizes: [{ w: 1280, h: 720 }],
+        input: (key, source) => {
+          inputs[key] = 'url' in source ? source.url : undefined;
+
+          return `input:${key}`;
+        },
+      })
+    );
+    const drawn = chains.findIndex((chain) => chain.filters.some((filter) => filter.type === 'drawbox'));
+    const cut = chains.findIndex((chain) => chain.filters[0].type === 'alphamerge');
+
+    expect(inputs.wlk_k_mask).toBe('panel:w=788,h=444,r=18,c=ffffff,o=1');
+    expect(drawn).toBeGreaterThan(0);
+    expect(cut).toBeGreaterThan(drawn);
+    expect(values(chains)).toContain('overlay=246:152:format=rgb');
+    expect(chains.at(-1)).toEqual({ inputs: ['wlk_kb', 'wlk_kr'], filters: [{ type: 'overlay', value: '0:0' }] });
+  });
+
+  it('draws the same graph with a radius of 0 as without one', () => {
+    const plain = walkthroughGraph(layout(), env());
+
+    expect(walkthroughGraph(layout({ geometry: { ...GEOMETRY, radius: 0 } }), env())).toEqual(plain);
+  });
+
+  it('says so and stays square without alphamerge', () => {
+    const warn = vi.fn();
+    const chains = walkthroughGraph(
+      layout({ geometry: { ...GEOMETRY, radius: 18 } }),
+      env({ missing: new Set(['alphamerge']), warn })
+    );
+
+    expect(chains).toEqual(walkthroughGraph(layout(), env()));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[walkthrough_radius_unavailable]'));
   });
 
   it('refuses a source that is not a media capture', () => {

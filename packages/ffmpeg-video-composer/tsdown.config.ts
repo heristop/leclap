@@ -84,6 +84,8 @@ export default defineConfig([
     outDir: 'dist',
     target: 'es2024',
     platform: 'node',
+    // As in the browser build below: the JSDoc ships in the .d.ts, legal and annotation comments stay.
+    outputOptions: { comments: { legal: true, annotation: true, jsdoc: false } },
     deps: {
       onlyBundle: false,
       neverBundle: [

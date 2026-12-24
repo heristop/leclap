@@ -17,6 +17,7 @@ import {
   asRendered,
   attachFontErrors,
   attachGlyphWarnings,
+  attachBackdropFindings,
   attachLabelFit,
   attachMediaErrors,
   attachMotionWarnings,
@@ -212,7 +213,8 @@ async function runValidation(
     inputs,
     dirs
   );
-  const checked = await attachGlyphWarnings(fitted, data, inputs, dirs);
+  const backed = await attachBackdropFindings(fitted, data, inputs, dirs);
+  const checked = await attachGlyphWarnings(backed, data, inputs, dirs);
 
   return promoteStrict(attachMotionWarnings(validator, data, checked, inputs), repeated.strict);
 }

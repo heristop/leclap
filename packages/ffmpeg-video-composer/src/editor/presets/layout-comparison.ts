@@ -12,25 +12,18 @@ import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import {
   comparisonOrientation,
   comparisonRects,
-  containFit,
   mapSourceRect,
   type Fit,
   type Rect,
-  type Size,
 } from '@/core/layout/comparison-geometry';
+import { closeUpRefusal } from '@/core/layout/comparison-still-refusal';
 import { wipeBox } from '@/core/layout/comparison-wipe-options';
 import { classifyLayoutSource } from '@/core/layout/sources';
 import { fmt } from '@/core/motion/hermite';
-import { cover, type LayoutEnv } from './layout-env';
+import type { LayoutEnv } from './layout-env';
 import { labelFilters, labelFontFile } from './layout-labels';
-import {
-  coverFit,
-  focusPlan,
-  spotlightFilters,
-  SUPERSAMPLE,
-  type FocusPlan,
-  type PanePlace,
-} from './layout-comparison-focus';
+import { focusPlan, spotlightFilters, SUPERSAMPLE, type FocusPlan, type PanePlace } from './layout-comparison-focus';
+import { comparisonPlaces, fitFilters, knownSize, placeOf, type PlaceEnv } from './layout-comparison-place';
 import { followMarks } from './layout-comparison-marks';
 import { followPlan, followsPointer } from './layout-comparison-camera-follow';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
@@ -40,42 +33,11 @@ import { PLAYS_PLAIN, paneCursorLegs, playsAfter } from './layout-comparison-cur
 import { slowmoFilter } from './layout-comparison-slowmo';
 import { fadesOnHold, holdFilters } from './layout-comparison-hold';
 
+export { comparisonPlaces, type PlaceEnv };
+
 const P = 'cmp_';
 const LETTERBOX = '#000000';
 const BORDER = '#323337';
-
-type Pane = ComparisonLayout['panes'][number];
-
-/** What the pane geometry reads of the host: the frame, the probed capture sizes and the build's filters. */
-export type PlaceEnv = Pick<LayoutEnv, 'width' | 'height' | 'fps' | 'sizes' | 'missing'>;
-
-function knownSize(pane: Pane, index: number, env: PlaceEnv): Size | null {
-  const probed = env.sizes?.[index];
-
-  if (probed) return probed;
-
-  if (pane.size === undefined) return null;
-
-  return { w: pane.size[0], h: pane.size[1] };
-}
-
-function fitFilters(pane: Pane, size: Size | null, rect: Rect, fit: Fit | null, letterbox: string): Filter[] {
-  if (pane.fit === 'cover') return cover(rect.w, rect.h);
-
-  if (!fit || !size) {
-    return [
-      { type: 'scale', value: `${rect.w}:${rect.h}:force_original_aspect_ratio=decrease:force_divisible_by=2` },
-      { type: 'setsar', value: '1' },
-      { type: 'pad', value: `${rect.w}:${rect.h}:(ow-iw)/2:(oh-ih)/2:${letterbox}` },
-    ];
-  }
-
-  return [
-    { type: 'scale', value: `${fit.w}:${fit.h}:flags=lanczos` },
-    { type: 'setsar', value: '1' },
-    { type: 'pad', value: `${rect.w}:${rect.h}:${fit.x}:${fit.y}:${letterbox}` },
-  ];
-}
 
 interface PaneContext {
   layout: ComparisonLayout;
@@ -87,11 +49,31 @@ interface PaneContext {
   note: (message: string) => void;
 }
 
-function trimFilters({ layout, index }: PaneContext): Filter[] {
-  return [
-    { type: 'trim', value: `start=${fmt(layout.panes[index].trim?.from ?? 0)}:duration=${fmt(layout.duration)}` },
-    { type: 'setpts', value: 'PTS-STARTPTS' },
-  ];
+// The cut of a close-up, right after the trim: the rest of the chain sees a capture of that size.
+function cropFilters({ place }: PaneContext): Filter[] {
+  if (!place.crop) return [];
+
+  const { x, y, w, h } = place.crop;
+
+  return [{ type: 'crop', value: `${w}:${h}:${x}:${y}` }];
+}
+
+// A still is one frame, which the pane overlay then repeats to the end of the section (eof_action=repeat).
+function trimFilters(ctx: PaneContext): Filter[] {
+  const { layout, index } = ctx;
+  const from = layout.panes[index].trim?.from ?? 0;
+  const reset: Filter = { type: 'setpts', value: 'PTS-STARTPTS' };
+
+  if (layout.still !== undefined) {
+    const picture: Filter[] = [
+      { type: 'trim', value: `start=${fmt(from + layout.still)}` },
+      { type: 'trim', value: 'end_frame=1' },
+    ];
+
+    return [...picture, reset, ...cropFilters(ctx)];
+  }
+
+  return [{ type: 'trim', value: `start=${fmt(from)}:duration=${fmt(layout.duration)}` }, reset, ...cropFilters(ctx)];
 }
 
 // The fit at the supersampled size of a pane that zooms whole: scale, then pad with the letterbox.
@@ -115,10 +97,10 @@ function heldBy({ layout, index, env }: PaneContext, drawn: boolean): Filter[] {
 // `motion` is the pass with the slow-motion beat, the hold and the focus zoom; the overview pass is plain. `drawn`:
 // the cursor's chain already slowed the capture and resampled it to the section rate.
 function bodyFilters(ctx: PaneContext, motion: boolean, drawn: boolean): Filter[] {
-  const { layout, index, rect, env, place, plan, note } = ctx;
+  const { layout, rect, env, place, plan, note } = ctx;
   const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
   const fps: Filter[] = drawn ? [] : [{ type: 'fps', value: String(env.fps) }];
-  const fitted = fitFilters(layout.panes[index], place.size, rect, place.cover ? null : place.fit, letterbox);
+  const fitted = fitFilters(place, letterbox);
 
   if (!motion) return [...fps, ...fitted];
 
@@ -242,16 +224,6 @@ function paneChains(ctx: PaneContext, round: boolean): PaneBuild | null {
   return { chains: paneLegs(ctx, label, `${P}p${index}`), pad: `${P}p${index}` };
 }
 
-function placeOf(layout: ComparisonLayout, index: number, rects: Rect[], env: PlaceEnv): PanePlace {
-  const pane = layout.panes[index];
-  const size = knownSize(pane, index, env);
-  const cover = pane.fit === 'cover';
-  const rect = rects[index];
-  const fitter = cover ? coverFit : containFit;
-
-  return { index, rect, origin: rects[0], size, fit: size ? fitter(size, rect) : null, cover, accent: pane.accent };
-}
-
 function paneContexts(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv, notes: Set<string>): PaneContext[] {
   function note(message: string) {
     notes.add(message);
@@ -264,15 +236,6 @@ function paneContexts(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv, n
 
     return { layout, index, rect, env, place, plan, note };
   });
-}
-
-/** Where each pane sits on the frame and how its capture is fitted into it. */
-export function comparisonPlaces(layout: ComparisonLayout, env: PlaceEnv): PanePlace[] {
-  const frame = { w: env.width, h: env.height };
-  const sizes = layout.panes.map((pane, index) => knownSize(pane, index, env));
-  const rects = comparisonRects(layout, frame, comparisonOrientation(layout, sizes, frame));
-
-  return rects.map((_, index) => placeOf(layout, index, rects, env));
 }
 
 // A square border just outside each pane, under the labels: `geometry.border` px at 1280 wide, at least 1.
@@ -299,6 +262,11 @@ function ignore(note: string): string {
 /** Px a mapped capture rect keeps clear of its pane edge, so a stroke around it is not cut off. */
 const GRAPHIC_CLEARANCE = 8;
 
+// A capture rect read against what the pane shows of it: the whole capture, or the window of a close-up.
+function shownRect([x, y, w, h]: readonly [number, number, number, number], { crop }: PanePlace): Rect {
+  return crop ? { x: x - crop.x, y: y - crop.y, w, h } : { x, y, w, h };
+}
+
 /**
  * A rectangle of a capture on the output frame: through the pane fit and, when the layout zooms, the zoomed
  * view (a graphic is drawn for the held, zoomed picture). Null when the capture size is unknown.
@@ -315,9 +283,13 @@ export function mapCaptureRect(
 
   // A camera that follows the pointer shows the whole capture through the hold, where the graphics are drawn.
   const view = followsPointer(layout) ? null : (focusPlan(layout, place, env, ignore)?.view ?? null);
-  const [x, y, w, h] = target.rect;
-
-  const mapped = mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, target.inset ?? GRAPHIC_CLEARANCE);
+  const mapped = mapSourceRect(
+    shownRect(target.rect, place),
+    place.fit,
+    place.rect,
+    view,
+    target.inset ?? GRAPHIC_CLEARANCE
+  );
 
   // `inset` is paneInset + clearance: the frame runs past its pane when paneInset itself is negative.
   const paneInset = target.inset === undefined ? 0 : target.inset - (target.clearance ?? 0);
@@ -382,6 +354,9 @@ function placedPanes(layout: ComparisonLayout, contexts: PaneContext[], env: Lay
 export function comparisonGraph(layout: ComparisonLayout, env: LayoutEnv): FilterGraphChain[] {
   const frame = { w: env.width, h: env.height };
   const notes = new Set<string>();
+  const refusal = closeUpRefusal(layout);
+
+  if (refusal) throw new Error(`[${refusal.code}] ${refusal.message}`);
 
   if (layout.hold && env.missing?.has('loop')) {
     env.warn?.('[comparison_hold_unavailable] loop is absent from this FFmpeg build; the last frame holds instead');

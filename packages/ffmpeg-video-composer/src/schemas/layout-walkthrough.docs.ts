@@ -36,6 +36,11 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'geometry.pane':
     'A fixed pane size [w, h] in px, placed at padding, top; replaces the size the padding, top and bottom leave.',
   'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
+  'geometry.radius':
+    'Corner radius of the screen in px, 0 to 64 (default 0: square). The capture itself is rounded, so no letterbox ' +
+    'is drawn round it (with a capture of unknown size, the pane is rounded instead); its dim, focus marks, zoom ' +
+    'and cursor are cut by the same corners. Without alphamerge in the FFmpeg build it stays square, with a ' +
+    '[walkthrough_radius_unavailable] warning.',
   focus:
     'Points at a region of the capture at each step, drawn on the composed frame. A step without a rect shows the ' +
     'whole capture: the mark fades out (the dim lifts, the zoom pulls back), then back in at the next region. ' +

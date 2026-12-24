@@ -57,6 +57,11 @@ const SideSchema = group(
   'The copy of one side.'
 );
 
+const BACKDROP_NOTE =
+  'An image behind every section, resolved like brand.icon (under the assets directory). It covers the frame, cropped ' +
+  'around its centre and never stretched. Panels keep theme.card; the logo beat and the sections of the content keep ' +
+  'their own background. Default null: theme.surface alone.';
+
 export const EvidenceConfigSchema = group(
   {
     fps: z.number().int().min(1).max(60).describe('Frame rate of the video.'),
@@ -90,6 +95,7 @@ export const EvidenceConfigSchema = group(
     theme: group(
       {
         surface: ColorToken.describe('Background of the video.'),
+        backdrop: z.string().nullable().describe(BACKDROP_NOTE),
         letterbox: ColorToken.describe('Behind a capture that does not fill its pane.'),
         ink: ColorToken.describe('Main text.'),
         inkSubtle: ColorToken.describe('Secondary text.'),

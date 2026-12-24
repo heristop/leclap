@@ -174,7 +174,8 @@ const GUIDE = [
     'the words yourself (subtract clip.from). Transcribe once, then pin; have the user review low-confidence words.',
   'Recorded footage (video/project_video): look accepts { preset, strength } for the LUT looks; grade.lut ' +
     '{ url, strength? } applies a user .cube (e.g. Log → Rec.709) first; options.trimSilence cuts silent edges ' +
-    'and long pauses (Node analysis; elsewhere pass options.keep [[from,to],…]); cutaways[] overlay B-roll ' +
+    'and long pauses (Node analysis; elsewhere pass options.keep [[from,to],…]; trimSilence.fillers {} ' +
+    'also cuts "euh"/"um" hesitations in the language detected, opt-in, found by whisper.cpp and cut on the audio, it misses some); cutaways[] overlay B-roll ' +
     '({ url, at, duration, from?, audio: a|b|mix, fit }) while the main clip keeps running (keep/trimSilence/' +
     'cutaways do not combine with clip/speedRamp/freeze). probe_media reports hdr/vfr/rotation; ' +
     'get_motion_catalog lists footage.take rules.',

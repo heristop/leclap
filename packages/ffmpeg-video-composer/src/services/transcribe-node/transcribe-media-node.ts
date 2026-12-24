@@ -8,12 +8,16 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Transcript } from '@/core/captions/transcript';
 import type { TranscriptionService } from '../../director/transcribe-sections';
-import { refineWordTimes } from '@/core/captions/word-timing';
+import { anchorWordTimes, refineWordTimes } from '@/core/captions/word-timing';
 import { fillerPrompt } from '@/core/footage/fillers';
-import { speechSpans } from '@/core/audio/speech-spans';
-import { decodeMonoPcm } from '../../platform/ffmpeg/decode-pcm-node';
+import { MAX_ANALYSIS_SECONDS, MAX_HESITATION_SECONDS } from '@/core/footage/analysis-limits';
+import { SPAN_FRAME_SECONDS, voicedSpans } from '@/core/audio/speech-spans';
+import { assertSteady, decodeLevels, decodeMonoPcm, steadyInput, tooLong } from '../../platform/ffmpeg/decode-pcm-node';
 import { detectWhisperBackend, transcriberUnavailable, type WhisperBackend } from './whisper-detect';
+import { FILLER_DEFAULTS } from '@/core/footage/keep-ranges';
+import { detectSpokenLanguage } from './detect-language-node';
 import { DEFAULT_WHISPER_MODEL, ensureWhisperModel, type WhisperModelName } from './whisper-models';
+import { findWhisperGap } from './whisper-gap';
 import { runFfmpegWhisper, runProcess, runWhisperCli, type RawTranscript } from './whisper-run';
 import { fileDigest as hexDigest } from '../command-inputs-node';
 
@@ -23,7 +27,8 @@ export interface TranscribeDeps {
   detect: () => Promise<WhisperBackend | null>;
   ensureModel: typeof ensureWhisperModel;
   extractWav: (file: string, wav: string, ffmpeg: string, signal?: AbortSignal) => Promise<void>;
-  decode: (wav: string) => Promise<{ samples: Float32Array; sampleRate: number }>;
+  /** The level of each 20 ms of the WAV. */
+  levels: (wav: string) => Promise<number[]>;
   runCli: typeof runWhisperCli;
   runFilter: typeof runFfmpegWhisper;
 }
@@ -47,10 +52,23 @@ export async function fileDigest(file: string): Promise<string> {
   return `sha256:${await hexDigest(file)}`;
 }
 
-async function extractWav(file: string, wav: string, ffmpeg: string, signal?: AbortSignal): Promise<void> {
-  const args = ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-i', file, '-vn'];
+/** The sound of `file` as a 16 kHz mono WAV; an error, never a shorter file, past `maxSeconds`. */
+export async function extractWav(
+  file: string,
+  wav: string,
+  ffmpeg: string,
+  signal?: AbortSignal,
+  maxSeconds = MAX_ANALYSIS_SECONDS
+): Promise<void> {
+  // One second more than allowed: a file that fills it is too long.
+  const write = ['-t', String(maxSeconds + 1), '-ac', '1', '-ar', String(WHISPER_RATE), '-c:a', 'pcm_s16le', '-y', wav];
+  const { stderr } = await runProcess(ffmpeg, [...steadyInput(file), ...write], { signal });
 
-  await runProcess(ffmpeg, [...args, '-ac', '1', '-ar', String(WHISPER_RATE), '-c:a', 'pcm_s16le', wav], { signal });
+  assertSteady(stderr);
+
+  if (fs.statSync(wav).size > (maxSeconds + 0.5) * WHISPER_RATE * Int16Array.BYTES_PER_ELEMENT) {
+    throw new Error(`could not transcribe ${file}: ${tooLong(maxSeconds)}`);
+  }
 }
 
 function defaults(options: TranscribeMediaOptions): TranscribeDeps {
@@ -60,7 +78,13 @@ function defaults(options: TranscribeMediaOptions): TranscribeDeps {
     detect: () => detectWhisperBackend({ ffmpeg }),
     ensureModel: ensureWhisperModel,
     extractWav,
-    decode: (wav) => decodeMonoPcm(wav, { ffmpeg, sampleRate: WHISPER_RATE, signal: options.signal }),
+    levels: (wav) =>
+      decodeLevels(wav, {
+        ffmpeg,
+        sampleRate: WHISPER_RATE,
+        frameSeconds: SPAN_FRAME_SECONDS,
+        signal: options.signal,
+      }),
     runCli: runWhisperCli,
     runFilter: runFfmpegWhisper,
     ...options.deps,
@@ -101,6 +125,18 @@ async function runBackend(
   });
 }
 
+function timed(
+  raw: RawTranscript,
+  spans: ReadonlyArray<readonly [number, number]>,
+  options: TranscribeMediaOptions
+): Pick<Transcript, 'words' | 'clauses'> {
+  const words = refineWordTimes(raw.words, spans);
+
+  if (options.hesitations === undefined || !raw.clauses) return { words };
+
+  return { words, clauses: anchorWordTimes(raw.clauses, spans) };
+}
+
 /** Word-timed transcript of a media file's speech, times in the file's own seconds. */
 export async function transcribeMediaFile(file: string, options: TranscribeMediaOptions = {}): Promise<Transcript> {
   const deps = defaults(options);
@@ -108,7 +144,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
 
   if (!backend) throw transcriberUnavailable();
 
-  const name = options.model ?? DEFAULT_WHISPER_MODEL;
+  const name = options.model ?? (options.hesitations === undefined ? DEFAULT_WHISPER_MODEL : FILLER_DEFAULTS.model);
   const model = await deps.ensureModel(name, {
     download: options.download,
     signal: options.signal,
@@ -121,8 +157,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
     await deps.extractWav(file, wav, options.ffmpeg ?? 'ffmpeg', options.signal);
 
     const raw = await runBackend(backend, deps, { wav, model, name, options });
-    const { samples, sampleRate } = await deps.decode(wav);
-    const words = refineWordTimes(raw.words, speechSpans(samples, sampleRate));
+    const spans = voicedSpans(await deps.levels(wav));
     const language = raw.language ?? options.language;
     const coarse = backend.kind === 'ffmpeg-filter';
 
@@ -131,7 +166,7 @@ export async function transcribeMediaFile(file: string, options: TranscribeMedia
       model: name,
       ...(language === undefined ? {} : { language }),
       ...(coarse ? { coarse } : {}),
-      words,
+      ...timed(raw, spans, options),
     };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -145,9 +180,22 @@ export function nodeTranscriptionService(ffmpeg?: () => string | undefined): Tra
       transcribeMediaFile(file, {
         language: request.language,
         model: request.model,
+        ...(request.hesitations === undefined ? {} : { hesitations: request.hesitations }),
         ffmpeg: ffmpeg?.(),
         signal: request.signal,
       }),
+    detectLanguage: (file, request) => detectSpokenLanguage(file, { ...request, ffmpeg: ffmpeg?.() }),
     digest: fileDigest,
+    missing: async ({ model }) => {
+      const gap = await findWhisperGap({ model, words: true }, { ffmpeg: ffmpeg?.() });
+
+      return gap && `${gap.what}: hesitations kept. ${gap.how}`;
+    },
+    pcm: (file) =>
+      decodeMonoPcm(file, {
+        ffmpeg: ffmpeg?.(),
+        sampleRate: WHISPER_RATE,
+        maxBytes: MAX_HESITATION_SECONDS * WHISPER_RATE * Float32Array.BYTES_PER_ELEMENT,
+      }),
   };
 }

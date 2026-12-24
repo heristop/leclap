@@ -9,7 +9,7 @@ import type VideoEditor from '../editor/VideoEditor';
 import type MusicComposer from '../editor/MusicComposer';
 import type { FFMpegInfos, ProjectConfig, Section, TemplateDescriptor } from '@/core/types';
 import { fetchSectionInfos, segmentOutputPath } from './section-infos';
-import { applyTakePlans, recordProbe, type FootagePlanDeps } from './footage-plan';
+import { applyTakePlans, recordProbe, templateClips, type FootagePlanDeps } from './footage-plan';
 import { getPerfTimer } from '../utils/perf-timer';
 import { renderSegments } from './render-segments-concurrently';
 import { runFinalize } from './finalize-concat-fold';
@@ -31,7 +31,7 @@ import {
 } from './prepare-build';
 import { assertCanProbe, recordBuildComparisonSources, renderNeeds } from './render-needs';
 import { recordSectionLengths } from './footage-durations';
-import { transcribeBuild } from './transcribe-build';
+import { buildFillerContext, transcribeBuild } from './transcribe-build';
 import { VIDEO_SEGMENT_TYPES } from '../editor/utils/section-types';
 import type Project from '../core/models/Project';
 import type Template from '../core/models/Template';
@@ -378,14 +378,18 @@ class TemplateDirector {
   // the probe can't (see sectionInfos.ts). Kept as a method so the director's tests exercise it directly.
   fetchSectionInfos = (section: Section): Promise<FFMpegInfos> => fetchSectionInfos(this.footageDeps(), section);
 
+  // One hesitation context per build: the descriptor's pinned cuts, and one Whisper run per clip.
+  private fillers: FootagePlanDeps['fillers'];
+
   private readonly footageDeps = (): FootagePlanDeps => ({
     config: this.project.config,
     ffmpegAdapter: this.ffmpegAdapter,
     filesystemAdapter: this.filesystemAdapter,
     logger: this.logger,
-    mediaCache: this.template.assets.inputs as unknown as Record<string, string>,
+    ...templateClips(this.template),
     analyzer: this.project.footageAnalyzer,
     events: this.emitter,
+    fillers: (this.fillers ??= buildFillerContext(this.template.descriptor, this.logger, this.emitter)),
   });
 
   addToQueue = async (section: Section): Promise<void> => {

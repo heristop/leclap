@@ -20,6 +20,7 @@ const nodeLabelFitMock = vi.fn(async (..._args: unknown[]): Promise<{ errors: un
 }));
 
 vi.mock('ffmpeg-video-composer', () => ({
+  whisperNeeds: () => [],
   compile: (...args: unknown[]) => compileMock(...args),
   nodeLabelFit: (...args: unknown[]) => nodeLabelFitMock(...args),
   nodeGlyphWarnings: async () => [],

@@ -1,47 +1,41 @@
 import { z } from 'zod';
 import { timeValue } from './time.schemas';
+import { LANGUAGE_TAG, TRANSCRIBE_MODELS } from './transcribe.schemas';
 
 // Take editing on video / project_video sections: silence trimming, explicit keep windows and B-roll
 // cutaways. Split from footage.schemas.ts for its line budget; its FOOTAGE_OPTION_FIELDS spreads these in.
 
+// The prose of this schema lives in take.docs.ts, attached by describeSchemaDocs() (schema-docs.ts).
 export const TrimSilenceSchema = z
   .object({
-    edges: z
-      .boolean()
-      .optional()
-      .describe('Trim the silence before the first word and after the last one (default true).'),
+    edges: z.boolean().optional(),
     gaps: z
       .object({
-        minSilence: z
-          .number()
-          .min(0.1)
-          .max(10)
-          .optional()
-          .describe('Shortest pause in seconds that is cut, 0.1..10 (default 0.6); shorter pauses are kept.'),
-        margin: z
-          .number()
-          .min(0)
-          .max(2)
-          .optional()
-          .describe('Seconds of each pause kept next to the speech around it, 0..2 (default 0.15).'),
-        threshold: z
-          .number()
-          .min(-90)
-          .max(-10)
-          .optional()
-          .describe('Level in dBFS below which audio counts as silence, -90..-10 (default -35).'),
+        minSilence: z.number().min(0.1).max(10).optional(),
+        margin: z.number().min(0).max(2).optional(),
+        threshold: z.number().min(-90).max(-10).optional(),
       })
       .strict()
-      .optional()
-      .describe('Also cut long pauses inside the take; {} enables it with the defaults.'),
+      .optional(),
+    crossfade: z.boolean().optional(),
+    dissolve: z.boolean().optional(),
+    fillers: z
+      .object({
+        language: z
+          .string()
+          .min(2)
+          .max(35)
+          .regex(LANGUAGE_TAG, 'a BCP-47 language tag such as "fr" or "en-US"')
+          .optional(),
+        model: z.enum(TRANSCRIBE_MODELS).optional(),
+        words: z.array(z.string().min(1).max(40)).max(20).optional(),
+        margin: z.number().min(0).max(0.2).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
-  .or(z.literal(true).describe('Trim both edges and internal pauses with the default settings.'))
-  .describe(
-    'Cut silence out of a recorded take (Node: one silencedetect pass per clip). The section gets shorter, so ' +
-      'its length is only known once the clip is analysed. Hosts without the analysis (browser, on-device) ' +
-      'pass precomputed windows as options.keep instead.'
-  );
+  .or(z.literal(true));
 
 export const KeepRangeSchema = z
   .tuple([

@@ -7,6 +7,8 @@ import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import type { RenderManifest } from '@/core/determinism/manifest';
 import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
 import { DryRunFFmpeg } from './fixtures/dry-run-ffmpeg';
+import { footageFilterArgs } from '@/editor/footage/footage-graph';
+import { assertRedactedGraph } from '@/editor/utils/redact-guard';
 import { testBuildDir } from './fixtures/build-dir';
 
 // Privacy invariant: whenever options.redact is non-empty, the redact chain is in the command or the compile
@@ -41,6 +43,10 @@ const SHAPES: Record<string, { section: Record<string, unknown>; options?: Recor
         [0.8, 1.2],
       ],
     },
+  },
+  'more kept windows than one split takes': {
+    section: {},
+    options: { keep: Array.from({ length: 12 }, (_, i) => [i * 0.15, i * 0.15 + 0.1]) },
   },
   'authored map on the raw clip (muted: 1:v)': {
     section: { maps: [{ inputs: ['1:v'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['leak'] }] },
@@ -125,6 +131,7 @@ const RENDERS = [
   'authored map on the raw clip (muted: 1:v)',
   'one kept window',
   'two kept windows',
+  'more kept windows than one split takes',
 ];
 const REFUSED = [
   'cutaway',
@@ -162,7 +169,7 @@ describe('options.redact is never silently dropped', () => {
         const renames = statements.filter((statement) => statement.startsWith(`[${raw}]setparams=colorspace=unknown[`));
         const labels = [`[${raw}]`, ...renames.map((statement) => `[${/\[([^\]]+)\]$/.exec(statement)?.[1]}]`)];
         // Engine nodes of a footage edit (trim windows, tone-map) keep the pixels: they may read the raw clip.
-        const timing = /\[(fk\d*v|ftm)\]$/;
+        const timing = /\[(fk\d*v|f[gw]v\d+|ftm)\]$/;
         const readers = statements
           .filter((statement) => labels.some((label) => statement.startsWith(label)))
           .filter((statement) => !renames.includes(statement) && !timing.test(statement));
@@ -172,4 +179,46 @@ describe('options.redact is never silently dropped', () => {
       60000
     );
   }
+});
+
+// The joins of a take cut on its pauses or hesitations: the sound crossfaded, the picture blended.
+describe('a redaction on a take with soft joins', () => {
+  const REDACTED = ['[0:v]split=2[rd_base][rd_src]', '[rd_src]crop=9:9[rd]', '[rd_base][rd]overlay[out]'];
+
+  function graph(windows: number, filtersMapList = REDACTED): string {
+    return footageFilterArgs({
+      videoIn: 0,
+      audioIn: '0:a',
+      keep: Array.from({ length: windows }, (_, i): [number, number] => [i * 2, i * 2 + 1]),
+      joinFade: 0.01,
+      dissolve: Array.from({ length: windows - 1 }, () => 3),
+      cutaways: [],
+      scale: '640:360',
+      frameFit: 'cover',
+      audioFormat: { sampleRate: 44100, channelLayout: 'stereo' },
+      audioChain: '',
+      padAudio: false,
+      filtersList: [],
+      filtersMapList,
+      mapsList: ['out'],
+    });
+  }
+
+  it.each([2, 12])('is proved to cover every one of %i windows', (windows) => {
+    expect(() => assertRedactedGraph(graph(windows), '0:v', 'shot')).not.toThrow();
+  });
+
+  it('is refused when another leg shows the edited clip', () => {
+    const leaking = graph(12, [...REDACTED.slice(0, 2), '[0:v]null[raw]', '[raw][rd]overlay[out]']);
+
+    expect(() => assertRedactedGraph(leaking, '0:v', 'shot')).toThrow('redact_unavailable');
+  });
+
+  it('is refused when a leg shows one window of the clip', () => {
+    const [head, ...rest] = graph(12).split('[fwv3]trim');
+    const leaking = `${head}[fwv3]hflip[leak];[fwv3]trim${rest.join('[fwv3]trim')}`;
+
+    expect(rest).toHaveLength(1);
+    expect(() => assertRedactedGraph(leaking, '0:v', 'shot')).toThrow('redact_unavailable');
+  });
 });

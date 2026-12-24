@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTION_LANGUAGES } from '@/core/captions/function-words';
+import { FILLER_LANGUAGES, fillerLanguage } from '@/core/footage/filler-languages';
+import { FILLER_TABLE } from '@/core/footage/filler-lexicon';
 import { FILLER_LEXICON, fillerPrompt, findFillers, isFiller, normalizeFiller } from '@/core/footage/fillers';
 
 function word(text: string, start: number, confidence?: number) {
@@ -22,8 +23,43 @@ describe('normalizeFiller', () => {
 });
 
 describe('FILLER_LEXICON', () => {
-  it('covers the caption languages', () => {
-    expect(Object.keys(FILLER_LEXICON).sort()).toEqual([...CAPTION_LANGUAGES].sort());
+  it('has its own list of languages, wider than the caption one', () => {
+    expect(Object.keys(FILLER_LEXICON)).toEqual([...FILLER_LANGUAGES]);
+    expect(FILLER_LANGUAGES).toEqual(expect.arrayContaining(['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'ru']));
+  });
+
+  it('reads the Norwegian code Whisper reports', () => {
+    expect(fillerLanguage('no')).toBe('nb');
+    expect(fillerLanguage('constructor')).toBeNull();
+  });
+
+  // Words of the language that sound like a hesitation of another one, or look like one once collapsed.
+  it.each([
+    ['de', ['er', 'eh', 'ah']],
+    ['ca', ['em', 'eh']],
+    ['es', ['eh']],
+    ['pt', ['um', 'em', 'é', 'ah', 'hã', 'ahn']],
+    ['nl', ['er', 'en', 'u']],
+    ['pl', ['i', 'y', 'e', 'no']],
+    ['sv', ['er', 'ö', 'en', 'äh']],
+    ['da', ['er', 'ø', 'en']],
+    ['nb', ['er', 'en', 'øy']],
+    ['ro', ['a', 'e', 'o', 'îi']],
+    ['cs', ['a', 'e', 'je']],
+    ['tr', ['o', 'e', 'i']],
+    ['ru', ['э', 'а', 'и', 'ах', 'эм']],
+    ['uk', ['е', 'а', 'є', 'ах', 'ем']],
+    ['it', ['eh', 'e', 'ah']],
+  ])('holds no real %s word', (language, words) => {
+    for (const text of words) expect(isFiller(text, language), text).toBe(false);
+  });
+
+  it('never lists one sound in two tiers', () => {
+    for (const { sure, apart, repeat } of Object.values(FILLER_TABLE)) {
+      const all = [...sure, ...apart, ...repeat].map(normalizeFiller);
+
+      expect(new Set(all).size).toBe(all.length);
+    }
   });
 });
 
@@ -31,9 +67,11 @@ describe('isFiller', () => {
   it.each([
     ['en', ['um', 'Uh,', 'uhm', 'erm', 'Hmm.', 'mm', 'ummm']],
     ['fr', ['euh', 'Heu', 'euhm', 'hum', 'hmm', 'mmh', 'Euuuh…']],
-    ['es', ['eh', 'em', 'mmm', 'emm']],
+    ['es', ['em', 'mmm', 'emm']],
     ['de', ['äh', 'Ähm', 'öh', 'hm']],
-    ['it', ['ehm', 'eh', 'mmm']],
+    ['it', ['ehm', 'mmm']],
+    ['pt', ['hum', 'ehm']],
+    ['ru', ['э-э', 'эээ', 'Хм']],
   ])('knows the %s hesitations, stretched or not', (language, words) => {
     for (const text of words) expect(isFiller(text, language), text).toBe(true);
   });
@@ -54,6 +92,17 @@ describe('isFiller', () => {
     }
   });
 
+  it('takes the letter M for an initial, and a held "mmm" for a hesitation', () => {
+    for (const language of ['en', 'es', 'it']) {
+      expect(isFiller('M', language)).toBe(false);
+      expect(isFiller('M.', language)).toBe(false);
+      expect(isFiller('Mmm,', language)).toBe(true);
+    }
+
+    expect(isFiller('Mm', 'en')).toBe(true);
+    expect(isFiller('Hmmm', 'en')).toBe(true);
+  });
+
   it('knows nothing without a supported language', () => {
     expect(isFiller('euh', undefined)).toBe(false);
     expect(isFiller('um', 'ja')).toBe(false);
@@ -67,17 +116,17 @@ describe('isFiller', () => {
 });
 
 describe('fillerPrompt', () => {
-  it.each(CAPTION_LANGUAGES)('is a %s sentence that holds every hesitation of the language', (language) => {
+  it.each(FILLER_LANGUAGES)('is a %s sentence that holds every hesitation of the language', (language) => {
     const prompt = fillerPrompt(language) as string;
-    const tokens = prompt.split(/\s+/).map(normalizeFiller);
+    const tokens = prompt.split(/[\s、，。]+/).map(normalizeFiller);
 
-    expect(prompt.length).toBeGreaterThan(20);
+    expect(prompt.length).toBeGreaterThan(15);
     for (const filler of FILLER_LEXICON[language]) expect(tokens, filler).toContain(normalizeFiller(filler));
   });
 
   it('takes a language tag, and has nothing for another language', () => {
     expect(fillerPrompt('fr-FR')).toBe(fillerPrompt('fr'));
-    expect(fillerPrompt('ja')).toBeUndefined();
+    expect(fillerPrompt('ko')).toBeUndefined();
     expect(fillerPrompt(undefined)).toBeUndefined();
   });
 });
@@ -126,8 +175,81 @@ describe('findFillers', () => {
     expect(findFillers(words, { language: 'fr', words: ['du coup'] }).fillers).toEqual([]);
   });
 
-  it('finds nothing without a language or with one outside the five', () => {
+  it('finds nothing without a language or with one that has no lexicon', () => {
     expect(findFillers(take, {})).toEqual({ fillers: [], skipped: [] });
-    expect(findFillers(take, { language: 'pt' })).toEqual({ fillers: [], skipped: [] });
+    expect(findFillers(take, { language: 'ko' })).toEqual({ fillers: [], skipped: [] });
+  });
+});
+
+describe('findFillers on sounds that are also words', () => {
+  function found(sentence: string, language = 'en'): string[] {
+    const words = sentence.split(' ').map((text, index) => word(text, index * 0.5, 0.9));
+
+    return findFillers(words, { language }).fillers.map((filler) => filler.text);
+  }
+
+  it.each([
+    ['my shift from, ah, from my roots.', ['ah,']],
+    ['we went to oh to the shop.', ['oh']],
+    ['it was, er, quite good.', ['er,']],
+    ['it was… ah… quite good.', []],
+    ['it was– ah– quite good.', ['ah–']],
+  ])('reads "%s"', (sentence, expected) => {
+    expect(found(sentence)).toEqual(expected);
+  });
+
+  it.each([
+    'Ah, I see what you mean.',
+    'That is it. Ah, I see.',
+    'Really? Oh, really.',
+    'He said ah and left.',
+    'So he said, oh, never mind.',
+    'Are you there? Eh? Are you?',
+    'That is good, eh?',
+    'Ah',
+  ])('keeps the reaction in "%s"', (sentence) => {
+    expect(found(sentence)).toEqual([]);
+  });
+
+  it('keeps German "er", a pronoun, even between repeated words', () => {
+    expect(found('dass, er, dass er kommt.', 'de')).toEqual([]);
+  });
+
+  it.each([
+    ['es', 'Está bien, ¿eh? Vamos.'],
+    ['es', '¿Eh? No te oigo.'],
+    ['es', 'Está muy bien, eh, ¿no?', 'eh,'],
+    ['pt', 'Hã? Não ouvi.'],
+    ['pt', 'Você vem, hã? Vamos.'],
+    ['pt', 'Eu acho que, ahn, vou.', 'ahn,'],
+    ['ru', 'Буква эм стоит первой.'],
+    ['ru', 'Я думаю, эм, что да.', 'эм,'],
+    ['uk', 'Літера ем стоїть першою.'],
+    ['uk', 'Я думаю, ем, що так.', 'ем,'],
+  ])('reads %s "%s" by its context', (language, sentence, ...cut) => {
+    expect(found(sentence, language)).toEqual(cut);
+  });
+
+  it('keeps a hesitation sound that is asked back', () => {
+    expect(found('You did what? Hmm? Tell me.')).toEqual([]);
+    expect(found('I think, hmm, yes.')).toEqual(['hmm,']);
+  });
+
+  it('marks what only the context tells, with the word it interrupts', () => {
+    const { fillers } = findFillers([word('from,', 0), word('ah,', 1), word('from', 2)], { language: 'en' });
+
+    expect(fillers).toEqual([
+      {
+        text: 'ah,',
+        start: 1,
+        end: 1.3,
+        context: true,
+        repeated: [
+          { start: 0, end: 0.3 },
+          { start: 2, end: 2.3 },
+        ],
+      },
+    ]);
+    expect(findFillers([word('so', 0), word('um,', 1)], { language: 'en' }).fillers[0]).not.toHaveProperty('context');
   });
 });

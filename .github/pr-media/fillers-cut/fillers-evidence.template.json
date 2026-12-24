@@ -1,0 +1,1757 @@
+{
+  "meta": {
+    "name": "Fillers evidence"
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "intro",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 2.6
+      },
+      "inputs": [
+        {
+          "name": "intro_copy",
+          "type": "html",
+          "html": "<div class=\"page\"><div class=\"big\">CUT THE UH AND UM</div><div class=\"sub\">One real interview, twice. First as spoken.</div></div>",
+          "css": ".page { display: flex; flex-direction: column; justify-content: center; width: 1120px; height: 560px; color: #F5F3F7 } .big { display: flex; font: 600 96px Oswald } .rose { color: #FF8AAE } .sub { display: flex; margin-top: 22px; font: 400 38px Rubik; color: #F5F3F7 } .small { display: flex; margin-top: 14px; font: 400 30px Rubik; color: #A9A6B4 }",
+          "width": 1120,
+          "height": 560,
+          "options": {
+            "position": "80:80",
+            "motion": {
+              "type": "fade",
+              "duration": 0.3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "before",
+      "type": "video",
+      "options": {
+        "videoUrl": "before.mp4",
+        "clip": {
+          "from": 0,
+          "to": 31.1
+        },
+        "duration": 31.1,
+        "muteSection": false
+      },
+      "filters": [
+        {
+          "type": "scale",
+          "values": {
+            "w": 992,
+            "h": 558
+          }
+        },
+        {
+          "type": "pad",
+          "values": {
+            "width": 1280,
+            "height": 720,
+            "x": 24,
+            "y": 24,
+            "color": "#141416"
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "b_bar",
+          "type": "html",
+          "html": "<div class=\"bar\"></div>",
+          "css": ".bar { display: flex; width: 1232px; height: 34px; background: #2C2B34 }",
+          "width": 1232,
+          "height": 34,
+          "options": {
+            "position": "24:630"
+          }
+        },
+        {
+          "name": "b_fill",
+          "type": "html",
+          "html": "<div class=\"fill\"></div>",
+          "css": ".fill { display: flex; width: 1232px; height: 34px; background: #7C83FD }",
+          "width": 1232,
+          "height": 34,
+          "options": {
+            "position": "24:630",
+            "clip": {
+              "x": 24,
+              "y": 630,
+              "w": 1232,
+              "h": 34
+            },
+            "animate": {
+              "x": [
+                {
+                  "t": 0,
+                  "v": -1208,
+                  "ease": "linear"
+                },
+                {
+                  "t": 31.1,
+                  "v": 24,
+                  "ease": "linear"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_marks",
+          "type": "html",
+          "html": "<div class=\"row\"><div class=\"notch\" style=\"left: 145px; width: 27px\"></div><div class=\"word\" style=\"left: 129px\">uh</div><div class=\"notch\" style=\"left: 332px; width: 10px\"></div><div class=\"word\" style=\"left: 307px\">um</div><div class=\"notch\" style=\"left: 406px; width: 10px\"></div><div class=\"word\" style=\"left: 381px\">uh</div><div class=\"notch\" style=\"left: 621px; width: 12px\"></div><div class=\"word\" style=\"left: 597px\">um</div><div class=\"notch\" style=\"left: 690px; width: 19px\"></div><div class=\"word\" style=\"left: 670px\">uh</div><div class=\"notch\" style=\"left: 775px; width: 13px\"></div><div class=\"word\" style=\"left: 752px\">um</div><div class=\"notch\" style=\"left: 1108px; width: 10px\"></div><div class=\"word\" style=\"left: 1083px\">um</div></div>",
+          "css": ".row { display: flex; position: relative; width: 1280px; height: 80px } .notch { display: flex; position: absolute; top: 0; height: 34px; background: #8E5468 } .word { display: flex; justify-content: center; position: absolute; top: 40px; width: 60px; color: #FF8AAE; font: 600 26px Rubik }",
+          "width": 1280,
+          "height": 80,
+          "options": {
+            "position": "0:630"
+          }
+        },
+        {
+          "name": "b_lit_1",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 27px; height: 34px; background: #FF8AAE }",
+          "width": 27,
+          "height": 34,
+          "options": {
+            "position": "145:630",
+            "start": 3.05
+          }
+        },
+        {
+          "name": "b_lit_2",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "332:630",
+            "start": 7.78
+          }
+        },
+        {
+          "name": "b_lit_3",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "406:630",
+            "start": 9.64
+          }
+        },
+        {
+          "name": "b_lit_4",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 12px; height: 34px; background: #FF8AAE }",
+          "width": 12,
+          "height": 34,
+          "options": {
+            "position": "621:630",
+            "start": 15.06
+          }
+        },
+        {
+          "name": "b_lit_5",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 19px; height: 34px; background: #FF8AAE }",
+          "width": 19,
+          "height": 34,
+          "options": {
+            "position": "690:630",
+            "start": 16.81
+          }
+        },
+        {
+          "name": "b_lit_6",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 13px; height: 34px; background: #FF8AAE }",
+          "width": 13,
+          "height": 34,
+          "options": {
+            "position": "775:630",
+            "start": 18.97
+          }
+        },
+        {
+          "name": "b_lit_7",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "1108:630",
+            "start": 27.37
+          }
+        },
+        {
+          "name": "b_head",
+          "type": "html",
+          "html": "<div class=\"head\"></div>",
+          "css": ".head { display: flex; width: 6px; height: 54px; border-radius: 3px; background: #F5F3F7 }",
+          "width": 6,
+          "height": 54,
+          "options": {
+            "position": "24:620",
+            "animate": {
+              "x": [
+                {
+                  "t": 0,
+                  "v": 21,
+                  "ease": "linear"
+                },
+                {
+                  "t": 31.1,
+                  "v": 1253,
+                  "ease": "linear"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_1",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“uh”</div><div class=\"time\">0.69 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 3.05,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 3.05,
+                  "v": 0.8
+                },
+                {
+                  "t": 3.3,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 3.05,
+                  "v": 0
+                },
+                {
+                  "t": 3.13,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_2",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“um”</div><div class=\"time\">0.25 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 7.78,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 7.78,
+                  "v": 0.8
+                },
+                {
+                  "t": 8.03,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 7.78,
+                  "v": 0
+                },
+                {
+                  "t": 7.86,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_3",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“uh”</div><div class=\"time\">0.18 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 9.64,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 9.64,
+                  "v": 0.8
+                },
+                {
+                  "t": 9.89,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 9.64,
+                  "v": 0
+                },
+                {
+                  "t": 9.72,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_4",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“um”</div><div class=\"time\">0.31 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 15.06,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 15.06,
+                  "v": 0.8
+                },
+                {
+                  "t": 15.31,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 15.06,
+                  "v": 0
+                },
+                {
+                  "t": 15.14,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_5",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“uh”</div><div class=\"time\">0.47 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 16.81,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 16.81,
+                  "v": 0.8
+                },
+                {
+                  "t": 17.06,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 16.81,
+                  "v": 0
+                },
+                {
+                  "t": 16.89,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_6",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“um”</div><div class=\"time\">0.32 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 18.97,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 18.97,
+                  "v": 0.8
+                },
+                {
+                  "t": 19.22,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 18.97,
+                  "v": 0
+                },
+                {
+                  "t": 19.05,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_card_7",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">“um”</div><div class=\"time\">0.12 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #141416; border: 4px solid #FF8AAE; color: #F5F3F7 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 27.37,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 27.37,
+                  "v": 0.8
+                },
+                {
+                  "t": 27.62,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 27.37,
+                  "v": 0
+                },
+                {
+                  "t": 27.45,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "b_panel_0",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">0.00 s</div><div class=\"count\">0 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "duration": 3.05
+          }
+        },
+        {
+          "name": "b_panel_1",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">0.69 s</div><div class=\"count\">1 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 3.05,
+            "duration": 4.73
+          }
+        },
+        {
+          "name": "b_panel_2",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">0.94 s</div><div class=\"count\">2 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 7.78,
+            "duration": 1.86
+          }
+        },
+        {
+          "name": "b_panel_3",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">1.12 s</div><div class=\"count\">3 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 9.64,
+            "duration": 5.42
+          }
+        },
+        {
+          "name": "b_panel_4",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">1.43 s</div><div class=\"count\">4 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 15.06,
+            "duration": 1.75
+          }
+        },
+        {
+          "name": "b_panel_5",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">1.90 s</div><div class=\"count\">5 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 16.81,
+            "duration": 2.16
+          }
+        },
+        {
+          "name": "b_panel_6",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">2.22 s</div><div class=\"count\">6 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 18.97,
+            "duration": 8.4
+          }
+        },
+        {
+          "name": "b_panel_7",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">AS SPOKEN</div><div class=\"lead\">uh and um</div><div class=\"value\">2.34 s</div><div class=\"count\">7 of 7 heard</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 27.37,
+            "duration": 3.73
+          }
+        },
+        {
+          "name": "logo",
+          "type": "image",
+          "url": "pictures/leclap.png",
+          "options": {
+            "position": "1036:510",
+            "scale": "72:72"
+          }
+        },
+        {
+          "name": "brand",
+          "type": "html",
+          "html": "<div class=\"brand\">LeClap</div>",
+          "css": ".brand { display: flex; align-items: center; width: 150px; height: 72px; font: 600 32px Oswald; color: #F5F3F7 }",
+          "width": 150,
+          "height": 72,
+          "options": {
+            "position": "1118:510"
+          }
+        }
+      ],
+      "graphics": []
+    },
+    {
+      "name": "turn",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 2.2
+      },
+      "inputs": [
+        {
+          "name": "turn_copy",
+          "type": "html",
+          "html": "<div class=\"page\"><div class=\"big\">SAME TAKE, 7 CUTS</div><div class=\"sub\">trimSilence.fillers is on. Every join is marked.</div></div>",
+          "css": ".page { display: flex; flex-direction: column; justify-content: center; width: 1120px; height: 560px; color: #F5F3F7 } .big { display: flex; font: 600 96px Oswald } .rose { color: #FF8AAE } .sub { display: flex; margin-top: 22px; font: 400 38px Rubik; color: #F5F3F7 } .small { display: flex; margin-top: 14px; font: 400 30px Rubik; color: #A9A6B4 }",
+          "width": 1120,
+          "height": 560,
+          "options": {
+            "position": "80:80",
+            "motion": {
+              "type": "fade",
+              "duration": 0.3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "after",
+      "type": "video",
+      "options": {
+        "videoUrl": "after.mp4",
+        "clip": {
+          "from": 0,
+          "to": 28.76
+        },
+        "duration": 28.76,
+        "muteSection": false
+      },
+      "filters": [
+        {
+          "type": "scale",
+          "values": {
+            "w": 992,
+            "h": 558
+          }
+        },
+        {
+          "type": "pad",
+          "values": {
+            "width": 1280,
+            "height": 720,
+            "x": 24,
+            "y": 24,
+            "color": "#141416"
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "a_bar",
+          "type": "html",
+          "html": "<div class=\"bar\"></div>",
+          "css": ".bar { display: flex; width: 1232px; height: 34px; background: #2C2B34 }",
+          "width": 1232,
+          "height": 34,
+          "options": {
+            "position": "24:630"
+          }
+        },
+        {
+          "name": "a_fill",
+          "type": "html",
+          "html": "<div class=\"fill\"></div>",
+          "css": ".fill { display: flex; width: 1232px; height: 34px; background: #7C83FD }",
+          "width": 1232,
+          "height": 34,
+          "options": {
+            "position": "24:630",
+            "clip": {
+              "x": 24,
+              "y": 630,
+              "w": 1232,
+              "h": 34
+            },
+            "animate": {
+              "x": [
+                {
+                  "t": 0,
+                  "v": -1208,
+                  "ease": "linear"
+                },
+                {
+                  "t": 3.017,
+                  "v": -1087,
+                  "ease": "linear"
+                },
+                {
+                  "t": 3.05,
+                  "v": -1060,
+                  "ease": "linear"
+                },
+                {
+                  "t": 7.057,
+                  "v": -900,
+                  "ease": "linear"
+                },
+                {
+                  "t": 7.09,
+                  "v": -890,
+                  "ease": "linear"
+                },
+                {
+                  "t": 8.667,
+                  "v": -826,
+                  "ease": "linear"
+                },
+                {
+                  "t": 8.7,
+                  "v": -819,
+                  "ease": "linear"
+                },
+                {
+                  "t": 13.907,
+                  "v": -611,
+                  "ease": "linear"
+                },
+                {
+                  "t": 13.94,
+                  "v": -599,
+                  "ease": "linear"
+                },
+                {
+                  "t": 15.347,
+                  "v": -542,
+                  "ease": "linear"
+                },
+                {
+                  "t": 15.38,
+                  "v": -523,
+                  "ease": "linear"
+                },
+                {
+                  "t": 17.037,
+                  "v": -457,
+                  "ease": "linear"
+                },
+                {
+                  "t": 17.07,
+                  "v": -444,
+                  "ease": "linear"
+                },
+                {
+                  "t": 25.117,
+                  "v": -124,
+                  "ease": "linear"
+                },
+                {
+                  "t": 25.15,
+                  "v": -119,
+                  "ease": "linear"
+                },
+                {
+                  "t": 28.76,
+                  "v": 24,
+                  "ease": "linear"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_marks",
+          "type": "html",
+          "html": "<div class=\"row\"><div class=\"notch\" style=\"left: 145px; width: 27px\"></div><div class=\"word\" style=\"left: 129px\">uh</div><div class=\"notch\" style=\"left: 332px; width: 10px\"></div><div class=\"word\" style=\"left: 307px\">um</div><div class=\"notch\" style=\"left: 406px; width: 10px\"></div><div class=\"word\" style=\"left: 381px\">uh</div><div class=\"notch\" style=\"left: 621px; width: 12px\"></div><div class=\"word\" style=\"left: 597px\">um</div><div class=\"notch\" style=\"left: 690px; width: 19px\"></div><div class=\"word\" style=\"left: 670px\">uh</div><div class=\"notch\" style=\"left: 775px; width: 13px\"></div><div class=\"word\" style=\"left: 752px\">um</div><div class=\"notch\" style=\"left: 1108px; width: 10px\"></div><div class=\"word\" style=\"left: 1083px\">um</div></div>",
+          "css": ".row { display: flex; position: relative; width: 1280px; height: 80px } .notch { display: flex; position: absolute; top: 0; height: 34px; background: #141416; border: 2px solid #FF8AAE } .word { display: flex; justify-content: center; position: absolute; top: 40px; width: 60px; color: #FF8AAE; font: 600 26px Rubik }",
+          "width": 1280,
+          "height": 80,
+          "options": {
+            "position": "0:630"
+          }
+        },
+        {
+          "name": "a_piece_1",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 27px; height: 34px; background: #FF8AAE }",
+          "width": 27,
+          "height": 34,
+          "options": {
+            "position": "145:630",
+            "duration": 3.75,
+            "animate": {
+              "y": [
+                {
+                  "t": 3.05,
+                  "v": "+0"
+                },
+                {
+                  "t": 3.65,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 3.017,
+                  "v": 0.55
+                },
+                {
+                  "t": 3.05,
+                  "v": 1
+                },
+                {
+                  "t": 3.35,
+                  "v": 1
+                },
+                {
+                  "t": 3.65,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_2",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "332:630",
+            "duration": 7.79,
+            "animate": {
+              "y": [
+                {
+                  "t": 7.09,
+                  "v": "+0"
+                },
+                {
+                  "t": 7.69,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 7.057,
+                  "v": 0.55
+                },
+                {
+                  "t": 7.09,
+                  "v": 1
+                },
+                {
+                  "t": 7.39,
+                  "v": 1
+                },
+                {
+                  "t": 7.69,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_3",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "406:630",
+            "duration": 9.4,
+            "animate": {
+              "y": [
+                {
+                  "t": 8.7,
+                  "v": "+0"
+                },
+                {
+                  "t": 9.3,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 8.667,
+                  "v": 0.55
+                },
+                {
+                  "t": 8.7,
+                  "v": 1
+                },
+                {
+                  "t": 9,
+                  "v": 1
+                },
+                {
+                  "t": 9.3,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_4",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 12px; height: 34px; background: #FF8AAE }",
+          "width": 12,
+          "height": 34,
+          "options": {
+            "position": "621:630",
+            "duration": 14.64,
+            "animate": {
+              "y": [
+                {
+                  "t": 13.94,
+                  "v": "+0"
+                },
+                {
+                  "t": 14.54,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 13.907,
+                  "v": 0.55
+                },
+                {
+                  "t": 13.94,
+                  "v": 1
+                },
+                {
+                  "t": 14.24,
+                  "v": 1
+                },
+                {
+                  "t": 14.54,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_5",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 19px; height: 34px; background: #FF8AAE }",
+          "width": 19,
+          "height": 34,
+          "options": {
+            "position": "690:630",
+            "duration": 16.08,
+            "animate": {
+              "y": [
+                {
+                  "t": 15.38,
+                  "v": "+0"
+                },
+                {
+                  "t": 15.98,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 15.347,
+                  "v": 0.55
+                },
+                {
+                  "t": 15.38,
+                  "v": 1
+                },
+                {
+                  "t": 15.68,
+                  "v": 1
+                },
+                {
+                  "t": 15.98,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_6",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 13px; height: 34px; background: #FF8AAE }",
+          "width": 13,
+          "height": 34,
+          "options": {
+            "position": "775:630",
+            "duration": 17.77,
+            "animate": {
+              "y": [
+                {
+                  "t": 17.07,
+                  "v": "+0"
+                },
+                {
+                  "t": 17.67,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 17.037,
+                  "v": 0.55
+                },
+                {
+                  "t": 17.07,
+                  "v": 1
+                },
+                {
+                  "t": 17.37,
+                  "v": 1
+                },
+                {
+                  "t": 17.67,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_piece_7",
+          "type": "html",
+          "html": "<div class=\"piece\"></div>",
+          "css": ".piece { display: flex; width: 10px; height: 34px; background: #FF8AAE }",
+          "width": 10,
+          "height": 34,
+          "options": {
+            "position": "1108:630",
+            "duration": 25.85,
+            "animate": {
+              "y": [
+                {
+                  "t": 25.15,
+                  "v": "+0"
+                },
+                {
+                  "t": 25.75,
+                  "v": "-44",
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0.55
+                },
+                {
+                  "t": 25.117,
+                  "v": 0.55
+                },
+                {
+                  "t": 25.15,
+                  "v": 1
+                },
+                {
+                  "t": 25.45,
+                  "v": 1
+                },
+                {
+                  "t": 25.75,
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_head",
+          "type": "html",
+          "html": "<div class=\"head\"></div>",
+          "css": ".head { display: flex; width: 6px; height: 54px; border-radius: 3px; background: #F5F3F7 }",
+          "width": 6,
+          "height": 54,
+          "options": {
+            "position": "24:620",
+            "animate": {
+              "x": [
+                {
+                  "t": 0,
+                  "v": 21,
+                  "ease": "linear"
+                },
+                {
+                  "t": 3.017,
+                  "v": 142,
+                  "ease": "linear"
+                },
+                {
+                  "t": 3.05,
+                  "v": 169,
+                  "ease": "linear"
+                },
+                {
+                  "t": 7.057,
+                  "v": 329,
+                  "ease": "linear"
+                },
+                {
+                  "t": 7.09,
+                  "v": 339,
+                  "ease": "linear"
+                },
+                {
+                  "t": 8.667,
+                  "v": 403,
+                  "ease": "linear"
+                },
+                {
+                  "t": 8.7,
+                  "v": 410,
+                  "ease": "linear"
+                },
+                {
+                  "t": 13.907,
+                  "v": 618,
+                  "ease": "linear"
+                },
+                {
+                  "t": 13.94,
+                  "v": 630,
+                  "ease": "linear"
+                },
+                {
+                  "t": 15.347,
+                  "v": 687,
+                  "ease": "linear"
+                },
+                {
+                  "t": 15.38,
+                  "v": 706,
+                  "ease": "linear"
+                },
+                {
+                  "t": 17.037,
+                  "v": 772,
+                  "ease": "linear"
+                },
+                {
+                  "t": 17.07,
+                  "v": 785,
+                  "ease": "linear"
+                },
+                {
+                  "t": 25.117,
+                  "v": 1105,
+                  "ease": "linear"
+                },
+                {
+                  "t": 25.15,
+                  "v": 1110,
+                  "ease": "linear"
+                },
+                {
+                  "t": 28.76,
+                  "v": 1253,
+                  "ease": "linear"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_1",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “uh”</div><div class=\"time\">−0.69 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 3.05,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 3.05,
+                  "v": 0.8
+                },
+                {
+                  "t": 3.3,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 3.05,
+                  "v": 0
+                },
+                {
+                  "t": 3.13,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_2",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “um”</div><div class=\"time\">−0.25 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 7.09,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 7.09,
+                  "v": 0.8
+                },
+                {
+                  "t": 7.34,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 7.09,
+                  "v": 0
+                },
+                {
+                  "t": 7.17,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_3",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “uh”</div><div class=\"time\">−0.18 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 8.7,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 8.7,
+                  "v": 0.8
+                },
+                {
+                  "t": 8.95,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 8.7,
+                  "v": 0
+                },
+                {
+                  "t": 8.78,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_4",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “um”</div><div class=\"time\">−0.31 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 13.94,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 13.94,
+                  "v": 0.8
+                },
+                {
+                  "t": 14.19,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 13.94,
+                  "v": 0
+                },
+                {
+                  "t": 14.02,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_5",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “uh”</div><div class=\"time\">−0.47 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 15.38,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 15.38,
+                  "v": 0.8
+                },
+                {
+                  "t": 15.63,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 15.38,
+                  "v": 0
+                },
+                {
+                  "t": 15.46,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_6",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “um”</div><div class=\"time\">−0.32 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 17.07,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 17.07,
+                  "v": 0.8
+                },
+                {
+                  "t": 17.32,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 17.07,
+                  "v": 0
+                },
+                {
+                  "t": 17.15,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_card_7",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"what\">CUT “um”</div><div class=\"time\">−0.12 s</div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; width: 236px; height: 124px; border-radius: 14px; background: #FF8AAE; color: #141416 } .what { display: flex; font: 700 40px Rubik } .time { display: flex; font: 600 38px Rubik }",
+          "width": 236,
+          "height": 124,
+          "options": {
+            "position": "52:52",
+            "start": 25.15,
+            "duration": 1.05,
+            "animate": {
+              "scale": [
+                {
+                  "t": 25.15,
+                  "v": 0.8
+                },
+                {
+                  "t": 25.4,
+                  "v": 1,
+                  "ease": "ease-out-back"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 25.15,
+                  "v": 0
+                },
+                {
+                  "t": 25.23,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "a_panel_0",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">0.00 s</div><div class=\"count\">0 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "duration": 3.05
+          }
+        },
+        {
+          "name": "a_panel_1",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−0.69 s</div><div class=\"count\">1 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 3.05,
+            "duration": 4.04
+          }
+        },
+        {
+          "name": "a_panel_2",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−0.94 s</div><div class=\"count\">2 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 7.09,
+            "duration": 1.61
+          }
+        },
+        {
+          "name": "a_panel_3",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−1.12 s</div><div class=\"count\">3 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 8.7,
+            "duration": 5.24
+          }
+        },
+        {
+          "name": "a_panel_4",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−1.43 s</div><div class=\"count\">4 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 13.94,
+            "duration": 1.44
+          }
+        },
+        {
+          "name": "a_panel_5",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−1.90 s</div><div class=\"count\">5 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 15.38,
+            "duration": 1.69
+          }
+        },
+        {
+          "name": "a_panel_6",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−2.22 s</div><div class=\"count\">6 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 17.07,
+            "duration": 8.08
+          }
+        },
+        {
+          "name": "a_panel_7",
+          "type": "html",
+          "html": "<div class=\"panel\"><div class=\"title\">CUT</div><div class=\"lead\">removed</div><div class=\"value\">−2.34 s</div><div class=\"count\">7 of 7 cuts</div></div>",
+          "css": ".panel { display: flex; flex-direction: column; width: 230px; height: 400px } .title { display: flex; font: 600 46px Oswald; color: #F5F3F7 } .lead { display: flex; margin-top: 90px; font: 500 28px Rubik; color: #A9A6B4 } .value { display: flex; margin-top: 4px; font: 700 54px Rubik; color: #FF8AAE } .count { display: flex; margin-top: 8px; font: 500 28px Rubik; color: #F5F3F7 }",
+          "width": 230,
+          "height": 400,
+          "options": {
+            "position": "1036:40",
+            "start": 25.15,
+            "duration": 3.61
+          }
+        },
+        {
+          "name": "logo",
+          "type": "image",
+          "url": "pictures/leclap.png",
+          "options": {
+            "position": "1036:510",
+            "scale": "72:72"
+          }
+        },
+        {
+          "name": "brand",
+          "type": "html",
+          "html": "<div class=\"brand\">LeClap</div>",
+          "css": ".brand { display: flex; align-items: center; width: 150px; height: 72px; font: 600 32px Oswald; color: #F5F3F7 }",
+          "width": 150,
+          "height": 72,
+          "options": {
+            "position": "1118:510"
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "frame",
+          "at": 3.05,
+          "duration": 0.12,
+          "until": 3.95,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 7.09,
+          "duration": 0.12,
+          "until": 7.99,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 8.7,
+          "duration": 0.12,
+          "until": 9.6,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 13.94,
+          "duration": 0.12,
+          "until": 14.84,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 15.38,
+          "duration": 0.12,
+          "until": 16.28,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 17.07,
+          "duration": 0.12,
+          "until": 17.97,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        },
+        {
+          "type": "frame",
+          "at": 25.15,
+          "duration": 0.12,
+          "until": 26.05,
+          "target": {
+            "x": 24,
+            "y": 24,
+            "w": 992,
+            "h": 558
+          },
+          "clearance": 0,
+          "thickness": 10,
+          "radius": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "color": "#FF8AAE",
+          "contrast": "none",
+          "above": true
+        }
+      ]
+    },
+    {
+      "name": "credits",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 5.5
+      },
+      "inputs": [
+        {
+          "name": "credits_copy",
+          "type": "html",
+          "html": "<div class=\"page\"><div class=\"big rose\">−2.34 s</div><div class=\"sub\">7 of the “uh” and “um” removed, picture and sound</div><div class=\"small\" style=\"margin-top: 70px\">Footage: “David Korten, The Green Interview”, The Green Interview, CC BY 3.0</div><div class=\"small\">Changes: excerpt, hesitations cut with LeClap, captions and marks added</div><div class=\"small\">commons.wikimedia.org/wiki/File:David_Korten,_The_Green_Interview.webm</div><div class=\"small\">The people shown are not affiliated with LeClap.</div></div>",
+          "css": ".page { display: flex; flex-direction: column; justify-content: center; width: 1120px; height: 560px; color: #F5F3F7 } .big { display: flex; font: 600 96px Oswald } .rose { color: #FF8AAE } .sub { display: flex; margin-top: 22px; font: 400 38px Rubik; color: #F5F3F7 } .small { display: flex; margin-top: 14px; font: 400 30px Rubik; color: #A9A6B4 }",
+          "width": 1120,
+          "height": 560,
+          "options": {
+            "position": "80:80",
+            "motion": {
+              "type": "fade",
+              "duration": 0.3
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

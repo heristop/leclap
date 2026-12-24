@@ -2,27 +2,16 @@
 // -50 dBFS), short dips bridged and clicks dropped. A coarse voice-activity map, enough to tell where
 // speech starts and where it resumes after a pause. Pure and deterministic.
 
-const FRAME_SECONDS = 0.02;
+import { frameLevels } from '../footage/sound-levels';
+
+/** Seconds of signal behind each level `voicedSpans` reads. */
+export const SPAN_FRAME_SECONDS = 0.02;
 const RELATIVE_DB = 30;
 const FLOOR_DB = -50;
 /** Gaps shorter than this are breaths inside a phrase, not pauses. */
 const BRIDGE_SECONDS = 0.12;
 /** Spans shorter than this are clicks. */
 const MIN_SPAN_SECONDS = 0.06;
-
-function frameLevels(samples: Float32Array, frame: number): number[] {
-  const levels: number[] = [];
-
-  for (let start = 0; start + frame <= samples.length; start += frame) {
-    let energy = 0;
-
-    for (let index = start; index < start + frame; index++) energy += samples[index] * samples[index];
-
-    levels.push(10 * Math.log10(energy / frame + 1e-12));
-  }
-
-  return levels;
-}
 
 function voicedRuns(levels: readonly number[], threshold: number): Array<[number, number]> {
   const runs: Array<[number, number]> = [];
@@ -46,7 +35,7 @@ function bridged(runs: Array<[number, number]>): Array<[number, number]> {
   for (const run of runs) {
     const last = merged.at(-1);
 
-    if (last && (run[0] - last[1]) * FRAME_SECONDS < BRIDGE_SECONDS) last[1] = run[1];
+    if (last && (run[0] - last[1]) * SPAN_FRAME_SECONDS < BRIDGE_SECONDS) last[1] = run[1];
 
     if (!last || last[1] !== run[1]) merged.push([...run]);
   }
@@ -63,10 +52,8 @@ function loudest(levels: readonly number[]): number {
   return peak;
 }
 
-/** [start, end] seconds of each voiced stretch. */
-export function speechSpans(samples: Float32Array, sampleRate: number): Array<[number, number]> {
-  const frame = Math.max(1, Math.round(sampleRate * FRAME_SECONDS));
-  const levels = frameLevels(samples, frame);
+/** [start, end] seconds of each voiced stretch, from the level of each 20 ms of the signal. */
+export function voicedSpans(levels: readonly number[]): Array<[number, number]> {
   const peak = loudest(levels);
 
   if (peak <= FLOOR_DB) return [];
@@ -74,6 +61,14 @@ export function speechSpans(samples: Float32Array, sampleRate: number): Array<[n
   const threshold = Math.max(FLOOR_DB, peak - RELATIVE_DB);
 
   return bridged(voicedRuns(levels, threshold))
-    .filter(([start, end]) => (end - start) * FRAME_SECONDS >= MIN_SPAN_SECONDS)
-    .map(([start, end]) => [Number((start * FRAME_SECONDS).toFixed(3)), Number((end * FRAME_SECONDS).toFixed(3))]);
+    .filter(([start, end]) => (end - start) * SPAN_FRAME_SECONDS >= MIN_SPAN_SECONDS)
+    .map(([start, end]) => [
+      Number((start * SPAN_FRAME_SECONDS).toFixed(3)),
+      Number((end * SPAN_FRAME_SECONDS).toFixed(3)),
+    ]);
+}
+
+/** The voiced stretches of a mono signal. */
+export function speechSpans(samples: Float32Array, sampleRate: number): Array<[number, number]> {
+  return voicedSpans(frameLevels(samples, sampleRate, SPAN_FRAME_SECONDS));
 }

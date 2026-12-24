@@ -1,6 +1,7 @@
 import { defineCommand } from 'citty';
 import pc from 'picocolors';
 import { FFmpegDetector } from 'ffmpeg-video-composer';
+import { whisperReport } from '../diagnose-whisper.js';
 import { fail, hint, step } from '../ui.js';
 import { wordmark, statusRow, ok, dot } from '../theme.js';
 import { capabilityFixes, capabilityReport, capabilityRow } from '../diagnose-capabilities.js';
@@ -57,6 +58,10 @@ async function runHuman(): Promise<void> {
     )
   );
   console.log(capabilityRow(capabilities));
+
+  const whisper = await whisperReport();
+
+  console.log(whisper.row);
   console.log('');
 
   // The engine prefixes recommendations with decorative emoji; strip a leading symbol so they sit
@@ -64,6 +69,7 @@ async function runHuman(): Promise<void> {
   const suggestions = [
     ...report.recommendations.map((rec) => rec.replace(/^[^\p{L}\p{N}]+/u, '')),
     ...capabilityFixes(capabilities),
+    ...whisper.fixes,
   ];
 
   if (suggestions.length > 0) {

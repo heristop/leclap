@@ -5,8 +5,11 @@
 // requests when the build has zscale/tonemap (director/footage-plan.ts). Pure: same plan, same graph.
 
 import type { KeepRange } from '@/core/types';
+import { pictureClock, STEADY_CLOCK } from '@/core/audio/steady-clock';
+import DefaultConfig from '@/core/default.config';
 import { TONEMAP_CHAIN } from '@/core/footage/analyzer';
 import { cutawayAudio, cutawayVideo, type FootageLegs as Legs, type ResolvedCutaway } from './cutaway-graph';
+import { joinedLegs, sharedReads, SOUND, type Kind } from './join-graph';
 
 export type { ResolvedCutaway } from './cutaway-graph';
 
@@ -21,6 +24,16 @@ export interface FootageGraphInput {
   /** The main audio pad (`0:a`, `2:a`), or null when the clip has none (silence is generated). */
   audioIn: string | null;
   keep?: KeepRange[];
+  /**
+   * Seconds of equal-power crossfade at every join of the audio. Each leg reads half of it past the cut
+   * (the cut sits in a dip, so it is room tone) and acrossfade overlaps the legs by it: the audio lasts exactly
+   * the kept seconds, and the join never drops below the room tone the way a fade through zero does.
+   */
+  joinFade?: number;
+  /** Frames of the picture blended at each join, 0 for a hard cut (core/footage/soft-joins.ts). */
+  dissolve?: number[];
+  /** Output frame rate, the grid the picture legs are cut on. */
+  fps?: number;
   tonemap?: boolean;
   cutaways: ResolvedCutaway[];
   /** Output frame `W:H`; the main clip is framed to it before a cutaway composites over it. */
@@ -46,28 +59,61 @@ function silence(format: FootageAudioFormat, seconds?: number): string {
   return `anullsrc=r=${format.sampleRate}:cl=${format.channelLayout}${trim}`;
 }
 
-// Kept windows: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
-function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
-  const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
-  const withAudio = input.audioIn !== null;
-  // One window feeds the edited legs directly; several get numbered legs and a concat.
-  function label(i: number, kind: 'v' | 'a'): string {
-    return keep.length === 1 ? `fk${kind}` : `fk${i}${kind}`;
+// Hard joins cut the picture by the second: each window is joined with its own sound, which sets it right again.
+const PICTURE: Kind = { id: 'v', split: 'split', trim: (from, to) => `trim=start=${from}:end=${to}` };
+
+// The legs of the kept windows of one stream, which is read once, on the clock of the file. One window feeds the edited
+// legs directly; several get numbered legs and a concat.
+function windowNodes(source: string, keep: KeepRange[], kind: Kind): string[] {
+  const reset = kind.id === 'v' ? 'setpts' : 'asetpts';
+
+  function leg([from, to]: KeepRange, out: string): string {
+    return `${kind.trim(from, to)},${reset}=PTS-STARTPTS[${out}]`;
   }
 
-  const nodes = keep.flatMap(([from, to], i) => [
-    `[${input.videoIn}:v]trim=start=${from}:end=${to},setpts=PTS-STARTPTS[${label(i, 'v')}]`,
-    ...(withAudio ? [`[${input.audioIn}]atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS[${label(i, 'a')}]`] : []),
-  ]);
+  if (keep.length === 1) return [`${source},${leg(keep[0], `fk${kind.id}`)}`];
+
+  const { nodes, pads } = sharedReads(source, keep, kind);
+
+  return [...nodes, ...keep.map((window, i) => `${pads[i]}${leg(window, `fk${i}${kind.id}`)}`)];
+}
+
+// Hard joins: one trim/atrim leg per window, joined by a single concat (or used as-is for one window).
+function hardLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
+  const total = keep.reduce((sum, [from, to]) => sum + (to - from), 0);
+  const withAudio = input.audioIn !== null;
+  const picture = `[${input.videoIn}:v]${pictureClock(input.fps ?? DefaultConfig.FPS)}`;
+  const nodes = [
+    ...windowNodes(picture, keep, PICTURE),
+    ...(withAudio ? windowNodes(`[${input.audioIn}]${STEADY_CLOCK}`, keep, SOUND) : []),
+  ];
 
   if (keep.length > 1) {
     const pads = keep.map((_, i) => `[fk${i}v]${withAudio ? `[fk${i}a]` : ''}`).join('');
+
     nodes.push(`${pads}concat=n=${keep.length}:v=1:a=${withAudio ? 1 : 0}[fkv]${withAudio ? '[fka]' : ''}`);
   }
 
   if (!withAudio) nodes.push(`${silence(input.audioFormat, Number(total.toFixed(3)))}[fka]`);
 
   return { nodes, video: 'fkv', audio: 'fka' };
+}
+
+function keepLegs(input: FootageGraphInput, keep: KeepRange[]): Legs {
+  if (input.audioIn !== null && keep.length > 1 && input.joinFade) {
+    const nodes = joinedLegs({
+      videoIn: `${input.videoIn}:v`,
+      audioIn: input.audioIn,
+      keep,
+      fade: input.joinFade,
+      fps: input.fps ?? DefaultConfig.FPS,
+      ...(input.dissolve && { dissolve: input.dissolve }),
+    });
+
+    return { nodes, video: 'fkv', audio: 'fka' };
+  }
+
+  return hardLegs(input, keep);
 }
 
 function sourceLegs(input: FootageGraphInput): Legs {

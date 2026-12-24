@@ -7,6 +7,8 @@ import { fileDigest, transcribeMediaFile, type TranscribeDeps } from '@/services
 import { fillerPrompt } from '@/core/footage/fillers';
 import { whichOnPath } from '@/services/transcribe-node/whisper-detect';
 import { WHISPER_MODELS, whisperCacheDir } from '@/services/transcribe-node/whisper-models';
+import { SPAN_FRAME_SECONDS } from '@/core/audio/speech-spans';
+import { frameLevels } from '@/core/footage/sound-levels';
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'speech');
 const CLIP = path.join(FIXTURES, 'captions-sentence.m4a');
@@ -30,7 +32,7 @@ function fakes(overrides: Partial<TranscribeDeps> = {}): Partial<TranscribeDeps>
     detect: async () => ({ kind: 'whisper-cli', binary: 'whisper-cli' }),
     ensureModel: vi.fn(async () => '/models/ggml-base.bin'),
     extractWav: vi.fn(async () => undefined),
-    decode: async () => ({ samples: voiced(2, 0.3, 1.5), sampleRate: 16000 }),
+    levels: async () => frameLevels(voiced(2, 0.3, 1.5), 16000, SPAN_FRAME_SECONDS),
     runCli: vi.fn(async () => ({
       language: 'en',
       words: [
@@ -77,6 +79,20 @@ describe('transcribeMediaFile', () => {
 
     expect(deps.runCli).toHaveBeenNthCalledWith(1, expect.objectContaining({ prompt: fillerPrompt('fr') }));
     expect(vi.mocked(deps.runCli as TranscribeDeps['runCli']).mock.calls[1][0]).not.toHaveProperty('prompt');
+  });
+
+  it('hears hesitations with the small model, captions with base, unless a model is named', async () => {
+    const deps = fakes();
+
+    await transcribeMediaFile('clip.mp4', { hesitations: 'fr', deps });
+    await transcribeMediaFile('clip.mp4', { deps });
+    await transcribeMediaFile('clip.mp4', { hesitations: 'fr', model: 'tiny', deps });
+
+    expect(vi.mocked(deps.ensureModel as TranscribeDeps['ensureModel']).mock.calls.map(([name]) => name)).toEqual([
+      'small',
+      'base',
+      'tiny',
+    ]);
   });
 
   it('never prompts the phrase-timed FFmpeg filter', async () => {

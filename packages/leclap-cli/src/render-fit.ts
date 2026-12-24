@@ -59,6 +59,9 @@ export async function checkCopy(template: unknown, config: ProjectConfig): Promi
   return [...warnings, ...(await nodeGlyphWarnings(template, options))];
 }
 
+// What `validate` says about the other hosts (browser, on-device): false in a render, which runs on Node.
+const OTHER_HOSTS_ONLY = new Set(['trim_silence_host_only']);
+
 /**
  * The advisories `validate` reports for the template a render is about to compile: the validator's own (the
  * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport or a redact rect past it refuses, any other rect past it
@@ -91,7 +94,7 @@ export async function validationAdvisories(
 
   const geometry = await nodeGeometryWarnings(template as Parameters<typeof nodeGeometryWarnings>[0], { validator });
 
-  return [
+  const found = [
     ...advised,
     ...musicBedAdvisories(fields, project).map(toAdvisory),
     ...captures.warnings.map(toAdvisory),
@@ -99,6 +102,8 @@ export async function validationAdvisories(
     ...geometry,
     ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),
   ];
+
+  return found.filter((advisory) => !OTHER_HOSTS_ONLY.has(advisory.code));
 }
 
 /**

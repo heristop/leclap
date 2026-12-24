@@ -1,10 +1,14 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatFillers, formatPins, transcribe } from '../src/commands/transcribe';
+import { formatFillerPins, formatFillers, formatPins, transcribe } from '../src/commands/transcribe';
 
 const transcribeMediaFileMock = vi.fn();
 const transcribeTemplateMock = vi.fn();
 const findFillersMock = vi.fn();
+const detectMock = vi.fn();
+const gapMock = vi.fn();
+const needsMock = vi.fn();
+const autotrimMock = vi.fn();
 const files = new Map<string, string>();
 
 vi.mock('ffmpeg-video-composer', () => ({
@@ -12,8 +16,17 @@ vi.mock('ffmpeg-video-composer', () => ({
   transcribeTemplate: (...args: unknown[]) => transcribeTemplateMock(...args),
   transcriptSrt: (words: Array<{ text: string }>) =>
     `1\n00:00:00,000 --> 00:00:01,000\n${words.map((w) => w.text).join(' ')}\n`,
-  FILLER_LEXICON: { en: [], fr: [], es: [], de: [], it: [] },
+  FILLER_LANGUAGES: ['en', 'fr'],
+  fillerLanguage: (tag: string) => (['en', 'fr'].includes(tag.slice(0, 2)) ? tag.slice(0, 2) : null),
+  detectSpokenLanguage: (...args: unknown[]) => detectMock(...args),
+  findWhisperGap: (...args: unknown[]) => gapMock(...args),
+  whisperNeeds: (...args: unknown[]) => needsMock(...args),
   findFillers: (...args: unknown[]) => findFillersMock(...args),
+}));
+
+vi.mock('../src/autotrim.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  autotrimVideo: (...args: unknown[]) => autotrimMock(...args),
 }));
 
 vi.mock('node:fs/promises', () => ({
@@ -65,6 +78,10 @@ beforeEach(() => {
   transcribeMediaFileMock.mockReset();
   transcribeTemplateMock.mockReset();
   findFillersMock.mockReset();
+  detectMock.mockReset();
+  gapMock.mockReset().mockResolvedValue(null);
+  needsMock.mockReset().mockReturnValue([]);
+  autotrimMock.mockReset().mockResolvedValue({ lines: ['trimmed'] });
   process.exitCode = undefined;
   delete process.env.LECLAP_WHISPER_DOWNLOAD;
 });
@@ -171,6 +188,32 @@ describe('leclap transcribe <media> --fillers', () => {
     expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', { language: 'fr-CA', hesitations: 'fr' });
   });
 
+  it('detects the language of a bare --fillers and says which', async () => {
+    transcribeMediaFileMock.mockResolvedValue(FR);
+    findFillersMock.mockReturnValue(FOUND);
+    detectMock.mockResolvedValue({ language: 'fr', confidence: 0.97 });
+
+    await run({ input: 'take.m4a', fillers: 'auto' });
+
+    expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', { language: 'fr', hesitations: 'fr' });
+    expect(plain(stderr.join('\n'))).toContain('language detected: fr (confidence 0.97)');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it.each([
+    [{ language: 'fr', confidence: 0.3 }, 'could not be told'],
+    [null, 'could not be told'],
+    [{ language: 'ja', confidence: 0.99 }, 'the speech is in "ja"'],
+  ])('lists nothing when the detection gives %j, and says why', async (detected, message) => {
+    detectMock.mockResolvedValue(detected);
+
+    await run({ input: 'take.m4a', fillers: 'auto' });
+
+    expect(process.exitCode).toBe(1);
+    expect(plain(stderr.join('\n'))).toContain(message);
+    expect(transcribeMediaFileMock).not.toHaveBeenCalled();
+  });
+
   it('adds the hesitations and the skipped ones to --json', async () => {
     transcribeMediaFileMock.mockResolvedValue(FR);
     findFillersMock.mockReturnValue(FOUND);
@@ -181,9 +224,9 @@ describe('leclap transcribe <media> --fillers', () => {
   });
 
   it('rejects a language without a lexicon, and a template', async () => {
-    await run({ input: 'take.m4a', fillers: 'pt' });
+    await run({ input: 'take.m4a', fillers: 'ja' });
     expect(process.exitCode).toBe(1);
-    expect(plain(stderr.join('\n'))).toContain('--fillers must be one of en, fr, es, de, it');
+    expect(plain(stderr.join('\n'))).toContain('knows no hesitation in "ja": use one of en, fr');
 
     process.exitCode = undefined;
     await run({ input: '/work/promo.json', fillers: 'fr' });
@@ -206,7 +249,13 @@ describe('leclap transcribe <template>', () => {
 
   it('pins the template in place, with the clip bindings and section filter', async () => {
     files.set('/work/promo.json', JSON.stringify(template));
-    transcribeTemplateMock.mockResolvedValue({ descriptor: pinned, pins: [PIN], stale: [] });
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: pinned,
+      pins: [PIN],
+      stale: [],
+      fillers: {},
+      fillerWarnings: [],
+    });
 
     await run({
       input: '/work/promo.json',
@@ -231,7 +280,13 @@ describe('leclap transcribe <template>', () => {
 
   it('writes to --out, or prints with --json', async () => {
     files.set('/work/promo.json', JSON.stringify(template));
-    transcribeTemplateMock.mockResolvedValue({ descriptor: pinned, pins: [PIN], stale: [] });
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: pinned,
+      pins: [PIN],
+      stale: [],
+      fillers: {},
+      fillerWarnings: [],
+    });
 
     await run({ input: '/work/promo.json', out: '/work/pinned.json' });
     expect(JSON.parse(files.get('/work/pinned.json') as string)).toEqual(pinned);
@@ -246,6 +301,8 @@ describe('leclap transcribe <template>', () => {
     transcribeTemplateMock.mockResolvedValue({
       descriptor: pinned,
       pins: [],
+      fillers: {},
+      fillerWarnings: [],
       stale: [{ code: 'transcript_stale', message: 'Section "talk": stale', hint: 'Re-transcribe with --force' }],
     });
 
@@ -258,10 +315,106 @@ describe('leclap transcribe <template>', () => {
   });
 });
 
+describe('formatFillerPins', () => {
+  const record = {
+    from: 'take',
+    engine: 'whisper.cpp',
+    model: 'base',
+    language: 'fr',
+    digest: 'sha256:x',
+    params: 'fnv1a:0',
+    cuts: [
+      [1, 1.4],
+      [3, 3.5],
+    ] as Array<[number, number]>,
+    protect: [] as Array<[number, number]>,
+    dropped: 1,
+  };
+
+  it('tells how many fillers were cut and for how long', () => {
+    expect(plain(formatFillerPins({ take: record }).join('\n'))).toContain(
+      'take: 2 fillers cut (0.9 s, 1 hint left alone; whisper.cpp base, fr), pinned in meta.resolved.fillers'
+    );
+  });
+
+  it('writes the template when only hesitation cuts were pinned', async () => {
+    files.set('/work/promo.json', JSON.stringify({ sections: [] }));
+    transcribeTemplateMock.mockResolvedValue({
+      descriptor: { sections: [], meta: { resolved: { fillers: { take: record } } } },
+      pins: [],
+      stale: [],
+      fillers: { take: record },
+      fillerWarnings: [],
+    });
+
+    await run({ input: '/work/promo.json' });
+
+    expect(JSON.parse(files.get('/work/promo.json') as string).meta.resolved.fillers.take.cuts).toHaveLength(2);
+    expect(plain(stdout.join('\n'))).toContain('2 fillers cut');
+  });
+});
+
 describe('formatPins', () => {
   it('names the engine, language and confidence of each pin', () => {
     expect(plain(formatPins([PIN]).join('\n'))).toContain(
       'talk: pinned 2 words (whisper.cpp base, en, confidence 0.85)'
     );
+  });
+});
+
+describe('transcribe without Whisper', () => {
+  const gap = {
+    code: 'transcriber_unavailable',
+    part: 'program',
+    model: 'small',
+    megabytes: 488,
+    what: 'Whisper not found',
+    how: 'Install whisper.cpp.',
+  };
+
+  async function run(args: Record<string, unknown>): Promise<void> {
+    gapMock.mockResolvedValue(gap);
+    await transcribe.run?.({ args, rawArgs: [] } as never);
+  }
+
+  it('cuts the silences, keeps the hesitations, and says so', async () => {
+    await run({ input: 'talk.mp4', autotrim: true, fillers: 'auto' });
+
+    expect(autotrimMock).toHaveBeenCalledWith(expect.objectContaining({ hesitations: false, keepPauses: false }));
+    expect(plain(stderr.join('\n'))).toContain('Whisper not found: silences cut, hesitations kept');
+    expect(plain(stderr.join('\n'))).toContain('Install whisper.cpp.');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('writes no video when there is nothing left to cut', async () => {
+    await run({ input: 'talk.mp4', autotrim: true, fillers: 'auto', keepPauses: true });
+
+    expect(autotrimMock).not.toHaveBeenCalled();
+    expect(plain(stderr.join('\n'))).toContain('Whisper not found: nothing to cut.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('never looks for Whisper when only the silences go', async () => {
+    await run({ input: 'talk.mp4', autotrim: true });
+
+    expect(gapMock).not.toHaveBeenCalled();
+    expect(autotrimMock).toHaveBeenCalled();
+  });
+
+  it.each([{ fillers: 'auto' }, {}, { json: true }])('fails before any slow work with %o', async (flags) => {
+    await run({ input: 'talk.mp4', ...flags });
+
+    expect(transcribeMediaFileMock).not.toHaveBeenCalled();
+    expect(plain(stderr.join('\n'))).toContain('transcriber_unavailable: Whisper not found. Install whisper.cpp.');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('pins no template by halves', async () => {
+    files.set('talk.json', '{"sections":[]}');
+    needsMock.mockReturnValue([{ model: 'small', words: true, optional: true }]);
+    await run({ input: 'talk.json' });
+
+    expect(transcribeTemplateMock).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   });
 });

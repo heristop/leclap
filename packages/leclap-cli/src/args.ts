@@ -55,6 +55,20 @@ function rewriteStudio(argv: readonly string[]): string[] {
   return ['studio', 'open', ...argv.slice(1)];
 }
 
+/** What a bare `--fillers` stands for: the language is detected from the speech. */
+export const DETECT_LANGUAGE = 'auto';
+
+// `--fillers` takes an optional language, which the argument parser has no notion of: one with no word after it, or
+// with a file after it, is written out as `--fillers=auto`.
+function rewriteTranscribe(argv: readonly string[]): string[] {
+  return argv.map((arg, index) => {
+    const next = argv.at(index + 1);
+    const isBare = arg === '--fillers' && (next === undefined || next.startsWith('-') || /[./\\]/.test(next));
+
+    return isBare ? `--fillers=${DETECT_LANGUAGE}` : arg;
+  });
+}
+
 // Pure preprocess applied to process.argv before handing off to the command router. Bare paths /
 // unknown first tokens become a `render` invocation; subcommands, flags, and empty argv pass through.
 export function rewriteArgv(argv: readonly string[], known: readonly string[]): string[] {
@@ -65,6 +79,8 @@ export function rewriteArgv(argv: readonly string[], known: readonly string[]): 
   if (first.startsWith('-')) return [...argv];
 
   if (first === 'studio') return rewriteStudio(argv);
+
+  if (first === 'transcribe') return rewriteTranscribe(argv);
 
   if (known.includes(first)) return [...argv];
 

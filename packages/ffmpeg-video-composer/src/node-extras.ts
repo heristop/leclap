@@ -86,11 +86,21 @@ export {
   type TranscribeTemplateOptions,
   type TranscribeTemplateResult,
 } from './services/transcribe-node/transcribe-template-node';
+export { detectSpokenLanguage, type DetectLanguageOptions } from './services/transcribe-node/detect-language-node';
+export type { DetectedLanguage } from './core/footage/detection-window';
+export {
+  planTakeTrim,
+  clipSilenceThreshold,
+  type TakeTrim,
+  type PlanTakeTrimOptions,
+} from './services/transcribe-node/plan-take-trim-node';
+export { pinFillers } from './core/footage/filler-pin';
 export {
   WHISPER_MODELS,
   DEFAULT_WHISPER_MODEL,
   ensureWhisperModel,
   whisperCacheDir,
+  cachedModels,
   type WhisperModelName,
 } from './services/transcribe-node/whisper-models';
 export {
@@ -98,7 +108,20 @@ export {
   transcriberUnavailable,
   type WhisperBackend,
 } from './services/transcribe-node/whisper-detect';
+export {
+  findWhisperGap,
+  WHISPER_PROJECT,
+  type WhisperGap,
+  type WhisperNeed,
+} from './services/transcribe-node/whisper-gap';
+export {
+  whisperNeeds,
+  type TemplateWhisperNeed,
+  type WhisperNeedsOptions,
+} from './services/transcribe-node/whisper-needs';
 export type { TranscriptPin } from './director/transcription';
+export type { FillerRecord } from './schemas/transcribe.schemas';
+export type { TrimSilence } from './core/types';
 // The project file (leclap.config.json), the evidence config and the content-file schemas.
 export { ProjectFileSchema, PROJECT_BLOCK_SCHEMAS, projectFileJsonSchema } from './schemas/project-file.schemas';
 export { EvidenceConfigSchema, evidenceConfigJsonSchema, type EvidenceConfig } from './schemas/evidence.schemas';

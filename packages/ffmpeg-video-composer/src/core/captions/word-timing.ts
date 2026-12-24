@@ -51,7 +51,11 @@ function onsetBefore(spans: ReadonlyArray<readonly [number, number]>, end: numbe
   return onset;
 }
 
-function anchored(raw: readonly RawWord[], spans: ReadonlyArray<readonly [number, number]>): TranscriptWord[] {
+/** Each word from the end of the one before it, or the onset after a pause, to its own DTW time. */
+export function anchorWordTimes(
+  raw: readonly RawWord[],
+  spans: ReadonlyArray<readonly [number, number]>
+): TranscriptWord[] {
   const words: TranscriptWord[] = [];
   let previousEnd = 0;
 
@@ -128,7 +132,7 @@ export function refineWordTimes(
   spans: ReadonlyArray<readonly [number, number]>
 ): TranscriptWord[] {
   const hasDtw = raw.some((word) => word.dtw !== null);
-  const words = hasDtw ? anchored(raw, spans) : segmentTimed(raw);
+  const words = hasDtw ? anchorWordTimes(raw, spans) : segmentTimed(raw);
 
   if (hasDtw) repairRuns(words);
 

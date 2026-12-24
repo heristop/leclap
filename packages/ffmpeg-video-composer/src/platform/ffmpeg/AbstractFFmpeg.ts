@@ -1,3 +1,4 @@
+import type { PacketTaker } from '@/core/footage/clock-jumps';
 import type { FFMpegInfos } from '@/core/types';
 
 export interface FSNode {
@@ -77,6 +78,12 @@ abstract class AbstractFFmpeg {
    * adapters implement it; the loudness normalisation re-checks its encoded output with it when present.
    */
   measureTruePeak?(file: string): Promise<number | null>;
+
+  /**
+   * Hands every packet of a clip's first picture and sound to `take`, read without decoding: a clip whose timestamps
+   * jump too far is refused before a render cuts it (core/footage/clock-jumps.ts).
+   */
+  packetTimes?(file: string, take: PacketTaker): Promise<void>;
 
   abstract execute(command: string): Promise<{ rc: number }>;
 

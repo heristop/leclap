@@ -2,6 +2,8 @@ import AbstractFFmpeg from './AbstractFFmpeg';
 import { parseCommand } from './parse-command';
 import { FFmpegError } from '../../core/errors/FFmpegError';
 import type { FFMpegInfos } from '../../core/types';
+import type { PacketTaker } from '../../core/footage/clock-jumps';
+import { probedPacketArgs, readProbedPackets } from '../../core/footage/packet-times';
 import { reportedTraits } from '../../core/footage/media-traits';
 
 /**
@@ -65,13 +67,16 @@ function probeSampleRate(audio: ProbeStream | undefined): number | null {
   return audio?.sample_rate ? parseInt(audio.sample_rate, 10) : null;
 }
 
-function infosFromProbeStreams(video: ProbeStream | undefined, audio: ProbeStream | undefined): FFMpegInfos {
+function infosFromProbeStreams(streams: ProbeStream[]): FFMpegInfos {
+  const video = streams.find((s) => s.codec_type === 'video');
+  const audio = streams.find((s) => s.codec_type === 'audio');
+
   return {
     duration: probeDuration(video, audio),
     videoCodec: video?.codec_name ?? null,
     audioCodec: audio?.codec_name ?? null,
     sampleRate: probeSampleRate(audio),
-    ...reportedTraits(video),
+    ...reportedTraits(video, streams),
   };
 }
 
@@ -190,6 +195,14 @@ class FFmpegDeviceAdapter extends AbstractFFmpeg {
     }
   };
 
+  override packetTimes = async (file: string, take: PacketTaker): Promise<void> => {
+    const { code, output } = await this.engine.probe(probedPacketArgs(file));
+
+    if (code !== 0) throw new FFmpegError(`FFprobe could not read the timestamps of ${file}`, `rc=${code}`);
+
+    readProbedPackets(output, take);
+  };
+
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     const { code, output } = await this.engine.probe([
       '-hide_banner',
@@ -207,10 +220,7 @@ class FFmpegDeviceAdapter extends AbstractFFmpeg {
 
     const streams = this.parseProbeStreams(output, source);
 
-    const video = streams.find((s) => s.codec_type === 'video');
-    const audio = streams.find((s) => s.codec_type === 'audio');
-
-    return infosFromProbeStreams(video, audio);
+    return infosFromProbeStreams(streams);
   };
 }
 

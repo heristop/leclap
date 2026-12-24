@@ -300,23 +300,70 @@ leclap transcribe promo.json --section talk --out pinned.json --language fr --mo
 leclap transcribe promo.json --force                 # re-transcribe sections that are already pinned
 leclap transcribe talk.mov --srt                     # a media file: its SRT (--json: words, language, confidence)
 leclap transcribe talk.mov --download-model          # first run: fetch the whisper model once
-leclap transcribe take.mov --fillers fr              # list the hesitations (euh, hum…) with their times; nothing is cut
+leclap transcribe take.mov --fillers                 # list the hesitations (um, euh…) with their times; nothing is cut
+leclap transcribe take.mov --fillers fr              # ... in a language you name instead of the detected one
+leclap transcribe take.mov --autotrim                # write take.trimmed.mp4 without its silences (no model needed)
+leclap transcribe take.mov --autotrim --fillers      # ... and without its hesitations
+leclap transcribe take.mov --autotrim --fillers --keep-pauses      # hesitations only, every silence left alone
+leclap transcribe take.mov --autotrim --hard-cuts    # never blend the picture at a join
 ```
 
 Runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on this machine: the audio never leaves it.
-It needs the whisper.cpp CLI (`brew install whisper-cpp`, or `whisper-cli` on `PATH`, or
-`LECLAP_WHISPER_CLI`) or an FFmpeg built with `--enable-whisper`. The model (`base` by default, 148 MB;
+It needs the whisper.cpp CLI (`brew install whisper.cpp`, or `whisper-cli` on `PATH`, or
+`LECLAP_WHISPER_CLI`) or an FFmpeg built with `--enable-whisper` (captions only: it does not time words). The model (`base` by default, 148 MB;
 `tiny` 78 MB) is downloaded only with `--download-model`, into `~/.cache/leclap/whisper`, and checked
 against its published SHA-256. A template's requests are replaced by `subtitles.words` and recorded in
 `meta.resolved.transcripts` (engine, model, language, clip digest, date), so every render reads the same
 words; review them before publishing. A pin whose clip changed is reported as `transcript_stale`, one
 whose section was re-cut since (clip, speed, ramp, freeze, trim, duration) as `transcript_edit_changed`.
 `leclap render` resolves an unpinned request on the fly (and `--download-model` allows the model
-download there too). Pinned captions never show a hesitation ("euh", "um", "äh" in en, fr, es, de, it).
-`--fillers <lang>` prompts whisper.cpp to write that language's hesitations down (it drops most of them
+download there too). Pinned captions never show a hesitation ("euh", "um", "äh").
+`--fillers` detects the spoken language, says which with its confidence, and prompts whisper.cpp to write its hesitations down (it drops most of them
 otherwise) and lists each one with its start, end and confidence, in the file's own seconds, then those
 under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`. It only reports: nothing is
-cut. See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
+cut. Hesitations default to the `small` model (488 MB, fetched once with `--download-model`), which
+finds more of them than `base`; `--model base` uses the captions' one.
+
+`--fillers <lang>` names the language instead: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk. Only `en`
+is measured on annotated recordings and `fr` partly; the others are tried on synthetic voices only. When the detection
+is unsure or the language is not in the list, no hesitation is cut and the command says why. Some hesitations are always
+missed: listen to the result before publishing.
+
+Whisper is checked before any slow work, and `leclap diagnose` lists what it finds:
+
+| Command                   | Without Whisper                                                         |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `--autotrim`              | works: it never needs Whisper                                           |
+| `--autotrim --fillers`    | cuts the silences, keeps the hesitations, and says so                   |
+| ... with `--keep-pauses`  | stops: nothing is left to cut, no video is written                      |
+| `--fillers`, captions     | stops, with how to install it                                           |
+| `render`                  | keeps the hesitations and says so; captions that are not pinned stop it |
+| `render` from pinned cuts | works: it never needs Whisper                                           |
+
+At a terminal, with Homebrew there, the CLI offers to run `brew install whisper.cpp`, then, as a second question, to
+download the model (488 MB for `small`). Enter alone installs nothing. In CI, a pipe or with `--json` it never asks and
+never installs. A Whisper that is there and fails is an error, never a silent fallback.
+
+`--autotrim` cuts, picture and sound, and writes `<name>.trimmed.mp4` next to the input (always an MP4, an
+existing one is replaced) or `--out file`, at the clip's own size and frame rate:
+
+| Flags                                       | Leading and trailing silence, pauses of 0.6 s or more | Hesitations |
+| ------------------------------------------- | ----------------------------------------------------- | ----------- |
+| `--autotrim`                                | cut                                                   | left        |
+| `--autotrim --fillers [lang]`               | cut                                                   | cut         |
+| `--autotrim --fillers [lang] --keep-pauses` | left                                                  | cut         |
+
+The silence threshold follows the recording: it is set from the levels of its own speech and room tone, so a quiet take
+loses its pauses and not its soft words. When the two are too close to tell apart, no silence is cut and the report
+says so. Without `--fillers` nothing is transcribed, so a second voice far quieter than the main one (about 16 dB, an
+interviewer off camera) counts as silence and can be cut: add `--fillers`, which keeps every transcribed word, or
+`--keep-pauses`. A join that would make the picture jump is blended over 0.1 s
+(`--hard-cuts` leaves every join a hard cut). Silences and hesitations are reported apart (count, seconds, each cut), then the total removed; a video with
+nothing to cut says so and keeps its full length. Whisper runs only with `--fillers`. A video without an audio track is refused. It renders a one-section template with `trimSilence`,
+so the file is what a template render of the same clip produces; see
+[cutting hesitations](../../docs/template-configuration.md#cutting-hesitations-trimsilencefillers).
+
+See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
 
 ## `studio` — a production folder
 

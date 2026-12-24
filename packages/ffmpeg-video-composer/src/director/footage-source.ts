@@ -3,13 +3,16 @@
 // `videoUrl` (staged here into the template's media cache, so the segment's own asset fetch reuses the
 // copy instead of downloading twice) or the assets-dir fallback.
 
-import type { FFMpegInfos, Section } from '@/core/types';
+import type { FFMpegInfos, Section, Variables } from '@/core/types';
 import { assertSafeArgToken } from '../core/arg-guard';
+import { mapPlaceholders } from '../editor/managers/VariableManager';
 import { resolveSectionSource, type SectionInfosDeps } from './section-infos';
 
 export interface FootageSourceDeps extends SectionInfosDeps {
   /** template.assets.inputs: staged media keyed by URL (AssetManager's cache). */
   mediaCache: Record<string, string>;
+  /** The template's variables, put in a clip's URL the way the segment does when it fetches it. */
+  variables?: Variables;
 }
 
 const SAFE_EXTENSION = /^[A-Za-z0-9]{1,8}$/;
@@ -21,13 +24,8 @@ export function stagedExtension(url: string): string {
   return SAFE_EXTENSION.test(extension) ? extension : 'mp4';
 }
 
-async function stageVideoUrl(deps: FootageSourceDeps, section: Section, url: string): Promise<string | null> {
-  if (url.includes('{{')) {
-    deps.logger.warn(`[Footage] ${section.name}: videoUrl uses a variable, so the clip is not analysed before render`);
-
-    return null;
-  }
-
+async function stageVideoUrl(deps: FootageSourceDeps, section: Section, written: string): Promise<string | null> {
+  const url = mapPlaceholders(written, deps.variables ?? {});
   const cached = deps.mediaCache[url] as string | undefined;
 
   if (cached) return cached;
@@ -42,7 +40,7 @@ async function stageVideoUrl(deps: FootageSourceDeps, section: Section, url: str
   return deps.mediaCache[url];
 }
 
-/** The local file a video/project_video section's footage comes from, or null when it cannot be known yet. */
+/** The local file a video/project_video section's footage comes from, or null when there is none. */
 export async function footageSource(deps: FootageSourceDeps, section: Section): Promise<string | null> {
   if (section.type === 'project_video') return resolveSectionSource(deps, section);
 

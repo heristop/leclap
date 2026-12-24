@@ -28,6 +28,9 @@ export const FOOTAGE_GUIDE = {
       'Pauses shorter than minSilence are never cut; margin seconds of each pause stay next to the speech.',
       'Node only (silencedetect). The section length then depends on the analysis: section-relative and beat ' +
         'references after it cannot resolve. On browser/device pass the windows as options.keep.',
+      'fillers: { language } also cuts spoken hesitations ("euh", "um"): opt-in, never implied by true, needs ' +
+        'whisper.cpp; the language is detected unless `language` names it. Whisper only hints; each cut is recomputed on the audio, ' +
+        'and a hint with no plausible stretch is left alone. It misses some; `leclap transcribe` pins the cuts.',
     ],
   },
   keep: {

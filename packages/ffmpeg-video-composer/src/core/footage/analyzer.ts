@@ -4,12 +4,15 @@
 // explicit `options.keep` form and an HDR clip gets the `hdr_source_sdr_pipeline` advisory.
 
 import type { SilenceSpan, TrimSilenceParams } from './keep-ranges';
+import type { PictureSteps } from './soft-joins';
 
 export interface FootageAnalyzer {
   /** Silences of a file's first audio stream (one decode per file + parameters, cached by digest). */
   silences(file: string, params: Pick<TrimSilenceParams, 'threshold' | 'minSilence'>): Promise<SilenceSpan[]>;
   /** True when this FFmpeg build has every named filter (`ffmpeg -filters`, probed once). */
   hasFilters(names: readonly string[]): Promise<boolean>;
+  /** How far the picture steps at each join of the kept `legs` ([first, end) frames), cached by digest. */
+  pictureSteps?(file: string, legs: ReadonlyArray<readonly [number, number]>, fps: number): Promise<PictureSteps>;
 }
 
 /** The filters the HDR→SDR tone-map needs (zimg + tonemap: GPL/host builds, never the device allowlist). */

@@ -2,12 +2,16 @@ import { defineCommand } from 'citty';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-  FILLER_LEXICON,
+  detectSpokenLanguage,
+  FILLER_LANGUAGES,
+  fillerLanguage,
   findFillers,
   transcribeMediaFile,
   transcribeTemplate,
   transcriptSrt,
+  whisperNeeds,
   type Filler,
+  type FillerRecord,
   type Transcript,
   type TranscriptPin,
   type WhisperModelName,
@@ -15,16 +19,20 @@ import {
 import { fail, heading, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { collectRepeated, parseKeyValues } from '../render-args.js';
+import { DETECT_LANGUAGE } from '../args.js';
+import { parseAutotrim } from '../autotrim.js';
+import { runAutotrim } from '../autotrim-run.js';
+import { inOrder, requireWhisper } from '../whisper-setup.js';
 
 // `leclap transcribe <template|media>`: speech → word-timed captions with whisper.cpp, locally.
 // - A template: every `subtitles.transcribe` request is transcribed from its section's clip and pinned
 //   into `subtitles.words` (+ meta.resolved.transcripts), written back in place or to --out.
-// - A media file: its words, language and SRT are printed (--json / --srt). With --fillers <lang>, Whisper is
-//   prompted to write that language's hesitations down, and the ones found are listed (nothing is cut).
+// - A media file: its words, language and SRT are printed (--json / --srt). With --fillers [lang], Whisper is
+//   prompted to write the hesitations of that language (else the one detected) down, and the ones found are listed (nothing is cut).
+//   With --autotrim the video is written without its silences, its hesitations (--fillers), or both.
 // The model is downloaded once, only with --download-model.
 
 const MODELS: readonly WhisperModelName[] = ['tiny', 'base', 'small'];
-const FILLER_LANGUAGES = Object.keys(FILLER_LEXICON);
 
 interface Flags {
   input: string;
@@ -32,6 +40,9 @@ interface Flags {
   language?: string;
   model?: string;
   fillers?: string;
+  autotrim?: boolean;
+  keepPauses?: boolean;
+  hardCuts?: boolean;
   json?: boolean;
   srt?: boolean;
   downloadModel?: boolean;
@@ -70,13 +81,17 @@ function parseModel(value: string | undefined): WhisperModelName | undefined {
 function parseFillers(flags: Flags): string | undefined {
   if (flags.fillers === undefined) return undefined;
 
-  if (!FILLER_LANGUAGES.includes(flags.fillers)) {
-    throw new Error(`--fillers must be one of ${FILLER_LANGUAGES.join(', ')}`);
+  const named = flags.fillers === DETECT_LANGUAGE ? flags.language : flags.fillers;
+
+  if (named !== undefined && fillerLanguage(named) === null) {
+    throw new Error(
+      `--fillers knows no hesitation in "${named}": use one of ${FILLER_LANGUAGES.join(', ')}, or no language to detect it`
+    );
   }
 
   if (flags.input.toLowerCase().endsWith('.json')) throw new Error('--fillers reads a media file, not a template');
 
-  return flags.fillers;
+  return named ?? DETECT_LANGUAGE;
 }
 
 function mean(words: Transcript['words']): number | undefined {
@@ -92,6 +107,20 @@ export function formatPins(pins: readonly TranscriptPin[]): string[] {
     const confidence = record.confidence === undefined ? '' : `, confidence ${record.confidence}`;
 
     return success(`${section}: pinned ${words} word${words === 1 ? '' : 's'} (${how}${confidence})`);
+  });
+}
+
+/** One line per section whose hesitation cuts were found and pinned. Pure. */
+export function formatFillerPins(records: Record<string, FillerRecord>): string[] {
+  return Object.entries(records).map(([section, record]) => {
+    const count = record.cuts.length;
+    const seconds = record.cuts.reduce((sum, [from, to]) => sum + (to - from), 0);
+    const how = [[record.engine, record.model].filter(Boolean).join(' '), record.language].filter(Boolean).join(', ');
+    const left = record.dropped ? `, ${record.dropped} hint${record.dropped === 1 ? '' : 's'} left alone` : '';
+
+    return success(
+      `${section}: ${count} filler${count === 1 ? '' : 's'} cut (${seconds.toFixed(1)} s${left}; ${how}), pinned in meta.resolved.fillers`
+    );
   });
 }
 
@@ -141,14 +170,52 @@ function printFillers(input: string, transcript: Transcript, found: { fillers: F
   );
 }
 
+const LANGUAGE_FLOOR = 0.5;
+
+// The language `--fillers` looks for, detected when none is named.
+async function hesitationLanguage(
+  flags: Flags,
+  model: WhisperModelName | undefined,
+  named: string | undefined
+): Promise<string | undefined> {
+  if (named !== DETECT_LANGUAGE) return named;
+
+  const detected = await detectSpokenLanguage(flags.input, { model, download: flags.downloadModel });
+  const known = `Name it: --fillers <${FILLER_LANGUAGES.join('|')}>`;
+
+  if (!detected || detected.confidence < LANGUAGE_FLOOR) {
+    throw new Error(`the spoken language could not be told, so no hesitation is listed. ${known}`);
+  }
+
+  if (fillerLanguage(detected.language) === null) {
+    throw new Error(`the speech is in "${detected.language}", whose hesitations are not known. ${known}`);
+  }
+
+  // Standard error: --json and --srt keep standard output for themselves.
+  console.error(step(`language detected: ${detected.language} (confidence ${detected.confidence.toFixed(2)})`));
+
+  return detected.language;
+}
+
 async function transcribeMedia(
   flags: Flags,
   model: WhisperModelName | undefined,
-  hesitations: string | undefined
+  named: string | undefined
 ): Promise<void> {
+  const listing = named !== undefined;
+
+  await requireWhisper({
+    need: { model: model ?? (listing ? 'small' : 'base'), words: listing },
+    machine: flags.json === true || flags.srt === true,
+  });
+
+  const hesitations = await hesitationLanguage(flags, model, named);
   const transcript = await transcribeMediaFile(flags.input, mediaOptions(flags, model, hesitations));
   const srt = transcriptSrt(transcript.words);
-  const found = hesitations === undefined ? undefined : findFillers(transcript.words, { language: hesitations });
+  const found =
+    hesitations === undefined
+      ? undefined
+      : findFillers(transcript.clauses ?? transcript.words, { language: hesitations });
 
   if (flags.srt) {
     process.stdout.write(srt);
@@ -190,6 +257,13 @@ async function transcribeTemplateFile(flags: Flags, model: WhisperModelName | un
   const userVideoPaths = Object.fromEntries(
     Object.entries(videos).map(([name, file]) => [name, path.resolve(cwd, file)])
   );
+  const sections = flags.section?.split(',').map((name) => name.trim());
+
+  // Pinning is all this command does: without Whisper it stops, where a render goes on and keeps the hesitations.
+  await inOrder(whisperNeeds(descriptor, { force: flags.force, model, sections }), (need) =>
+    requireWhisper({ need, machine: flags.json })
+  );
+
   const result = await transcribeTemplate(descriptor, templateTranscribeConfig({ flags, model, cwd, userVideoPaths }));
 
   if (flags.json) {
@@ -199,16 +273,17 @@ async function transcribeTemplateFile(flags: Flags, model: WhisperModelName | un
   }
 
   const target = flags.out ?? flags.input;
-  const lines = [heading(flags.input), ...formatPins(result.pins)];
+  const pinned = result.pins.length + Object.keys(result.fillers).length;
+  const lines = [heading(flags.input), ...formatPins(result.pins), ...formatFillerPins(result.fillers)];
 
   for (const warning of result.stale) lines.push(fail(`${warning.code}: ${warning.message}`), hint(warning.hint ?? ''));
 
-  if (result.pins.length > 0) await fs.writeFile(target, `${JSON.stringify(result.descriptor, null, 2)}\n`);
+  for (const warning of result.fillerWarnings) lines.push(fail(warning));
+
+  if (pinned > 0) await fs.writeFile(target, `${JSON.stringify(result.descriptor, null, 2)}\n`);
 
   lines.push(
-    result.pins.length > 0
-      ? step(`wrote ${target}`)
-      : step('nothing to transcribe (use --force to redo pinned sections)')
+    pinned > 0 ? step(`wrote ${target}`) : step('nothing to transcribe (use --force to redo pinned sections)')
   );
   process.stdout.write(wordmark());
   console.log(lines.join('\n'));
@@ -224,10 +299,29 @@ export const transcribe = defineCommand({
     },
     section: { type: 'string', description: 'Only these sections (comma-separated)' },
     language: { type: 'string', description: 'Spoken language, e.g. en, fr (default: detected)' },
-    model: { type: 'string', description: 'Whisper model: tiny, base (default) or small' },
+    model: {
+      type: 'string',
+      description: 'Whisper model: tiny, base (148 MB, the default) or small (488 MB, the default with --fillers)',
+    },
     fillers: {
       type: 'string',
-      description: 'Media: list the hesitations (euh, um…) of this language: en, fr, es, de, it (nothing is cut)',
+      description: `Media: list the hesitations (euh, um…), in the language spoken or the one given: ${FILLER_LANGUAGES.join(', ')} (nothing is cut, unless --autotrim). Needs Whisper; without it --autotrim cuts the silences only`,
+    },
+    autotrim: {
+      type: 'boolean',
+      description:
+        'Media: write the video without its leading and trailing silence and long pauses, and with --fillers without the hesitations found, to <name>.trimmed.mp4 or --out. Without --fillers, a second voice much quieter than the main one can count as silence',
+      default: false,
+    },
+    keepPauses: {
+      type: 'boolean',
+      description: 'With --autotrim --fillers: cut the hesitations only, leave every silence alone',
+      default: false,
+    },
+    hardCuts: {
+      type: 'boolean',
+      description: 'With --autotrim: never blend the picture at a join (a join that would jump is blended over 0.1 s)',
+      default: false,
     },
     json: {
       type: 'boolean',
@@ -240,8 +334,12 @@ export const transcribe = defineCommand({
       description: 'Download the whisper model if missing (once, checksum-verified)',
       default: false,
     },
-    force: { type: 'boolean', description: 'Re-transcribe sections that are already pinned', default: false },
-    out: { type: 'string', description: 'Write the pinned template here instead of in place' },
+    force: {
+      type: 'boolean',
+      description: 'Re-transcribe sections that are already pinned, and look for their hesitations again',
+      default: false,
+    },
+    out: { type: 'string', description: 'Write the pinned template (or, with --autotrim, the trimmed video) here' },
     assets: { type: 'string', description: 'Assets dir for videoUrl clips (default ./assets)' },
     video: { type: 'string', description: 'Bind a clip: --video section=path (repeatable)' },
   },
@@ -250,6 +348,7 @@ export const transcribe = defineCommand({
       const flags = args as unknown as Flags;
       const model = parseModel(flags.model);
       const hesitations = parseFillers(flags);
+      const cuts = parseAutotrim(flags);
       const stats = await fs.stat(flags.input);
 
       if (!stats.isFile()) throw new Error(`${flags.input} is not a file`);
@@ -258,6 +357,17 @@ export const transcribe = defineCommand({
 
       if (flags.input.toLowerCase().endsWith('.json')) {
         await transcribeTemplateFile(flags, model, rawArgs);
+
+        return;
+      }
+
+      if (cuts) {
+        await runAutotrim({
+          input: flags.input,
+          ...cuts,
+          ...(model && { model }),
+          ...(flags.out && { out: flags.out }),
+        });
 
         return;
       }

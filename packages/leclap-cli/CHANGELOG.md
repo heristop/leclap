@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-24
 
 ### Added
 
@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `leclap transcribe <template>` pins the hesitation cuts of `trimSilence.fillers` into `meta.resolved.fillers` and prints them; `--force` looks for them again.
 - `leclap validate` and `render` read the size of each capture and refuse a `sides[].closeUp` that is not fully inside it (`evidence_close_up_outside_capture`).
 - `leclap validate` and `render` refuse an `evidence.theme.backdrop` that is missing, leads outside the assets directory or is not a still picture (`media_missing`, `media_outside_project`, `media_not_media`) and warn when the text colours do not read on it (`evidence_backdrop_contrast`).
+
+### Changed
+
+- Needs `ffmpeg-video-composer` 3.9.0, which finds and cuts the hesitations and draws the new evidence layouts.
 
 ### Fixed
 

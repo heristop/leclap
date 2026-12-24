@@ -12,10 +12,11 @@ import {
 } from 'ffmpeg-video-composer';
 import { contentBase } from './content-file.js';
 import { motionFindings, toAdvisory } from './render-fit.js';
-import { mediaRefusals } from './bound-media.js';
+import { acceptedBackdrop, mediaRefusals } from './bound-media.js';
 import { cursorSizeFindings, cursorTrackRefusals } from './cursor-tracks.js';
 import { cursorImageRefusals } from './cursor-images.js';
 import { musicBedRefusals } from './music-bed.js';
+import { backdropChecks } from './backdrop.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { projectRoot } from './project-file.js';
@@ -102,6 +103,27 @@ export async function attachLabelFit(
   return {
     ...result,
     ...(fit.errors.length > 0 && { success: false, errors: [...(result.errors ?? []), ...fit.errors] }),
+    ...(warnings.length > 0 && { warnings }),
+  };
+}
+
+// The picture behind an evidence video: a file a render would refuse fails validation, text that does not read on it is
+// advised. Only once everything before it passed: a file the media checks refused is never decoded.
+export async function attachBackdropFindings(
+  result: ValidationResult,
+  data: unknown,
+  inputs: RenderInputs,
+  dirs: AssetDirs
+): Promise<ValidationResult> {
+  if (!result.success) return result;
+
+  const place = { assetsDir: dirs.assetsDir, accepted: acceptedBackdrop(inputs.fields) };
+  const found = await backdropChecks(data, inputs, place);
+  const warnings = [...(result.warnings ?? []), ...found.warnings.map(toAdvisory)];
+
+  return {
+    ...result,
+    ...(found.errors.length > 0 && { success: false, errors: [...(result.errors ?? []), ...found.errors] }),
     ...(warnings.length > 0 && { warnings }),
   };
 }

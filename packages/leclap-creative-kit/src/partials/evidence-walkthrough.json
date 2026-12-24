@@ -431,6 +431,14 @@
         {
           "$when": "cursorOn",
           "on": true
+        },
+        {
+          "$when": "screenRadius",
+          "on": true
+        },
+        {
+          "$when": "backdrop",
+          "on": true
         }
       ]
     },
@@ -801,6 +809,22 @@
     "headerAlign": "center",
     "headerJustify": "space-between",
     "headerGap": 0,
+    "backdrop": null,
+    "ground": {
+      "$first": [
+        {
+          "$when": "backdrop",
+          "type": "image_background",
+          "color": null,
+          "fill": "transparent"
+        },
+        {
+          "type": "color_background",
+          "color": "{{ surface }}",
+          "fill": "{{ surface }}"
+        }
+      ]
+    },
     "surface": "$color.bg",
     "ink": "$color.fg",
     "inkSubtle": "$color.muted",
@@ -811,6 +835,7 @@
     "monoFont": "Roboto Mono",
     "fallbackFont": null,
     "paneBorderColor": "#323337",
+    "screenRadius": null,
     "signature": null,
     "signatureSize": 14,
     "cornerMark": null,
@@ -1753,9 +1778,10 @@
     {
       "$when": "layoutOn",
       "name": "{{ sectionName }}",
-      "type": "color_background",
+      "type": "{{ ground.type }}",
       "options": {
-        "backgroundColor": "{{ surface }}",
+        "backgroundColor": "{{ ground.color }}",
+        "pictureUrl": "{{ backdrop }}",
         "duration": "{{ clipSeconds }}",
         "muteSection": "{{ muteSection }}"
       },
@@ -1784,6 +1810,7 @@
           "top": "{{ top }}",
           "bottom": "{{ bottom }}",
           "pane": "{{ pane }}",
+          "radius": "{{ screenRadius }}",
           "letterbox": "{{ letterbox }}"
         },
         "focus": {

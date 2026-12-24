@@ -10,7 +10,9 @@ import {
   type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
 import { parseFormatFlag } from './render-formats.js';
-import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
+import { acceptedBackdrop, assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
+import { resolveAssetsDir } from './resolve-assets-dir.js';
+import { backdropInput } from './backdrop.js';
 import { loadCursorTracks } from './cursor-tracks.js';
 import { loadCursorImages } from './cursor-images.js';
 import { loadMusicBed, withBedPath, withMusicTrack } from './music-bed.js';
@@ -387,7 +389,8 @@ async function musicInput<T extends { fields?: unknown; project?: unknown }>(
  * content's paths become the real paths that were checked, so the engine reads the very file that passed. The
  * house-style files the content names (logo beat, corner mark) are trusted the same way, though never probed (R43).
  * The pointer tracks the walkthrough sides name are read the same way and handed over as `cursorTracks`, and the cursor
- * image a `cursor.skin` names as `cursorImages` (its real path trusted).
+ * image a `cursor.skin` names as `cursorImages` (its real path trusted). The backdrop, from the content or the project
+ * file, becomes its checked real path too.
  * The root defaults to the working directory. With `outputAbs`, an output that is one of the bound files (by real path) is refused: the render would
  * overwrite the capture it reads. A relative capture path is read against `base`, the content file's folder (default:
  * the working directory).
@@ -396,6 +399,7 @@ export async function bindChecked<
   T extends {
     fields?: unknown;
     project?: unknown;
+    assetsDir?: string;
     userVideoPaths?: Record<string, string>;
     trustedFiles?: string[];
   },
@@ -404,8 +408,13 @@ export async function bindChecked<
   const cursor = await cursorInputs(config.fields, config.project, root, base);
   const fields = await assertBindableMedia(template, config.fields, root, base);
   const music = await musicInput(fields, config, root, base);
-  const media = bindMedia(music.config, template);
-  const trusted = [...houseEntries(fields).map((entry) => entry.file), ...cursor.files, ...music.files];
+  const backdrop = await backdropInput(music.config, template, {
+    assetsDir: config.assetsDir ?? resolveAssetsDir(process.cwd()),
+    accepted: acceptedBackdrop(fields),
+  });
+  const media = bindMedia(backdrop.config, template);
+  const house = houseEntries(fields).map((entry) => entry.file);
+  const trusted = [...house, ...cursor.files, ...music.files, ...backdrop.files];
   const bound =
     trusted.length === 0
       ? media

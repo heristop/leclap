@@ -31,5 +31,9 @@
     "title": "Video di prova per le pull request, renderizzati da LeClap",
     "description": "Un agente registra le due versioni di una modifica all’interfaccia e scrive un modello LeClap. LeClap renderizza una clip prima e dopo nella pull request.",
     "imageAlt": "LeClap per lo sviluppo agentico: il film, una pull request che mostra la propria clip prima e dopo"
+  },
+  "autotrim": {
+    "title": "Autotrim: taglia gli «ehm» da un video parlato",
+    "description": "L’autotrim di LeClap trova le esitazioni con un Whisper locale e le taglia da immagine e suono, con una dissolvenza di 10 ms a ogni giunzione. Sul tuo computer, nessun caricamento."
   }
 }

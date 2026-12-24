@@ -25251,10 +25251,11 @@
                   "type": "enum",
                   "options": [
                     "side-by-side",
+                    "sequence",
                     "wipe"
                   ],
                   "default": "side-by-side",
-                  "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
+                  "description": "side-by-side: the two captures next to each other. sequence: the before then the after, each over the full width, for a wide or dense screen whose text is unreadable at half the width. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
                 },
                 "wipeFrom": {
                   "type": "enum",
@@ -25594,6 +25595,32 @@
                           "h": {
                             "type": "number",
                             "min": 1,
+                            "required": true
+                          }
+                        }
+                      },
+                      "closeUp": {
+                        "type": "object",
+                        "description": "A region of this capture to show large, in capture pixels, when the change is a line or a cell. Give it on both sides: a section after the comparison then holds the two regions one above the other, before over after, at freeze.at for the length of the hold.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 2,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 2,
                             "required": true
                           }
                         }
@@ -26018,6 +26045,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -26084,6 +26112,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -26137,6 +26166,7 @@
                 "accent": "{{ evidence.theme.accent }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "displayFont": "{{ evidence.theme.displayFont }}",
@@ -26227,6 +26257,7 @@
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
                 "letterbox": "{{ evidence.theme.letterbox }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "paneBorderColor": "{{ evidence.theme.hairline }}",
                 "header": "{{ evidence.header.show }}",
                 "icon": "{{ evidence.header.icon }}",
@@ -26243,6 +26274,7 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "inkFaint": "{{ evidence.theme.inkFaint }}",
@@ -26264,6 +26296,9 @@
               "variant": "{{ item.orientation }}Captures",
               "variables": {
                 "reveal": "{{ item.reveal }}",
+                "beforeCloseUp": "{{ item.sides.0.closeUp }}",
+                "afterCloseUp": "{{ item.sides.1.closeUp }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "wipeFrom": "{{ item.wipeFrom }}",
                 "wipeDirection": "{{ evidence.motion.wipe.from }}",
                 "wipeDuration": "{{ evidence.motion.wipe.duration }}",
@@ -26423,6 +26458,7 @@
                 "showViewport": "{{ evidence.header.viewport }}",
                 "signature": "{{ evidence.header.signature }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "before": "{{ evidence.theme.before }}",
@@ -26517,6 +26553,7 @@
                     "card": "{{ evidence.theme.card }}",
                     "hairline": "{{ evidence.theme.hairline }}",
                     "surface": "{{ evidence.theme.surface }}",
+                    "backdrop": "{{ evidence.theme.backdrop }}",
                     "ink": "{{ evidence.theme.ink }}",
                     "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                     "neutral": "{{ evidence.theme.neutral }}",
@@ -26553,6 +26590,7 @@
             "card": "{{ evidence.theme.card }}",
             "hairline": "{{ evidence.theme.hairline }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "neutral": "{{ evidence.theme.neutral }}",
@@ -26591,6 +26629,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -26633,6 +26672,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -27001,6 +27041,33 @@
             "signatureSize": 14,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -27158,7 +27225,7 @@
               "flatRule": ".r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }",
               "flatRows": ".l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}{{ legendTune.css }}",
               "document": ".hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}{{ legendTune.css }}",
-              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
+              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ ground.fill }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
             },
             "fallbackStack": {
               "$when": "fallbackFont",
@@ -27266,7 +27333,10 @@
               "html": "<span class=\"kind\">{{ kind }}</span>"
             },
             "introGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -27278,7 +27348,10 @@
               }
             },
             "outroGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -27861,10 +27934,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -27883,7 +27957,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}",
+              "camera": "{{ cardCameraOf.value }}",
               "sfx": [
                 "{{ clapCue }}"
               ]
@@ -27894,10 +27968,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28018,10 +28093,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28240,10 +28316,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28403,10 +28480,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28435,10 +28513,11 @@
                 "slateTitle"
               ],
               "name": "evidence_slate",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ slateDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28466,10 +28545,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28495,10 +28575,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28617,10 +28698,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -28851,10 +28933,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -29006,10 +29089,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -29762,6 +29846,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -30238,6 +30338,420 @@
             "bandIconPosition": "24:12",
             "bandTop": 17,
             "bandInset": 24,
+            "sequenceFade": 0.4,
+            "sequence": {
+              "$when": "reveal=sequence",
+              "on": true
+            },
+            "screenRadius": null,
+            "beforeCloseUp": null,
+            "afterCloseUp": null,
+            "closeUp": {
+              "$when": [
+                "beforeCloseUp",
+                "afterCloseUp",
+                "holdAt"
+              ],
+              "on": true
+            },
+            "closeUpFor": {
+              "$first": [
+                {
+                  "$when": "holdLength",
+                  "value": "{{ holdLength }}"
+                },
+                {
+                  "$when": "holdFor",
+                  "value": "{{ holdFor }}"
+                },
+                {
+                  "value": 2.4
+                }
+              ]
+            },
+            "closeUpTop": 128,
+            "closeUpBottom": 32,
+            "closeUpGap": 12,
+            "closeUpPaneGap": 68,
+            "passWidth": 1216,
+            "passRowTop": 76,
+            "passTextTop": 652,
+            "passTextHeight": 60,
+            "passColumnPosition": "32:96",
+            "passColumnSize": [
+              280,
+              600
+            ],
+            "passColumnBottom": 20,
+            "passColumnFrame": {
+              "css": " .c { width: {{ passColumnSize.0 }}px; height: {{ passColumnSize.1 }}px }"
+            },
+            "passTop": {
+              "$first": [
+                {
+                  "$when": "orientation=landscape",
+                  "value": 124
+                },
+                {
+                  "value": "{{ top }}"
+                }
+              ]
+            },
+            "passBottom": {
+              "$first": [
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "beforeDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "afterDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": "orientation=landscape",
+                  "value": 28
+                },
+                {
+                  "value": "{{ passColumnBottom }}"
+                }
+              ]
+            },
+            "beforePass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ beforeSource }}",
+              "trim": "{{ beforeTrim }}",
+              "size": "{{ beforeSize }}",
+              "redact": "{{ beforeRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "beforeRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ beforeRect.0 }}",
+                      "y": "{{ beforeRect.1 }}",
+                      "w": "{{ beforeRect.2 }}",
+                      "h": "{{ beforeRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ beforeHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "beforeCursorOn",
+                "track": "{{ beforeCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "beforePassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "beforeCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "beforePassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}<span class=\"g\"></span>{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforePassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "beforeDescription"
+              ],
+              "name": "before_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ beforeDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "beforePassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "before_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ beforeRowBadge.html }}{{ beforeColumnText.html }}{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforeCloseUpRow": {
+              "$when": "closeUp",
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 0,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "beforeCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "beforeRect"
+              ],
+              "type": "frame",
+              "target": "pane:0",
+              "frame": "{{ beforeRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ beforeHighlightColor }}"
+            },
+            "afterPass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ afterSource }}",
+              "trim": "{{ afterTrim }}",
+              "size": "{{ afterSize }}",
+              "redact": "{{ afterRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "afterRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ afterRect.0 }}",
+                      "y": "{{ afterRect.1 }}",
+                      "w": "{{ afterRect.2 }}",
+                      "h": "{{ afterRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ afterHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "afterCursorOn",
+                "track": "{{ afterCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "afterPassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "afterCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "afterPassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}<span class=\"g\"></span>{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterPassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "afterDescription"
+              ],
+              "name": "after_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ afterDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "afterPassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "after_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ afterRowBadge.html }}{{ afterColumnText.html }}{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterCloseUpRow": {
+              "$when": "closeUp",
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 1,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "afterCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "afterRect"
+              ],
+              "type": "frame",
+              "target": "pane:1",
+              "frame": "{{ afterRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ afterHighlightColor }}"
+            },
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
@@ -31119,6 +31633,15 @@
             "landscapeCaptures": {},
             "portrait": {
               "orientation": "portrait",
+              "passWidth": 656,
+              "passColumnPosition": "32:868",
+              "passColumnSize": [
+                656,
+                380
+              ],
+              "passColumnBottom": 440,
+              "closeUpTop": 168,
+              "closeUpBottom": 96,
               "top": 168,
               "pane": [
                 312,
@@ -31162,6 +31685,7 @@
             },
             "portraitCaptures": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -31208,6 +31732,7 @@
             },
             "portraitCapturesHouse": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -31255,10 +31780,67 @@
           "avoidWhen": "There is no capture of the old behaviour to put beside the new one.",
           "sections": [
             {
-              "name": "{{ sectionName }}",
-              "type": "color_background",
+              "$when": "sequence",
+              "name": "{{ sectionName }}_before",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}"
+              },
+              "transition": {
+                "type": "fade",
+                "duration": "{{ sequenceFade }}"
+              },
+              "layout": "{{ beforePass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforePassRow }}",
+                "{{ beforePassText }}",
+                "{{ beforePassColumn }}"
+              ]
+            },
+            {
+              "$when": "sequence",
+              "name": "{{ sectionName }}_after",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}",
+                "walkthrough": "{{ holdAt }}"
+              },
+              "layout": "{{ afterPass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ afterPassRow }}",
+                "{{ afterPassText }}",
+                "{{ afterPassColumn }}"
+              ]
+            },
+            {
+              "$when": "!sequence",
+              "name": "{{ sectionName }}",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "cues": {},
@@ -31394,6 +31976,65 @@
                 "{{ beforePill }}",
                 "{{ afterPill }}"
               ]
+            },
+            {
+              "$when": "closeUp",
+              "name": "{{ sectionName }}_close_up",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {},
+              "layout": {
+                "type": "comparison",
+                "orientation": "landscape",
+                "duration": "{{ closeUpFor.value }}",
+                "still": "{{ holdAt }}",
+                "redactBlock": "{{ redactBlock }}",
+                "panes": [
+                  {
+                    "source": "{{ beforeSource }}",
+                    "trim": "{{ beforeTrim }}",
+                    "crop": "{{ beforeCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}"
+                  },
+                  {
+                    "source": "{{ afterSource }}",
+                    "trim": "{{ afterTrim }}",
+                    "crop": "{{ afterCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}"
+                  }
+                ],
+                "geometry": {
+                  "arrange": "stack",
+                  "padding": "{{ padding }}",
+                  "gap": "{{ closeUpPaneGap }}",
+                  "top": "{{ closeUpTop }}",
+                  "bottom": "{{ closeUpBottom }}",
+                  "letterbox": "{{ letterbox }}",
+                  "border": "{{ paneBorder }}",
+                  "borderColor": "{{ paneBorderColor }}"
+                }
+              },
+              "graphics": [
+                "{{ beforeCloseUpFrame }}",
+                "{{ afterCloseUpFrame }}"
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforeCloseUpRow }}",
+                "{{ afterCloseUpRow }}"
+              ]
             }
           ]
         },
@@ -31497,6 +32138,33 @@
             "metaWeight": 400,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -31641,10 +32309,11 @@
           "sections": [
             {
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ duration.value }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -31668,7 +32337,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}"
+              "camera": "{{ cardCameraOf.value }}"
             }
           ]
         },
@@ -32156,6 +32825,14 @@
                 {
                   "$when": "cursorOn",
                   "on": true
+                },
+                {
+                  "$when": "screenRadius",
+                  "on": true
+                },
+                {
+                  "$when": "backdrop",
+                  "on": true
                 }
               ]
             },
@@ -32538,6 +33215,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -32548,6 +33241,7 @@
             "monoFont": "Roboto Mono",
             "fallbackFont": null,
             "paneBorderColor": "#323337",
+            "screenRadius": null,
             "signature": null,
             "signatureSize": 14,
             "cornerMark": null,
@@ -33548,9 +34242,10 @@
             {
               "$when": "layoutOn",
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}"
               },
@@ -33579,6 +34274,7 @@
                   "top": "{{ top }}",
                   "bottom": "{{ bottom }}",
                   "pane": "{{ pane }}",
+                  "radius": "{{ screenRadius }}",
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {
@@ -33818,10 +34514,11 @@
                   "type": "enum",
                   "options": [
                     "side-by-side",
+                    "sequence",
                     "wipe"
                   ],
                   "default": "side-by-side",
-                  "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
+                  "description": "side-by-side: the two captures next to each other. sequence: the before then the after, each over the full width, for a wide or dense screen whose text is unreadable at half the width. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
                 },
                 "wipeFrom": {
                   "type": "enum",
@@ -34161,6 +34858,32 @@
                           "h": {
                             "type": "number",
                             "min": 1,
+                            "required": true
+                          }
+                        }
+                      },
+                      "closeUp": {
+                        "type": "object",
+                        "description": "A region of this capture to show large, in capture pixels, when the change is a line or a cell. Give it on both sides: a section after the comparison then holds the two regions one above the other, before over after, at freeze.at for the length of the hold.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 2,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 2,
                             "required": true
                           }
                         }
@@ -34585,6 +35308,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -34651,6 +35375,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -34704,6 +35429,7 @@
                 "accent": "{{ evidence.theme.accent }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "displayFont": "{{ evidence.theme.displayFont }}",
@@ -34794,6 +35520,7 @@
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
                 "letterbox": "{{ evidence.theme.letterbox }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "paneBorderColor": "{{ evidence.theme.hairline }}",
                 "header": "{{ evidence.header.show }}",
                 "icon": "{{ evidence.header.icon }}",
@@ -34810,6 +35537,7 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "inkFaint": "{{ evidence.theme.inkFaint }}",
@@ -34831,6 +35559,9 @@
               "variant": "{{ item.orientation }}Captures",
               "variables": {
                 "reveal": "{{ item.reveal }}",
+                "beforeCloseUp": "{{ item.sides.0.closeUp }}",
+                "afterCloseUp": "{{ item.sides.1.closeUp }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "wipeFrom": "{{ item.wipeFrom }}",
                 "wipeDirection": "{{ evidence.motion.wipe.from }}",
                 "wipeDuration": "{{ evidence.motion.wipe.duration }}",
@@ -34990,6 +35721,7 @@
                 "showViewport": "{{ evidence.header.viewport }}",
                 "signature": "{{ evidence.header.signature }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "before": "{{ evidence.theme.before }}",
@@ -35084,6 +35816,7 @@
                     "card": "{{ evidence.theme.card }}",
                     "hairline": "{{ evidence.theme.hairline }}",
                     "surface": "{{ evidence.theme.surface }}",
+                    "backdrop": "{{ evidence.theme.backdrop }}",
                     "ink": "{{ evidence.theme.ink }}",
                     "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                     "neutral": "{{ evidence.theme.neutral }}",
@@ -35120,6 +35853,7 @@
             "card": "{{ evidence.theme.card }}",
             "hairline": "{{ evidence.theme.hairline }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "neutral": "{{ evidence.theme.neutral }}",
@@ -35158,6 +35892,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -35200,6 +35935,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -35568,6 +36304,33 @@
             "signatureSize": 14,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -35725,7 +36488,7 @@
               "flatRule": ".r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }",
               "flatRows": ".l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}{{ legendTune.css }}",
               "document": ".hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}{{ legendTune.css }}",
-              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
+              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ ground.fill }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
             },
             "fallbackStack": {
               "$when": "fallbackFont",
@@ -35833,7 +36596,10 @@
               "html": "<span class=\"kind\">{{ kind }}</span>"
             },
             "introGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -35845,7 +36611,10 @@
               }
             },
             "outroGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -36428,10 +37197,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -36450,7 +37220,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}",
+              "camera": "{{ cardCameraOf.value }}",
               "sfx": [
                 "{{ clapCue }}"
               ]
@@ -36461,10 +37231,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -36585,10 +37356,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -36807,10 +37579,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -36970,10 +37743,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37002,10 +37776,11 @@
                 "slateTitle"
               ],
               "name": "evidence_slate",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ slateDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37033,10 +37808,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37062,10 +37838,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37184,10 +37961,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37418,10 +38196,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -37573,10 +38352,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -38329,6 +39109,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -38805,6 +39601,420 @@
             "bandIconPosition": "24:12",
             "bandTop": 17,
             "bandInset": 24,
+            "sequenceFade": 0.4,
+            "sequence": {
+              "$when": "reveal=sequence",
+              "on": true
+            },
+            "screenRadius": null,
+            "beforeCloseUp": null,
+            "afterCloseUp": null,
+            "closeUp": {
+              "$when": [
+                "beforeCloseUp",
+                "afterCloseUp",
+                "holdAt"
+              ],
+              "on": true
+            },
+            "closeUpFor": {
+              "$first": [
+                {
+                  "$when": "holdLength",
+                  "value": "{{ holdLength }}"
+                },
+                {
+                  "$when": "holdFor",
+                  "value": "{{ holdFor }}"
+                },
+                {
+                  "value": 2.4
+                }
+              ]
+            },
+            "closeUpTop": 128,
+            "closeUpBottom": 32,
+            "closeUpGap": 12,
+            "closeUpPaneGap": 68,
+            "passWidth": 1216,
+            "passRowTop": 76,
+            "passTextTop": 652,
+            "passTextHeight": 60,
+            "passColumnPosition": "32:96",
+            "passColumnSize": [
+              280,
+              600
+            ],
+            "passColumnBottom": 20,
+            "passColumnFrame": {
+              "css": " .c { width: {{ passColumnSize.0 }}px; height: {{ passColumnSize.1 }}px }"
+            },
+            "passTop": {
+              "$first": [
+                {
+                  "$when": "orientation=landscape",
+                  "value": 124
+                },
+                {
+                  "value": "{{ top }}"
+                }
+              ]
+            },
+            "passBottom": {
+              "$first": [
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "beforeDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "afterDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": "orientation=landscape",
+                  "value": 28
+                },
+                {
+                  "value": "{{ passColumnBottom }}"
+                }
+              ]
+            },
+            "beforePass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ beforeSource }}",
+              "trim": "{{ beforeTrim }}",
+              "size": "{{ beforeSize }}",
+              "redact": "{{ beforeRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "beforeRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ beforeRect.0 }}",
+                      "y": "{{ beforeRect.1 }}",
+                      "w": "{{ beforeRect.2 }}",
+                      "h": "{{ beforeRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ beforeHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "beforeCursorOn",
+                "track": "{{ beforeCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "beforePassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "beforeCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "beforePassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}<span class=\"g\"></span>{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforePassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "beforeDescription"
+              ],
+              "name": "before_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ beforeDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "beforePassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "before_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ beforeRowBadge.html }}{{ beforeColumnText.html }}{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforeCloseUpRow": {
+              "$when": "closeUp",
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 0,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "beforeCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "beforeRect"
+              ],
+              "type": "frame",
+              "target": "pane:0",
+              "frame": "{{ beforeRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ beforeHighlightColor }}"
+            },
+            "afterPass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ afterSource }}",
+              "trim": "{{ afterTrim }}",
+              "size": "{{ afterSize }}",
+              "redact": "{{ afterRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "afterRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ afterRect.0 }}",
+                      "y": "{{ afterRect.1 }}",
+                      "w": "{{ afterRect.2 }}",
+                      "h": "{{ afterRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ afterHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "afterCursorOn",
+                "track": "{{ afterCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "afterPassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "afterCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "afterPassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}<span class=\"g\"></span>{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterPassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "afterDescription"
+              ],
+              "name": "after_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ afterDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "afterPassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "after_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ afterRowBadge.html }}{{ afterColumnText.html }}{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterCloseUpRow": {
+              "$when": "closeUp",
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 1,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "afterCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "afterRect"
+              ],
+              "type": "frame",
+              "target": "pane:1",
+              "frame": "{{ afterRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ afterHighlightColor }}"
+            },
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
@@ -39686,6 +40896,15 @@
             "landscapeCaptures": {},
             "portrait": {
               "orientation": "portrait",
+              "passWidth": 656,
+              "passColumnPosition": "32:868",
+              "passColumnSize": [
+                656,
+                380
+              ],
+              "passColumnBottom": 440,
+              "closeUpTop": 168,
+              "closeUpBottom": 96,
               "top": 168,
               "pane": [
                 312,
@@ -39729,6 +40948,7 @@
             },
             "portraitCaptures": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -39775,6 +40995,7 @@
             },
             "portraitCapturesHouse": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -39822,10 +41043,67 @@
           "avoidWhen": "There is no capture of the old behaviour to put beside the new one.",
           "sections": [
             {
-              "name": "{{ sectionName }}",
-              "type": "color_background",
+              "$when": "sequence",
+              "name": "{{ sectionName }}_before",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}"
+              },
+              "transition": {
+                "type": "fade",
+                "duration": "{{ sequenceFade }}"
+              },
+              "layout": "{{ beforePass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforePassRow }}",
+                "{{ beforePassText }}",
+                "{{ beforePassColumn }}"
+              ]
+            },
+            {
+              "$when": "sequence",
+              "name": "{{ sectionName }}_after",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}",
+                "walkthrough": "{{ holdAt }}"
+              },
+              "layout": "{{ afterPass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ afterPassRow }}",
+                "{{ afterPassText }}",
+                "{{ afterPassColumn }}"
+              ]
+            },
+            {
+              "$when": "!sequence",
+              "name": "{{ sectionName }}",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "cues": {},
@@ -39961,6 +41239,65 @@
                 "{{ beforePill }}",
                 "{{ afterPill }}"
               ]
+            },
+            {
+              "$when": "closeUp",
+              "name": "{{ sectionName }}_close_up",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {},
+              "layout": {
+                "type": "comparison",
+                "orientation": "landscape",
+                "duration": "{{ closeUpFor.value }}",
+                "still": "{{ holdAt }}",
+                "redactBlock": "{{ redactBlock }}",
+                "panes": [
+                  {
+                    "source": "{{ beforeSource }}",
+                    "trim": "{{ beforeTrim }}",
+                    "crop": "{{ beforeCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}"
+                  },
+                  {
+                    "source": "{{ afterSource }}",
+                    "trim": "{{ afterTrim }}",
+                    "crop": "{{ afterCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}"
+                  }
+                ],
+                "geometry": {
+                  "arrange": "stack",
+                  "padding": "{{ padding }}",
+                  "gap": "{{ closeUpPaneGap }}",
+                  "top": "{{ closeUpTop }}",
+                  "bottom": "{{ closeUpBottom }}",
+                  "letterbox": "{{ letterbox }}",
+                  "border": "{{ paneBorder }}",
+                  "borderColor": "{{ paneBorderColor }}"
+                }
+              },
+              "graphics": [
+                "{{ beforeCloseUpFrame }}",
+                "{{ afterCloseUpFrame }}"
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforeCloseUpRow }}",
+                "{{ afterCloseUpRow }}"
+              ]
             }
           ]
         },
@@ -40064,6 +41401,33 @@
             "metaWeight": 400,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -40208,10 +41572,11 @@
           "sections": [
             {
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ duration.value }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -40235,7 +41600,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}"
+              "camera": "{{ cardCameraOf.value }}"
             }
           ]
         },
@@ -40723,6 +42088,14 @@
                 {
                   "$when": "cursorOn",
                   "on": true
+                },
+                {
+                  "$when": "screenRadius",
+                  "on": true
+                },
+                {
+                  "$when": "backdrop",
+                  "on": true
                 }
               ]
             },
@@ -41105,6 +42478,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -41115,6 +42504,7 @@
             "monoFont": "Roboto Mono",
             "fallbackFont": null,
             "paneBorderColor": "#323337",
+            "screenRadius": null,
             "signature": null,
             "signatureSize": 14,
             "cornerMark": null,
@@ -42115,9 +43505,10 @@
             {
               "$when": "layoutOn",
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}"
               },
@@ -42146,6 +43537,7 @@
                   "top": "{{ top }}",
                   "bottom": "{{ bottom }}",
                   "pane": "{{ pane }}",
+                  "radius": "{{ screenRadius }}",
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {
@@ -42392,10 +43784,11 @@
                   "type": "enum",
                   "options": [
                     "side-by-side",
+                    "sequence",
                     "wipe"
                   ],
                   "default": "side-by-side",
-                  "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
+                  "description": "side-by-side: the two captures next to each other. sequence: the before then the after, each over the full width, for a wide or dense screen whose text is unreadable at half the width. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
                 },
                 "wipeFrom": {
                   "type": "enum",
@@ -42735,6 +44128,32 @@
                           "h": {
                             "type": "number",
                             "min": 1,
+                            "required": true
+                          }
+                        }
+                      },
+                      "closeUp": {
+                        "type": "object",
+                        "description": "A region of this capture to show large, in capture pixels, when the change is a line or a cell. Give it on both sides: a section after the comparison then holds the two regions one above the other, before over after, at freeze.at for the length of the hold.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 2,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 2,
                             "required": true
                           }
                         }
@@ -43199,6 +44618,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -43265,6 +44685,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -43318,6 +44739,7 @@
                 "accent": "{{ evidence.theme.accent }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "displayFont": "{{ evidence.theme.displayFont }}",
@@ -43408,6 +44830,7 @@
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
                 "letterbox": "{{ evidence.theme.letterbox }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "paneBorderColor": "{{ evidence.theme.hairline }}",
                 "header": "{{ evidence.header.show }}",
                 "icon": "{{ evidence.header.icon }}",
@@ -43424,6 +44847,7 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "inkFaint": "{{ evidence.theme.inkFaint }}",
@@ -43445,6 +44869,9 @@
               "variant": "{{ item.orientation }}CapturesHouse",
               "variables": {
                 "reveal": "{{ item.reveal }}",
+                "beforeCloseUp": "{{ item.sides.0.closeUp }}",
+                "afterCloseUp": "{{ item.sides.1.closeUp }}",
+                "screenRadius": "{{ evidence.layout.screenRadius }}",
                 "wipeFrom": "{{ item.wipeFrom }}",
                 "wipeDirection": "{{ evidence.motion.wipe.from }}",
                 "wipeDuration": "{{ evidence.motion.wipe.duration }}",
@@ -43604,6 +45031,7 @@
                 "showViewport": "{{ evidence.header.viewport }}",
                 "signature": "{{ evidence.header.signature }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "before": "{{ evidence.theme.before }}",
@@ -43698,6 +45126,7 @@
                     "card": "{{ evidence.theme.card }}",
                     "hairline": "{{ evidence.theme.hairline }}",
                     "surface": "{{ evidence.theme.surface }}",
+                    "backdrop": "{{ evidence.theme.backdrop }}",
                     "ink": "{{ evidence.theme.ink }}",
                     "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                     "neutral": "{{ evidence.theme.neutral }}",
@@ -43734,6 +45163,7 @@
             "card": "{{ evidence.theme.card }}",
             "hairline": "{{ evidence.theme.hairline }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "neutral": "{{ evidence.theme.neutral }}",
@@ -43772,6 +45202,7 @@
                 "card": "{{ evidence.theme.card }}",
                 "hairline": "{{ evidence.theme.hairline }}",
                 "surface": "{{ evidence.theme.surface }}",
+                "backdrop": "{{ evidence.theme.backdrop }}",
                 "ink": "{{ evidence.theme.ink }}",
                 "inkSubtle": "{{ evidence.theme.inkSubtle }}",
                 "neutral": "{{ evidence.theme.neutral }}",
@@ -43814,6 +45245,7 @@
             "cardRadius": "{{ evidence.cards.radius }}",
             "cardBorder": "{{ evidence.cards.border }}",
             "surface": "{{ evidence.theme.surface }}",
+            "backdrop": "{{ evidence.theme.backdrop }}",
             "ink": "{{ evidence.theme.ink }}",
             "inkSubtle": "{{ evidence.theme.inkSubtle }}",
             "before": "{{ evidence.theme.before }}",
@@ -44182,6 +45614,33 @@
             "signatureSize": 14,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -44339,7 +45798,7 @@
               "flatRule": ".r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }",
               "flatRows": ".l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}{{ legendTune.css }}",
               "document": ".hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}{{ legendTune.css }}",
-              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
+              "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ ground.fill }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
             },
             "fallbackStack": {
               "$when": "fallbackFont",
@@ -44447,7 +45906,10 @@
               "html": "<span class=\"kind\">{{ kind }}</span>"
             },
             "introGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -44459,7 +45921,10 @@
               }
             },
             "outroGlowLayer": {
-              "$when": "glow",
+              "$when": [
+                "glow",
+                "!backdrop"
+              ],
               "name": "glow",
               "type": "html",
               "width": "{{ frameSize.0 }}",
@@ -45042,10 +46507,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45064,7 +46530,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}",
+              "camera": "{{ cardCameraOf.value }}",
               "sfx": [
                 "{{ clapCue }}"
               ]
@@ -45075,10 +46541,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45199,10 +46666,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45421,10 +46889,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45584,10 +47053,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_intro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ introDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45616,10 +47086,11 @@
                 "slateTitle"
               ],
               "name": "evidence_slate",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ slateDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45647,10 +47118,11 @@
                 "!cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45676,10 +47148,11 @@
                 "cardStyle=kinetic"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -45798,10 +47271,11 @@
                 "cardStyle=flat"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -46032,10 +47506,11 @@
                 "cardStyle=document"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -46187,10 +47662,11 @@
                 "cardStyle=slate"
               ],
               "name": "evidence_outro",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ outroDuration }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -46943,6 +48419,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -47419,6 +48911,420 @@
             "bandIconPosition": "24:12",
             "bandTop": 17,
             "bandInset": 24,
+            "sequenceFade": 0.4,
+            "sequence": {
+              "$when": "reveal=sequence",
+              "on": true
+            },
+            "screenRadius": null,
+            "beforeCloseUp": null,
+            "afterCloseUp": null,
+            "closeUp": {
+              "$when": [
+                "beforeCloseUp",
+                "afterCloseUp",
+                "holdAt"
+              ],
+              "on": true
+            },
+            "closeUpFor": {
+              "$first": [
+                {
+                  "$when": "holdLength",
+                  "value": "{{ holdLength }}"
+                },
+                {
+                  "$when": "holdFor",
+                  "value": "{{ holdFor }}"
+                },
+                {
+                  "value": 2.4
+                }
+              ]
+            },
+            "closeUpTop": 128,
+            "closeUpBottom": 32,
+            "closeUpGap": 12,
+            "closeUpPaneGap": 68,
+            "passWidth": 1216,
+            "passRowTop": 76,
+            "passTextTop": 652,
+            "passTextHeight": 60,
+            "passColumnPosition": "32:96",
+            "passColumnSize": [
+              280,
+              600
+            ],
+            "passColumnBottom": 20,
+            "passColumnFrame": {
+              "css": " .c { width: {{ passColumnSize.0 }}px; height: {{ passColumnSize.1 }}px }"
+            },
+            "passTop": {
+              "$first": [
+                {
+                  "$when": "orientation=landscape",
+                  "value": 124
+                },
+                {
+                  "value": "{{ top }}"
+                }
+              ]
+            },
+            "passBottom": {
+              "$first": [
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "beforeDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": [
+                    "orientation=landscape",
+                    "text",
+                    "afterDescription"
+                  ],
+                  "value": 80
+                },
+                {
+                  "$when": "orientation=landscape",
+                  "value": 28
+                },
+                {
+                  "value": "{{ passColumnBottom }}"
+                }
+              ]
+            },
+            "beforePass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ beforeSource }}",
+              "trim": "{{ beforeTrim }}",
+              "size": "{{ beforeSize }}",
+              "redact": "{{ beforeRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "beforeRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ beforeRect.0 }}",
+                      "y": "{{ beforeRect.1 }}",
+                      "w": "{{ beforeRect.2 }}",
+                      "h": "{{ beforeRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ beforeHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "beforeCursorOn",
+                "track": "{{ beforeCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "beforePassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "beforeCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "beforePassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}<span class=\"g\"></span>{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforePassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "beforeDescription"
+              ],
+              "name": "before_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ beforeDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "beforePassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "before_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ beforeRowBadge.html }}{{ beforeColumnText.html }}{{ beforeRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ beforePassMotion.map }}"
+            },
+            "beforeCloseUpRow": {
+              "$when": "closeUp",
+              "name": "before_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ beforeRowBadge.html }}{{ beforeRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 0,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "beforeCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "beforeRect"
+              ],
+              "type": "frame",
+              "target": "pane:0",
+              "frame": "{{ beforeRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ beforeHighlightColor }}"
+            },
+            "afterPass": {
+              "$when": "sequence",
+              "type": "walkthrough",
+              "source": "{{ afterSource }}",
+              "trim": "{{ afterTrim }}",
+              "size": "{{ afterSize }}",
+              "redact": "{{ afterRedact }}",
+              "redactBlock": "{{ redactBlock }}",
+              "geometry": {
+                "padding": "{{ padding }}",
+                "top": "{{ passTop.value }}",
+                "bottom": "{{ passBottom.value }}",
+                "radius": "{{ screenRadius }}",
+                "letterbox": "{{ letterbox }}"
+              },
+              "focus": {
+                "$when": [
+                  "highlight",
+                  "holdAt",
+                  "afterRect"
+                ],
+                "style": "highlight",
+                "steps": [
+                  {
+                    "at": "{{ holdAt }}",
+                    "rect": {
+                      "x": "{{ afterRect.0 }}",
+                      "y": "{{ afterRect.1 }}",
+                      "w": "{{ afterRect.2 }}",
+                      "h": "{{ afterRect.3 }}"
+                    }
+                  }
+                ],
+                "color": "{{ afterHighlightColor }}",
+                "thickness": "{{ highlightThickness }}"
+              },
+              "cursor": {
+                "$when": "afterCursorOn",
+                "track": "{{ afterCursor }}",
+                "offset": "{{ cursorOffset }}",
+                "skin": "{{ cursorSkinOf.value }}",
+                "follow": "{{ cursorFollowOf.value }}",
+                "size": "{{ cursorSizeOf.value }}",
+                "color": "{{ cursorColorOf.value }}",
+                "outline": "{{ cursorOutlineOf.value }}",
+                "shadow": "{{ cursorShadowOf.value }}",
+                "smoothing": "{{ cursorSmoothingOf.value }}",
+                "click": {
+                  "effect": "{{ cursorClickEffectOf.value }}",
+                  "pressScale": "{{ cursorPressScale }}",
+                  "color": "{{ cursorClickColor }}",
+                  "sound": "{{ cursorClickSoundOf.value }}"
+                },
+                "idle": "{{ cursorIdleOf.value }}",
+                "loop": "{{ cursorLoopOf.value }}",
+                "motionBlur": "{{ cursorMotionBlur }}"
+              }
+            },
+            "afterPassMotion": {
+              "$when": [
+                "holdAt",
+                "callout",
+                "afterCalloutText"
+              ],
+              "map": {
+                "callout": {
+                  "opacity": [
+                    {
+                      "t": "cue:hold + {{ calloutDelay }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ calloutFade }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "afterPassRow": {
+              "$when": [
+                "sequence",
+                "orientation=landscape"
+              ],
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}<span class=\"g\"></span>{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "position": "32:{{ passRowTop }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterPassText": {
+              "$when": [
+                "sequence",
+                "orientation=landscape",
+                "text",
+                "afterDescription"
+              ],
+              "name": "after_text",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ passTextHeight }}",
+              "html": "<div class=\"t\"><p class=\"desc\">{{ afterDescription }}</p></div>",
+              "css": "{{ styles.rowText }}",
+              "options": {
+                "position": "32:{{ passTextTop }}"
+              }
+            },
+            "afterPassColumn": {
+              "$when": [
+                "sequence",
+                "!orientation=landscape"
+              ],
+              "name": "after_column",
+              "type": "html",
+              "width": "{{ passColumnSize.0 }}",
+              "height": "{{ passColumnSize.1 }}",
+              "html": "<div class=\"c\">{{ afterRowBadge.html }}{{ afterColumnText.html }}{{ afterRowCallout.html }}</div>",
+              "css": "{{ styles.column }}{{ styles.columnStart }}{{ passColumnFrame.css }}",
+              "options": {
+                "position": "{{ passColumnPosition }}"
+              },
+              "motion": "{{ afterPassMotion.map }}"
+            },
+            "afterCloseUpRow": {
+              "$when": "closeUp",
+              "name": "after_row",
+              "type": "html",
+              "width": "{{ passWidth }}",
+              "height": "{{ labelHeight }}",
+              "html": "<div class=\"r\">{{ afterRowBadge.html }}{{ afterRowTitle.html }}</div>",
+              "css": "{{ styles.row }}",
+              "options": {
+                "anchor": {
+                  "pane": 1,
+                  "edge": "above",
+                  "gap": "{{ closeUpGap }}"
+                }
+              }
+            },
+            "afterCloseUpFrame": {
+              "$when": [
+                "closeUp",
+                "highlight",
+                "afterRect"
+              ],
+              "type": "frame",
+              "target": "pane:1",
+              "frame": "{{ afterRect }}",
+              "at": "{{ highlightDelay }}",
+              "until": "cue:hold-end",
+              "thickness": "{{ highlightThickness }}",
+              "radius": "{{ highlightRadius }}",
+              "clearance": "{{ highlightClearance }}",
+              "paneInset": "{{ highlightPaneInset }}",
+              "trace": "{{ highlightTrace }}",
+              "exit": "{{ highlightExit }}",
+              "contrast": "{{ highlightContrast }}",
+              "color": "{{ afterHighlightColor }}"
+            },
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
@@ -48300,6 +50206,15 @@
             "landscapeCaptures": {},
             "portrait": {
               "orientation": "portrait",
+              "passWidth": 656,
+              "passColumnPosition": "32:868",
+              "passColumnSize": [
+                656,
+                380
+              ],
+              "passColumnBottom": 440,
+              "closeUpTop": 168,
+              "closeUpBottom": 96,
               "top": 168,
               "pane": [
                 312,
@@ -48343,6 +50258,7 @@
             },
             "portraitCaptures": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -48389,6 +50305,7 @@
             },
             "portraitCapturesHouse": {
               "orientation": "portrait",
+              "closeUpTop": 144,
               "top": 76,
               "bottom": 20,
               "iconPosition": "32:12",
@@ -48436,10 +50353,67 @@
           "avoidWhen": "There is no capture of the old behaviour to put beside the new one.",
           "sections": [
             {
-              "name": "{{ sectionName }}",
-              "type": "color_background",
+              "$when": "sequence",
+              "name": "{{ sectionName }}_before",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}"
+              },
+              "transition": {
+                "type": "fade",
+                "duration": "{{ sequenceFade }}"
+              },
+              "layout": "{{ beforePass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforePassRow }}",
+                "{{ beforePassText }}",
+                "{{ beforePassColumn }}"
+              ]
+            },
+            {
+              "$when": "sequence",
+              "name": "{{ sectionName }}_after",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "duration": "{{ duration }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "hold": "{{ holdAt }}",
+                "walkthrough": "{{ holdAt }}"
+              },
+              "layout": "{{ afterPass }}",
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ afterPassRow }}",
+                "{{ afterPassText }}",
+                "{{ afterPassColumn }}"
+              ]
+            },
+            {
+              "$when": "!sequence",
+              "name": "{{ sectionName }}",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "cues": {},
@@ -48575,6 +50549,65 @@
                 "{{ beforePill }}",
                 "{{ afterPill }}"
               ]
+            },
+            {
+              "$when": "closeUp",
+              "name": "{{ sectionName }}_close_up",
+              "type": "{{ ground.type }}",
+              "options": {
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {},
+              "layout": {
+                "type": "comparison",
+                "orientation": "landscape",
+                "duration": "{{ closeUpFor.value }}",
+                "still": "{{ holdAt }}",
+                "redactBlock": "{{ redactBlock }}",
+                "panes": [
+                  {
+                    "source": "{{ beforeSource }}",
+                    "trim": "{{ beforeTrim }}",
+                    "crop": "{{ beforeCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}"
+                  },
+                  {
+                    "source": "{{ afterSource }}",
+                    "trim": "{{ afterTrim }}",
+                    "crop": "{{ afterCloseUp }}",
+                    "radius": "{{ paneRadius }}",
+                    "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}"
+                  }
+                ],
+                "geometry": {
+                  "arrange": "stack",
+                  "padding": "{{ padding }}",
+                  "gap": "{{ closeUpPaneGap }}",
+                  "top": "{{ closeUpTop }}",
+                  "bottom": "{{ closeUpBottom }}",
+                  "letterbox": "{{ letterbox }}",
+                  "border": "{{ paneBorder }}",
+                  "borderColor": "{{ paneBorderColor }}"
+                }
+              },
+              "graphics": [
+                "{{ beforeCloseUpFrame }}",
+                "{{ afterCloseUpFrame }}"
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ beforeCloseUpRow }}",
+                "{{ afterCloseUpRow }}"
+              ]
             }
           ]
         },
@@ -48678,6 +50711,33 @@
             "metaWeight": 400,
             "card": "$color.surface",
             "hairline": "#323337",
+            "backdrop": null,
+            "cardCameraOf": {
+              "$first": [
+                {
+                  "$when": "!backdrop",
+                  "value": "{{ cardCamera }}"
+                },
+                {
+                  "value": null
+                }
+              ]
+            },
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -48822,10 +50882,11 @@
           "sections": [
             {
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
                 "duration": "{{ duration.value }}",
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "muteSection": "{{ muteSection }}"
               },
               "inputs": [
@@ -48849,7 +50910,7 @@
                   }
                 }
               ],
-              "camera": "{{ cardCamera }}"
+              "camera": "{{ cardCameraOf.value }}"
             }
           ]
         },
@@ -49337,6 +51398,14 @@
                 {
                   "$when": "cursorOn",
                   "on": true
+                },
+                {
+                  "$when": "screenRadius",
+                  "on": true
+                },
+                {
+                  "$when": "backdrop",
+                  "on": true
                 }
               ]
             },
@@ -49719,6 +51788,22 @@
             "headerAlign": "center",
             "headerJustify": "space-between",
             "headerGap": 0,
+            "backdrop": null,
+            "ground": {
+              "$first": [
+                {
+                  "$when": "backdrop",
+                  "type": "image_background",
+                  "color": null,
+                  "fill": "transparent"
+                },
+                {
+                  "type": "color_background",
+                  "color": "{{ surface }}",
+                  "fill": "{{ surface }}"
+                }
+              ]
+            },
             "surface": "$color.bg",
             "ink": "$color.fg",
             "inkSubtle": "$color.muted",
@@ -49729,6 +51814,7 @@
             "monoFont": "Roboto Mono",
             "fallbackFont": null,
             "paneBorderColor": "#323337",
+            "screenRadius": null,
             "signature": null,
             "signatureSize": 14,
             "cornerMark": null,
@@ -50729,9 +52815,10 @@
             {
               "$when": "layoutOn",
               "name": "{{ sectionName }}",
-              "type": "color_background",
+              "type": "{{ ground.type }}",
               "options": {
-                "backgroundColor": "{{ surface }}",
+                "backgroundColor": "{{ ground.color }}",
+                "pictureUrl": "{{ backdrop }}",
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}"
               },
@@ -50760,6 +52847,7 @@
                   "top": "{{ top }}",
                   "bottom": "{{ bottom }}",
                   "pane": "{{ pane }}",
+                  "radius": "{{ screenRadius }}",
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {

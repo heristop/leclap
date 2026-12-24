@@ -1367,6 +1367,30 @@ describe('evidence template: the wipe look', () => {
 });
 
 describe('evidence template: the walkthrough and synthesis branches', () => {
+  it('rounds the screen of a walkthrough with layout.screenRadius, focus or not, and never the panes of a compare', () => {
+    const [compare] = CONTENT.viewports;
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      steps: [{ at: 1, text: 'Open the cart' }],
+      sides: [compare.sides[1]],
+    };
+    const both = with_({ viewports: [compare, tour] });
+    const tourOf = (evidence: Bag) => section(expanded(both, { evidence }), 'compare_tour');
+
+    expect(tourOf({}).type).toBe('video');
+    expect(tourOf({ layout: { screenRadius: 20 } }).layout).toMatchObject({
+      type: 'walkthrough',
+      geometry: { radius: 20 },
+    });
+    // The panes of a comparison keep their own key.
+    expect(tourOf({ layout: { paneRadius: 20 } }).type).toBe('video');
+    expect(
+      section(expanded(both, { evidence: { layout: { screenRadius: 20 } } }), `compare_${compare.name}`).layout.panes[0]
+        .radius
+    ).toBe(8);
+  });
+
   // `motion.spotlight: null` switches the comparison spotlight off only: the walkthrough keeps its own dim, and a
   // partial `motion.spotlight` falls back per key, so the layout's focus never carries a null.
   describe('the walkthrough spotlight under motion.spotlight', () => {
@@ -1984,7 +2008,10 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       const properties = fieldsOf(id).viewports.items.properties;
 
       expect(properties.mode.options).toEqual(['compare', 'walkthrough']);
-      expect(properties.reveal).toMatchObject({ options: ['side-by-side', 'wipe'], default: 'side-by-side' });
+      expect(properties.reveal).toMatchObject({
+        options: ['side-by-side', 'sequence', 'wipe'],
+        default: 'side-by-side',
+      });
       expect(properties.steps.maxItems).toBe(12);
       expect(fieldsOf(id).synthesis.properties.points).toMatchObject({ minItems: 1, maxItems: 3, required: true });
       expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-walkthrough')).toBe(1);
@@ -2143,6 +2170,144 @@ describe('evidence template: the copy fits its boxes', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(
       /^html_text_overflow outro\.subtitle: the copy wraps onto [3-9] lines in the subtitle layer of evidence_outro, its 600×52 px box holds 2: it is cut at the box edge$/
+    );
+  });
+});
+
+describe('evidence template: wide and dense screens', () => {
+  const validationErrors = (descriptor: Bag) => new TemplateValidator().validateTemplate(descriptor).errors ?? [];
+  const [compare] = CONTENT.viewports;
+  const closeUp = { x: 700, y: 380, w: 480, h: 160 };
+  const viewportsOf = (over: Bag, side: Bag = {}) =>
+    with_({ viewports: [{ ...compare, ...over, sides: compare.sides.map((entry: Bag) => ({ ...entry, ...side })) }] });
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    'plays the before then the after over the full width with reveal sequence (%s)',
+    (id) => {
+      const out = expanded(viewportsOf({ reveal: 'sequence' }), { evidence: { layout: { screenRadius: 16 } } }, id);
+      const [before, after] = ['compare_desktop_before', 'compare_desktop_after'].map((name) => section(out, name));
+
+      expect(names(out)).toEqual([
+        'evidence_intro',
+        'compare_desktop_before',
+        'compare_desktop_after',
+        'evidence_outro',
+      ]);
+      expect(before.transition).toEqual({ type: 'fade', duration: 0.4 });
+      expect(after).not.toHaveProperty('transition');
+
+      for (const [pass, side] of [
+        [before, compare.sides[0]],
+        [after, compare.sides[1]],
+      ]) {
+        const { x, y, w, h } = side.highlight;
+
+        expect(pass.options.duration).toBe(6);
+        expect(pass.cues.hold).toBe(compare.freeze.at);
+        expect(pass.layout).toMatchObject({
+          type: 'walkthrough',
+          source: side.capture,
+          geometry: { padding: 32, radius: 16 },
+          focus: { style: 'highlight', steps: [{ at: compare.freeze.at, rect: { x, y, w, h } }] },
+        });
+        expect(pass.inputs.map((input: Bag) => input.name)).toEqual([
+          'header',
+          expect.stringMatching(/^(before|after)_row$/),
+          expect.stringMatching(/^(before|after)_text$/),
+        ]);
+      }
+
+      // The two screens sit in the same place, so the fade moves nothing but the picture.
+      expect(before.layout.geometry).toEqual(after.layout.geometry);
+      expect(validationErrors(out)).toEqual([]);
+    }
+  );
+
+  it('sets the copy of a sequence beside tall captures', () => {
+    const pass = section(
+      expanded(viewportsOf({ reveal: 'sequence', orientation: 'portrait' })),
+      'compare_desktop_after'
+    );
+
+    expect(pass.layout.geometry).toMatchObject({ top: 76, bottom: 20 });
+    expect(layer(pass, 'after_column')).toMatchObject({ width: 280, options: { position: '32:96' } });
+  });
+
+  it('adds a close-up after the comparison, whatever the reveal, for the length of the hold', () => {
+    for (const reveal of ['side-by-side', 'sequence']) {
+      const out = expanded(viewportsOf({ reveal, hold: 3 }, { closeUp }));
+      const last = section(out, 'compare_desktop_close_up');
+
+      expect(names(out).at(-2)).toBe('compare_desktop_close_up');
+      expect(last.layout).toMatchObject({
+        duration: 3,
+        still: compare.freeze.at,
+        geometry: { arrange: 'stack' },
+        panes: [
+          { source: compare.sides[0].capture, crop: closeUp },
+          { source: compare.sides[1].capture, crop: closeUp },
+        ],
+      });
+      expect(last.layout).not.toHaveProperty('hold');
+      expect(last.graphics.map((frame: Bag) => frame.target)).toEqual(['pane:0', 'pane:1']);
+      expect(validationErrors(out)).toEqual([]);
+    }
+
+    expect(
+      section(expanded({ ...viewportsOf({}, { closeUp }), motion: { hold: null } }), 'compare_desktop_close_up').layout
+        .duration
+    ).toBe(2.4);
+  });
+
+  it('adds nothing without them', () => {
+    expect(names(expanded(viewportsOf({ reveal: 'side-by-side' })))).toEqual(names(expanded(viewportsOf({}))));
+    expect(expanded(viewportsOf({ reveal: 'side-by-side' }))).toEqual(expanded(viewportsOf({})));
+  });
+});
+
+describe('evidence template: an image behind every section', () => {
+  const viewports = [
+    { ...CONTENT.viewports[0], reveal: 'sequence' },
+    { ...CONTENT.viewports[0], name: 'still' },
+    { name: 'tour', mode: 'walkthrough', steps: [{ at: 1, text: 'It opens' }], sides: [{ capture: 'after.mp4' }] },
+  ];
+  const content = with_({ viewports, synthesis: { points: ['One', 'Two'] } });
+  const project = (theme: Bag): Bag => ({ evidence: { theme } });
+  const SHELLS = ['evidence', 'evidence-dark', 'evidence-house'] as const;
+
+  it.each(SHELLS)('draws every section on the same picture (%s)', (id) => {
+    const out = expanded(content, project({ backdrop: 'pictures/dusk.png' }), id);
+
+    expect(out.sections.length).toBeGreaterThan(5);
+
+    for (const entry of out.sections) {
+      expect(entry, entry.name).toMatchObject({
+        type: 'image_background',
+        options: { pictureUrl: 'pictures/dusk.png' },
+      });
+      expect(entry.options, entry.name).not.toHaveProperty('backgroundColor');
+      // A camera on one section would move the picture the next one shows still.
+      expect(entry, entry.name).not.toHaveProperty('camera');
+      expect(entry.inputs.map((input: Bag) => input.name)).not.toContain('glow');
+    }
+
+    expect(new TemplateValidator().validateTemplate(out).errors ?? []).toEqual([]);
+  });
+
+  it.each(SHELLS)('changes nothing when it is null (%s)', (id) => {
+    const plain = expanded(content, undefined, id);
+
+    expect(expanded(content, project({ backdrop: null }), id)).toEqual(plain);
+    expect(JSON.stringify(plain.sections)).not.toContain('image_background');
+  });
+
+  it.each(['kinetic', 'flat', 'document', 'slate'])('keeps %s cards on the picture', (style) => {
+    const out = expanded(content, { evidence: { theme: { backdrop: 'pictures/dusk.png' }, cards: { style } } });
+    const cards = out.sections.filter((entry: Bag) => /^evidence_(intro|outro)$/.test(entry.name));
+
+    expect(cards.map((entry: Bag) => entry.type)).toEqual(['image_background', 'image_background']);
+    expect(JSON.stringify(cards)).not.toContain(
+      'width: 1280px; height: 720px; padding: 56px 76px; background-color: #'
     );
   });
 });

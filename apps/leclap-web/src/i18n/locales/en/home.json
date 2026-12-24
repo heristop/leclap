@@ -38,7 +38,7 @@
   },
   "useCases": {
     "title": "What people build with it",
-    "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
+    "subtitle": "Nine jobs it already does. One of them probably looks like your week.",
     "items": {
       "promo": {
         "title": "Product launches and promos",
@@ -59,6 +59,10 @@
       "captions": {
         "title": "Word-timed captions",
         "body": "Speech-to-text timings in; a karaoke highlight or loud capitals out."
+      },
+      "autotrim": {
+        "title": "Fewer “ums”",
+        "body": "Autotrim cuts silences and hesitations, picture and sound together, on your machine."
       },
       "evidence": {
         "title": "Pull request evidence in CI",

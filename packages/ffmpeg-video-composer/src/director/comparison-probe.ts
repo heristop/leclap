@@ -135,14 +135,15 @@ function assertLongEnough(section: string, layout: ComparisonLayout, captures: (
     if (length === null || length === undefined) continue;
 
     const from = pane.trim?.from ?? 0;
-    const needed = from + layout.duration;
+    const [part, shown] = layout.still === undefined ? ['duration', layout.duration] : ['still', layout.still];
+    const needed = from + shown;
 
     if (length + LENGTH_TOLERANCE >= needed) continue;
 
     throw new ComparisonSourceError(
       'comparison_source_too_short',
-      `section "${section}" ${LABELS[index]} pane: the capture holds ${seconds(length)}s but trim ${from}s + duration ` +
-        `${layout.duration}s needs ${seconds(needed)}s (${seconds(needed - length)}s short)`
+      `section "${section}" ${LABELS[index]} pane: the capture holds ${seconds(length)}s but trim ${from}s + ${part} ` +
+        `${shown}s needs ${seconds(needed)}s (${seconds(needed - length)}s short)`
     );
   }
 }
@@ -173,13 +174,22 @@ function captureRects(layout: ComparisonLayout): Array<{ name: string; rect: Tup
     ['outline', layout.outline],
   ];
 
-  return entries.flatMap(([name, entry]) => {
+  const crops = layout.panes.flatMap(({ crop }, pane) => {
+    if (!crop) return [];
+
+    const rect: Tuple = [crop.x, crop.y, crop.w, crop.h];
+
+    return [{ name: `panes[${pane}].crop`, rect, panes: [pane] }];
+  });
+  const pointed = entries.flatMap(([name, entry]) => {
     if (!entry || entry.space === 'canvas') return [];
 
     if (entry.rects) return entry.rects.map((rect, pane) => ({ name: `${name}.rects[${pane}]`, rect, panes: [pane] }));
 
     return entry.rect ? [{ name: `${name}.rect`, rect: entry.rect, panes: [0, 1] }] : [];
   });
+
+  return [...crops, ...pointed];
 }
 
 function assertRectsInside(section: string, layout: ComparisonLayout, captures: (ComparisonSource | null)[]): void {

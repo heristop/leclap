@@ -111,6 +111,9 @@ export const Footer = () => {
                 {t(`footerDocs.${id}`)}
               </a>
             ))}
+            <Link to="/autotrim" viewTransition className={linkClass}>
+              {t('footerDocs.autotrim')}
+            </Link>
             <Link to="/compare/remotion" viewTransition className={linkClass}>
               {t('footerDocs.compare')}
             </Link>

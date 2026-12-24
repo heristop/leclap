@@ -28,6 +28,12 @@ describe('the walkthrough layout at a bigger resolution', () => {
     expect(at1080).toEqual({ x: 48, y: 228, w: 1824, h: 666 });
   });
 
+  it('scales the corner radius, of a fixed pane too', () => {
+    expect(scaled({ geometry: { ...GEOMETRY, radius: 18 } }, 1.5).geometry?.radius).toBe(27);
+    expect(scaled({ geometry: { pane: [288, 616], radius: 18 } }, 1.5).geometry?.radius).toBe(27);
+    expect(scaled({ geometry: GEOMETRY }, 1.5).geometry?.radius).toBeUndefined();
+  });
+
   it('scales a fixed pane', () => {
     const layout = scaled({ geometry: { ...GEOMETRY, top: 84, pane: [288, 616] } }, 1.5);
 

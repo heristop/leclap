@@ -216,6 +216,20 @@ describe('capture size', () => {
     expect(found.warnings).toEqual([]);
   });
 
+  it('refuses a closeUp that leaves its capture: the render would stop on it', async () => {
+    const viewport = item('desktop', {});
+    const sides = viewport.sides.map((side, index) => ({
+      ...side,
+      closeUp: { x: 1000 + index * 200, y: 0, w: 200, h: 80 },
+    }));
+    const found = await captureChecks([{ ...viewport, sides }], [], sized(1280, 720));
+
+    expect(found.errors.map((error) => [error.code, error.path])).toEqual([
+      ['evidence_close_up_outside_capture', 'viewports[0].sides[1].closeUp'],
+    ]);
+    expect(found.warnings).toEqual([]);
+  });
+
   it('accepts a redact rect inside the capture, edge to edge', async () => {
     const viewport = item('desktop', {});
     const side = { ...viewport.sides[0], redact: [{ x: 0, y: 0, w: 1280, h: 720 }] };

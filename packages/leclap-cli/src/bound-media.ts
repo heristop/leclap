@@ -98,17 +98,26 @@ function objectEntries(field: FieldDeclaration, value: unknown, at: string, base
   );
 }
 
-// The house-style keys of a content file holding a file, and whether it is a sound (else an image or a video).
-const HOUSE_FILES: ReadonlyArray<[at: string, audio: boolean]> = [
-  ['cards.logoBeat.media', false],
-  ['cards.logoBeat.audio', true],
-  ['cards.logoBeat.text.image', false],
-  ['cards.logoBeat.mark.image', false],
-  ['cornerMark.url', false],
+/** The house-style key of the picture behind the sections. */
+const BACKDROP_KEY = 'theme.backdrop';
+
+type HouseKind = Pick<CheckedFile, 'audio' | 'picture'>;
+
+// The house-style keys of a content file holding a file, and what it has to be: an image or a video, a sound, or a
+// still picture.
+const HOUSE_FILES: ReadonlyArray<[at: string, kind: HouseKind]> = [
+  ['cards.logoBeat.media', { audio: false }],
+  ['cards.logoBeat.audio', { audio: true }],
+  ['cards.logoBeat.text.image', { audio: false }],
+  ['cards.logoBeat.mark.image', { audio: false }],
+  ['cornerMark.url', { audio: false }],
+  [BACKDROP_KEY, { audio: false, picture: true }],
 ];
 
 interface CheckedFile extends WrittenEntry {
   audio?: boolean;
+  /** A still picture, never a video. */
+  picture?: boolean;
   /** A file a content section names: an image, a video or a sound. */
   anyMedia?: boolean;
 }
@@ -119,7 +128,9 @@ function valueAt(values: unknown, at: string): unknown {
 
 // A relative path or a url is the engine's to resolve, under the assets directory.
 function houseFiles(fields: unknown): CheckedFile[] {
-  return HOUSE_FILES.flatMap(([at, audio]) => fileEntry(valueAt(fields, at), at).map((entry) => ({ ...entry, audio })));
+  return HOUSE_FILES.flatMap(([at, kind]) =>
+    fileEntry(valueAt(fields, at), at).map((entry) => ({ ...entry, ...kind }))
+  );
 }
 
 /** Every house-style file these content values name by an absolute path (`cards.logoBeat.audio`, `cornerMark.url`). */
@@ -168,12 +179,18 @@ function isIsoMedia(head: Buffer, size: number): boolean {
   return LEGACY_ATOMS.includes(asciiAt(head, 4, 8)) && atom >= 8 && atom <= size;
 }
 
-function isMediaHead(head: Buffer, size: number): boolean {
+function isPictureHead(head: Buffer): boolean {
   return (
     head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ||
     head.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ||
+    (asciiAt(head, 0, 4) === 'RIFF' && asciiAt(head, 8, 12) === 'WEBP')
+  );
+}
+
+function isMediaHead(head: Buffer, size: number): boolean {
+  return (
+    isPictureHead(head) ||
     asciiAt(head, 0, 4) === 'GIF8' ||
-    (asciiAt(head, 0, 4) === 'RIFF' && asciiAt(head, 8, 12) === 'WEBP') ||
     isIsoMedia(head, size) ||
     head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
   );
@@ -227,12 +244,14 @@ function kindOf(entry: CheckedFile): { fits: (head: Buffer, size: number) => boo
     };
   }
 
+  if (entry.picture) return { fits: isPictureHead, what: 'a still picture (PNG, JPEG or WebP)', noun: 'file' };
+
   if (entry.audio) return { fits: isAudioHead, what: 'an audio file', noun: 'file' };
 
   return { fits: isMediaHead, what: 'an image or a video', noun: entry.audio === undefined ? 'capture' : 'file' };
 }
 
-async function checkedEntry(entry: CheckedFile, root: string): Promise<Checked> {
+async function checkedEntry(entry: CheckedFile, root: string, place = 'the project'): Promise<Checked> {
   function refuse(code: MediaRefusal['code'], message: string): Checked {
     return { refusal: { path: entry.path, code, message } };
   }
@@ -249,7 +268,7 @@ async function checkedEntry(entry: CheckedFile, root: string): Promise<Checked> 
   if (!inside(root, real)) {
     return refuse(
       'media_outside_project',
-      `${entry.file} is outside the project (${root}): move the ${kind.noun} into the project folder`
+      `${entry.file} is outside ${place} (${root}): move the ${kind.noun} into ${place === 'the project' ? 'the project folder' : place}`
     );
   }
 
@@ -352,4 +371,47 @@ export async function assertBindableMedia(
     (values, [at]) => withHouseRealPath(values, at.split('.'), reals),
     objectWithRealPaths(declaredFields(template), fields, reals)
   );
+}
+
+/** Where a backdrop may sit: under the assets directory, or one of the files assertBindableMedia already accepted. */
+export interface BackdropPlace {
+  assetsDir: string;
+  accepted: readonly string[];
+}
+
+/** The absolute backdrop the content names, once mediaRefusals or assertBindableMedia accepted it; none otherwise. */
+export function acceptedBackdrop(fields: unknown): string[] {
+  return houseEntries(fields).flatMap((entry) => (entry.path === BACKDROP_KEY ? [entry.file] : []));
+}
+
+/**
+ * The real path of a backdrop, whichever file names it, or why it is refused: the same check as a capture's, with the
+ * real assets directory as its root and a still picture as its only kind. The engine reads relative paths from there.
+ */
+export async function checkedBackdrop(value: string, { assetsDir, accepted }: BackdropPlace): Promise<Checked> {
+  const file = path.resolve(assetsDir, value);
+  const entry: CheckedFile = { path: `evidence.${BACKDROP_KEY}`, file, value, picture: true };
+  const real = await fs.realpath(file).catch(() => null);
+  const trusted = await Promise.all(accepted.map((item) => fs.realpath(item).catch(() => null)));
+  const root = await fs.realpath(assetsDir).catch(() => path.resolve(assetsDir));
+  const within = real !== null && trusted.includes(real) ? path.dirname(real) : root;
+
+  return checkedEntry(entry, within, 'the assets directory');
+}
+
+/** The config with the backdrop replaced by its checked real path, in the file that names it. */
+export function withBackdropPath<T extends { fields?: unknown; project?: unknown }>(config: T, real: string): T {
+  if (typeof valueAt(config.fields, BACKDROP_KEY) === 'string') {
+    return { ...config, fields: withValue(config.fields, BACKDROP_KEY.split('.'), real) };
+  }
+
+  return { ...config, project: withValue(config.project, ['evidence', ...BACKDROP_KEY.split('.')], real) };
+}
+
+function withValue(value: unknown, keys: string[], leaf: string): unknown {
+  if (keys.length === 0) return leaf;
+
+  const holder = isRecord(value) ? value : {};
+
+  return { ...holder, [keys[0]]: withValue(holder[keys[0]], keys.slice(1), leaf) };
 }

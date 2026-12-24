@@ -38,7 +38,7 @@
   },
   "useCases": {
     "title": "Qué se construye con él",
-    "subtitle": "Ocho trabajos que el showcase ya renderiza. Seguro que uno se parece a tu semana.",
+    "subtitle": "Nueve trabajos que ya hace. Seguro que uno se parece a tu semana.",
     "items": {
       "promo": {
         "title": "Lanzamientos y promos de producto",
@@ -59,6 +59,10 @@
       "captions": {
         "title": "Subtítulos sincronizados por palabra",
         "body": "Entran los tiempos de la transcripción; sale un resaltado karaoke o unas mayúsculas que gritan."
+      },
+      "autotrim": {
+        "title": "Menos «eh»",
+        "body": "Autotrim corta silencios y vacilaciones, imagen y sonido a la vez, en tu equipo."
       },
       "evidence": {
         "title": "Evidencias de pull request en CI",

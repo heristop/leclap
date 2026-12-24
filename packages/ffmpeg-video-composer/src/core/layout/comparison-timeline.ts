@@ -62,8 +62,28 @@ function delayedZoom(hold: { start: number; end: number }, delay: number, ramp: 
   return { at: round(hold.start + delay + ramp), until: round(hold.end - ramp), ramp };
 }
 
+// A still is held from the first frame to the last.
+function stillTimeline(duration: number, fps: number): ComparisonTimeline {
+  return {
+    overview: 0,
+    focus: duration,
+    total: duration,
+    slowmoExtra: 0,
+    holdStartFrame: 0,
+    holdFrames: Math.round(duration * fps),
+    zoom: null,
+  };
+}
+
+function holds(layout: ComparisonLayout): boolean {
+  return layout.hold !== undefined || layout.still !== undefined;
+}
+
 export function comparisonTimeline(layout: ComparisonLayout, fps: number): ComparisonTimeline {
   const { duration, hold, focus, slowmo } = layout;
+
+  if (layout.still !== undefined) return stillTimeline(duration, fps);
+
   const slowmoExtra = slowmo ? round(slowmo.span * (1 / slowmo.factor - 1)) : 0;
   const holdStartFrame = hold ? Math.round(hold.at * fps) : 0;
   const holdFrames = hold ? Math.round(hold.for * fps) : 0;
@@ -96,10 +116,10 @@ function frameHold(layout: ComparisonLayout, fps: number): { from: number; to: n
 
 /**
  * The hold in section time, overview pass included, on the frames the freeze starts and stops on. The poster, the
- * preview and the per-section snapshot all place a hold with it. Null without a hold.
+ * preview and the per-section snapshot all place a hold with it. A still holds throughout. Null without either.
  */
 export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { from: number; to: number } | null {
-  if (!layout.hold) return null;
+  if (!holds(layout)) return null;
 
   return frameHold(layout, fps);
 }
@@ -142,7 +162,7 @@ function holdCue(section: Record<string, unknown>, layout: ComparisonLayout, fps
   const wipe = comparisonWipe(layout, fps);
   const swept = wipe ? { 'wipe-end': round(wipe.at + wipe.duration) } : {};
 
-  if (!layout.hold) return wipe ? { ...section, cues: { ...swept, ...cues } } : section;
+  if (!holds(layout)) return wipe ? { ...section, cues: { ...swept, ...cues } } : section;
 
   const { from, to } = frameHold(layout, fps);
 

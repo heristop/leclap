@@ -114,6 +114,7 @@ const router = createBrowserRouter(
         lazy={page(() => import('@/presentation/pages/compare-remotion'), 'CompareRemotion')}
       />
       <Route path="/evidence" lazy={page(() => import('@/presentation/pages/evidence'), 'Evidence')} />
+      <Route path="/autotrim" lazy={page(() => import('@/presentation/pages/autotrim'), 'Autotrim')} />
       {/* Retired page: its story is the home page's agentic section now; old links land there. */}
       <Route path="/use-cases/agentic-development" element={<Navigate to="/#agentic" replace />} />
       <Route path="/legal" lazy={page(staticPages, 'Legal')} />

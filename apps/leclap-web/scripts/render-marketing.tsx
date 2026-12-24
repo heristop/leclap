@@ -10,6 +10,7 @@ import { StudioHome } from '../src/presentation/pages/StudioHome';
 import { About } from '../src/presentation/pages/About';
 import { CompareRemotion } from '../src/presentation/pages/compare-remotion';
 import { Evidence } from '../src/presentation/pages/evidence';
+import { Autotrim } from '../src/presentation/pages/autotrim';
 import { Legal } from '../src/presentation/pages/Legal';
 import { Privacy } from '../src/presentation/pages/Privacy';
 import { Header } from '../src/presentation/components/Header';
@@ -22,6 +23,7 @@ const pages: Partial<Record<string, ComponentType>> = {
   '/about': About,
   '/compare/remotion': CompareRemotion,
   '/evidence': Evidence,
+  '/autotrim': Autotrim,
   '/legal': Legal,
   '/privacy': Privacy,
 };

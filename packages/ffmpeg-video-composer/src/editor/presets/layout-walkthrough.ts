@@ -11,7 +11,7 @@ import type { Filter, FilterGraphChain } from '@/core/types';
 import type { Fit, Rect } from '@/core/layout/comparison-geometry';
 import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import { REDACT_DEFAULT_BLOCK } from '../../schemas/redact.schemas';
-import { walkthroughPlace, type WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
+import { screenRect, walkthroughPlace, type WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import { walkthroughCapture, type LayoutSource } from '../../core/layout/sources';
 import { fmt } from '../../core/motion/hermite';
 import { RedactError } from './redact-chain';
@@ -21,6 +21,7 @@ import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
 import { cameraFilters } from './layout-walkthrough-camera';
 import { SUPERSAMPLE } from './layout-comparison-focus';
 import { cursorChains } from './layout-walkthrough-cursor';
+import { roundedScreen } from './layout-walkthrough-corners';
 import { lookChains } from './layout-walkthrough-looks';
 import { ignoredByClassic } from '../../schemas/focus-looks';
 
@@ -197,21 +198,14 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
     ? [...legs.map((chain) => ({ ...chain, outputs: chain.outputs?.map(paneLabel) })), ...cursor]
     : legs;
   const look = paneLook(layout, place, env);
+  const corners = roundedScreen(layout, screenRect(place), env, `${P}c`);
+  const at: Filter = { type: 'overlay', value: `${rect.x}:${rect.y}` };
 
   if (look) {
-    return [
-      { filters: [{ type: 'null' }], outputs: [`${P}c`] },
-      ...pane,
-      ...look,
-      { inputs: [`${P}c`, `${P}f`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }] },
-    ];
+    return corners([...pane, ...look], { inputs: [`${P}c`, `${P}f`], filters: [at] });
   }
 
   const marks = frameMarks(layout, place, env);
 
-  return [
-    { filters: [{ type: 'null' }], outputs: [`${P}c`] },
-    ...pane,
-    { inputs: [`${P}c`, `${P}p`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }, ...marks] },
-  ];
+  return corners(pane, { inputs: [`${P}c`, `${P}p`], filters: [at, ...marks] });
 }

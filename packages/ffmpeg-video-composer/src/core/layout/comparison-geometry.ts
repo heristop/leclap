@@ -64,13 +64,24 @@ export function comparisonOrientation(
   return known.every((s) => s.h > s.w) ? 'portrait' : 'landscape';
 }
 
-function even(n: number): number {
+/** The even side at or below `n`: 4:2:0 video has no odd one (FFmpeg's pad would round it down by itself). */
+export function even(n: number): number {
   return 2 * Math.floor(n / 2 + EPSILON);
 }
 
+/** Whether the after sits under the before (`geometry.arrange: "stack"`). */
+function stacked(layout: ComparisonLayout): boolean {
+  return layout.geometry?.arrange === 'stack';
+}
+
+// Stacked panes never take the phone panes of a portrait comparison by default: two of them outgrow the frame.
 function resolveGeometry(layout: ComparisonLayout, orientation: Orientation): Resolved {
   const geometry = layout.geometry;
-  const layers = [DEFAULTS[orientation], pickGeometry(geometry), pickGeometry(geometry?.[orientation])];
+  const layers = [
+    DEFAULTS[stacked(layout) ? 'landscape' : orientation],
+    pickGeometry(geometry),
+    pickGeometry(geometry?.[orientation]),
+  ];
 
   return Object.assign({}, ...layers) as Resolved;
 }
@@ -83,6 +94,16 @@ function pickGeometry(layer: Partial<Resolved> | undefined): Partial<Resolved> {
   );
 
   return Object.fromEntries(entries);
+}
+
+// The most a pane may take in frame px, at least 2: half the width of a row, half the height of a stack.
+function paneRoom(layout: ComparisonLayout, resolved: Resolved, frame: Size, k: number): Size {
+  const gap = Math.round(resolved.gap * k);
+  const width = frame.w - 2 * Math.round(resolved.padding * k);
+  const height = frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k);
+  const [w, h] = stacked(layout) ? [width, (height - gap) / 2] : [(width - gap) / 2, height];
+
+  return { w: Math.max(2, even(w)), h: Math.max(2, even(h)) };
 }
 
 // The fixed pane size in frame px: the authored [w, h] scaled with the frame, or (pane "fit") the room between top and
@@ -100,8 +121,7 @@ function fixedPane(layout: ComparisonLayout, resolved: Resolved, frame: Size, k:
   if (!size) return { w: even(width * k), h: even(height * k) };
 
   // At least 2 px, so top and bottom that leave no room never give a negative pane (reported as collapsed).
-  const room = Math.max(2, even(frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k)));
-  const widest = Math.max(2, even((frame.w - 2 * Math.round(resolved.padding * k) - Math.round(resolved.gap * k)) / 2));
+  const { w: widest, h: room } = paneRoom(layout, resolved, frame, k);
   const w = Math.min(widest, Math.max(2, even((room * size[0]) / size[1])));
 
   // Two panes, the gap and the padding fit the frame: a near-square viewport gives the height up, keeping its aspect.
@@ -131,6 +151,15 @@ export function comparisonRects(layout: ComparisonLayout, frame: Size, orientati
   return [shared, { ...shared }];
 }
 
+function stackedRects(pane: Size, at: { top: number; gap: number }, frame: Size): [Rect, Rect] {
+  const x = Math.round((frame.w - pane.w) / 2);
+
+  return [
+    { x, y: at.top, ...pane },
+    { x, y: at.top + pane.h + at.gap, ...pane },
+  ];
+}
+
 function sideBySideRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
   const resolved = resolveGeometry(layout, orientation);
   const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
@@ -138,6 +167,9 @@ function sideBySideRects(layout: ComparisonLayout, frame: Size, orientation: Ori
   const top = Math.round(resolved.top * k);
   const padding = Math.round(resolved.padding * k);
   const fixed = fixedPane(layout, resolved, frame, k);
+
+  if (stacked(layout)) return stackedRects(fixed ?? paneRoom(layout, resolved, frame, k), { top, gap }, frame);
+
   const w = fixed ? fixed.w : even((frame.w - 2 * padding - gap) / 2);
   const h = fixed ? fixed.h : even(frame.h - top - Math.round(resolved.bottom * k));
   const beside = fixed !== undefined && resolved.columns === 'right';
@@ -171,7 +203,7 @@ export function comparisonColumns(
 ): [{ x: number; w: number }, { x: number; w: number }] | null {
   const resolved = resolveGeometry(layout, orientation);
 
-  if (!resolved.pane || resolved.columns !== 'right') return null;
+  if (!resolved.pane || resolved.columns !== 'right' || stacked(layout)) return null;
 
   const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
   const gap = Math.round(resolved.gap * k);

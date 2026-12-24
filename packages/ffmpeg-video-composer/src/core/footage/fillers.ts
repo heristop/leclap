@@ -161,7 +161,8 @@ function isReply({ words, keys, lang }: Lookup, index: number): boolean {
 
   const before = words
     .slice(0, index)
-    .findLast((_, at) => !NORMALIZED[lang].has(keys[at]) && !CONTEXT[lang].repeat.has(keys[at]));
+    .filter((_, at) => !NORMALIZED[lang].has(keys[at]) && !CONTEXT[lang].repeat.has(keys[at]))
+    .at(-1);
 
   return before === undefined || replyAfter.test(before.text);
 }

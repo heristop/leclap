@@ -1,7 +1,7 @@
 // The facts /autotrim states, kept out of the copy so every language shows the same figures.
 
 import { FILLER_LANGUAGES } from 'ffmpeg-video-composer/src/core/footage/filler-languages.ts';
-import { FILLER_TABLE } from 'ffmpeg-video-composer/src/core/footage/filler-lexicon.ts';
+import { FILLER_TABLE, type LanguageFillers } from 'ffmpeg-video-composer/src/core/footage/filler-lexicon.ts';
 
 /** The three passes, in the order they run. */
 export const AUTOTRIM_STEPS = ['spot', 'snap', 'join'] as const;
@@ -42,9 +42,10 @@ const MEASURED: ReadonlySet<string> = new Set(['en']);
 
 /** Read from the engine's lexicon, so the page cannot promise a sound the engine does not know. */
 export const AUTOTRIM_LANGUAGES: readonly AutotrimLanguage[] = FILLER_LANGUAGES.map((code) => {
-  const { sure, apart, repeat } = FILLER_TABLE[code];
+  const { sure, apart, repeat, replyAfter }: LanguageFillers = FILLER_TABLE[code];
+  const [always, bySentence] = replyAfter ? [[], sure] : [sure, []];
 
-  return { code, always: sure, inContext: [...apart, ...repeat], measured: MEASURED.has(code) };
+  return { code, always, inContext: [...bySentence, ...apart, ...repeat], measured: MEASURED.has(code) };
 });
 
 /** The CLI reference; the template option is documented in docs/template-configuration.md. */

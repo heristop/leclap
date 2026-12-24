@@ -153,6 +153,14 @@ describe('AutotrimLanguages', () => {
     expect([...(german?.always ?? []), ...(german?.inContext ?? [])]).not.toContain('er');
   });
 
+  // Whisper also writes the Chinese "yes" as 呃: the engine keeps it wherever a reply can stand.
+  it('never lists as always cut a sound the engine keeps in a reply', () => {
+    const chinese = AUTOTRIM_LANGUAGES.find(({ code }) => code === 'zh');
+
+    expect(chinese?.always).toEqual([]);
+    expect(chinese?.inContext).toEqual(expect.arrayContaining(['呃', '嗯']));
+  });
+
   it('explains the context-dependent sounds only when there are some', () => {
     const english: AutotrimLanguage = { code: 'en', always: ['um'], inContext: [], measured: true };
 

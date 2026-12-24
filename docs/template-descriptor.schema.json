@@ -5274,7 +5274,7 @@
                             "type": "object",
                             "properties": {
                               "language": {
-                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
+                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru, uk, ja, zh or hi (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
                                 "type": "string",
                                 "minLength": 2,
                                 "maxLength": 35,
@@ -8583,7 +8583,7 @@
                             "type": "object",
                             "properties": {
                               "language": {
-                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru or uk (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
+                                "description": "Spoken language: en, fr, es, de, it, pt, nl, pl, sv, da, nb, ca, ro, cs, tr, ru, uk, ja, zh or hi (BCP-47 accepted). Defaults to subtitles.transcribe.language, else it is detected from the speech; no hesitation is cut when the detection is unsure or finds another one.",
                                 "type": "string",
                                 "minLength": 2,
                                 "maxLength": 35,

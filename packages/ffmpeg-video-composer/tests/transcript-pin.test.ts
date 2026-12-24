@@ -212,6 +212,19 @@ describe('resolveTranscripts', () => {
     expect(pins[0]).toMatchObject({ words: 2, record: { confidence: 0.8 } });
   });
 
+  it.each([
+    ['ja-JP', ['今日は、えーと、新しい話です。', 'えっと、'], ['今日は、新しい話です。']],
+    ['zh-CN', ['我们公司，呃，成立于三年前。', '嗯，好的。'], ['我们公司，成立于三年前。', '嗯，好的。']],
+    ['hi-IN', ['आज', 'मैं,', 'उम्म,', 'नहीं'], ['आज', 'मैं,', 'नहीं']],
+  ])('drops the hesitations of a %s transcript, inside a phrase too', async (language, texts, expected) => {
+    const words = texts.map((text, index) => ({ text, start: 1 + index, end: 1.9 + index, confidence: 0.9 }));
+    const { descriptor: pinned } = await resolveTranscripts(descriptor({ transcribe: {} }), deps({ language, words }));
+
+    expect((pinned.sections[1].subtitles as { words: Array<{ text: string }> }).words.map(({ text }) => text)).toEqual(
+      expected
+    );
+  });
+
   it('keeps every word of a language without a filler lexicon', async () => {
     const words = [
       { text: 'euh', start: 1.2, end: 1.5, confidence: 0.9 },

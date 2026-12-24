@@ -26,6 +26,7 @@ export {
   findFillers,
   isFiller,
   normalizeFiller,
+  withoutFillers,
   type Filler,
   type FindFillersOptions,
 } from '../footage/fillers';

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { FILLER_LANGUAGES, fillerLanguage } from '@/core/footage/filler-languages';
-import { FILLER_TABLE } from '@/core/footage/filler-lexicon';
-import { FILLER_LEXICON, fillerPrompt, findFillers, isFiller, normalizeFiller } from '@/core/footage/fillers';
+import { FILLER_TABLE, type LanguageFillers } from '@/core/footage/filler-lexicon';
+import {
+  FILLER_LEXICON,
+  fillerPrompt,
+  findFillers,
+  isFiller,
+  normalizeFiller,
+  withoutFillers,
+} from '@/core/footage/fillers';
 
 function word(text: string, start: number, confidence?: number) {
   return { text, start, end: start + 0.3, ...(confidence === undefined ? {} : { confidence }) };
@@ -33,6 +40,17 @@ describe('FILLER_LEXICON', () => {
     expect(fillerLanguage('constructor')).toBeNull();
   });
 
+  it('reads the regional tags of Japanese, Mandarin and Hindi, and leaves Cantonese out', () => {
+    expect(['ja-JP', 'zh-CN', 'zh-TW', 'zh_Hant_TW', 'hi-IN'].map(fillerLanguage)).toEqual([
+      'ja',
+      'zh',
+      'zh',
+      'zh',
+      'hi',
+    ]);
+    expect(fillerLanguage('yue')).toBeNull();
+  });
+
   // Words of the language that sound like a hesitation of another one, or look like one once collapsed.
   it.each([
     ['de', ['er', 'eh', 'ah']],
@@ -50,13 +68,16 @@ describe('FILLER_LEXICON', () => {
     ['ru', ['э', 'а', 'и', 'ах', 'эм']],
     ['uk', ['е', 'а', 'є', 'ах', 'ем']],
     ['it', ['eh', 'e', 'ah']],
+    ['ja', ['あの', 'その', 'うん', 'ううん', 'ええ', 'えー', 'まあ', 'と', 'えとは', 'なんか']],
+    ['zh', ['嗯', '嗯嗯', '额', '額', '那个', '這個', '那個', '这个', '好的', '啊']],
+    ['hi', ['अं', 'हम', 'हम्', 'उम्र', 'मतलब', 'वो', 'जो', 'हूँ']],
   ])('holds no real %s word', (language, words) => {
     for (const text of words) expect(isFiller(text, language), text).toBe(false);
   });
 
   it('never lists one sound in two tiers', () => {
-    for (const { sure, apart, repeat } of Object.values(FILLER_TABLE)) {
-      const all = [...sure, ...apart, ...repeat].map(normalizeFiller);
+    for (const { sure, variants = [], apart, repeat } of Object.values<LanguageFillers>(FILLER_TABLE)) {
+      const all = [...sure, ...variants, ...apart, ...repeat].map(normalizeFiller);
 
       expect(new Set(all).size).toBe(all.length);
     }
@@ -72,6 +93,25 @@ describe('isFiller', () => {
     ['it', ['ehm', 'mmm']],
     ['pt', ['hum', 'ehm']],
     ['ru', ['э-э', 'эээ', 'Хм']],
+    [
+      'ja',
+      [
+        'えーと、',
+        'えっと',
+        'ええと',
+        'えーっと',
+        'ええっと',
+        'えぇと',
+        'えーーと…',
+        'えっとー',
+        'あのー',
+        'あのう',
+        'んーと',
+      ],
+    ],
+    ['ja', ['あのお', 'そのお', 'エート', 'エーット', 'ｴｰﾄ', 'あの〜', 'あの～', 'あの~', 'アノー', 'Etto,', 'uh']],
+    ['zh', ['呃，', '呃呃', '呃……', 'Uh，', 'um']],
+    ['hi', ['उम,', 'उम्म', 'उम्म्', 'उम्\u200D', 'हम्म।', 'अम्म', 'Umm', 'hmm']],
   ])('knows the %s hesitations, stretched or not', (language, words) => {
     for (const text of words) expect(isFiller(text, language), text).toBe(true);
   });
@@ -105,7 +145,7 @@ describe('isFiller', () => {
 
   it('knows nothing without a supported language', () => {
     expect(isFiller('euh', undefined)).toBe(false);
-    expect(isFiller('um', 'ja')).toBe(false);
+    expect(isFiller('um', 'ko')).toBe(false);
     expect(isFiller('um', '')).toBe(false);
   });
 
@@ -128,6 +168,25 @@ describe('fillerPrompt', () => {
     expect(fillerPrompt('fr-FR')).toBe(fillerPrompt('fr'));
     expect(fillerPrompt('ko')).toBeUndefined();
     expect(fillerPrompt(undefined)).toBeUndefined();
+  });
+});
+
+describe('withoutFillers', () => {
+  it.each([
+    ['fr', 'euh,', null],
+    ['fr', 'bonjour', 'bonjour'],
+    ['hi', 'उम्म,', null],
+    ['ja', 'えーと、', null],
+    ['ja', '今日は、えーと、新しい話です。', '今日は、新しい話です。'],
+    ['ja', '彼は、えーと、と言いました。', '彼は、えーと、と言いました。'],
+    ['ja', '予算は、えー、3.5億円です。', '予算は、えー、3.5億円です。'],
+    ['zh', '我们公司，呃，成立于三年前。', '我们公司，成立于三年前。'],
+    ['zh', '这个功能﹑呃，非常有用。', '这个功能﹑非常有用。'],
+    ['zh', '嗯，好的。', '嗯，好的。'],
+    ['ko', '음, 네', '음, 네'],
+    [undefined, 'um', 'um'],
+  ])('leaves of the %s word "%s" what a caption shows', (language, text, expected) => {
+    expect(withoutFillers(text, language)).toBe(expected);
   });
 });
 
@@ -233,6 +292,67 @@ describe('findFillers on sounds that are also words', () => {
   it('keeps a hesitation sound that is asked back', () => {
     expect(found('You did what? Hmm? Tell me.')).toEqual([]);
     expect(found('I think, hmm, yes.')).toEqual(['hmm,']);
+  });
+
+  it.each([
+    ['हम सब साथ हैं। उम, मुझे लगता है।', ['उम,']],
+    ['यह अच्छा है, अं, क्योंकि हाँ।', ['अं,']],
+    ['यह अच्छा है, अँ, क्योंकि हाँ।', ['अँ,']],
+    ['अं, पहला अक्षर है।', []],
+    ['यह है। अं, वह है।', []],
+    ['यह है॥ अं, वह है।', []],
+    ['क्या हुआ? हम्म? बोलो।', []],
+    ['मतलब, वो, जो, अच्छा है।', []],
+    ['यह अच्छा है, हम, साथ हैं।', []],
+  ])('reads the Hindi "%s", vowel signs and danda included', (sentence, expected) => {
+    expect(found(sentence, 'hi')).toEqual(expected);
+  });
+
+  function clauses(sentence: string) {
+    return sentence.split('|').map((text, index) => word(text, index * 0.5, 0.9));
+  }
+
+  it.each([
+    ['ja', '今日は、|えーと、|新しい話です。', ['えーと、']],
+    ['ja', '次に、|えっと、|いいと思います。', ['えっと、']],
+    ['ja', '予算は、|えー、|百万円です。', ['えー、']],
+    ['ja', '予算は、|あの、|百万円です。', ['あの、']],
+    ['ja', '予算は、|その、|百万円です。', ['その、']],
+    ['ja', 'あの、|すみません。', []],
+    ['ja', 'わかりました。|えー、|そうです。', []],
+    ['ja', '「好きですか？」|えー、|大好きです。', []],
+    ['ja', '彼は、|えーと、|と言いました。', []],
+    ['ja', '彼は、|えーと、|言いました。', []],
+    ['ja', 'うん、|ええ、|そうです。', []],
+    ['ja', '便利ですか？|うーん、|どうかな。', []],
+    ['ja', 'あの、|えーと？', []],
+    ['ja', 'あの人は、|私の先生です。', []],
+    ['zh', '我们公司，|呃，|成立于三年前。', ['呃，']],
+    ['zh', '价格，|额，|一百块。', ['额，']],
+    ['zh', '價格，|額，|一百塊。', ['額，']],
+    // Whisper writes the reply "嗯嗯" (yes) as "呃": it stays wherever a reply can stand.
+    ['zh', '你同意吗？|呃，|呃，|当然同意。', []],
+    ['zh', '你同意吗?|嗯，|呃，|当然同意。', []],
+    ['zh', '你同意吗，|呃，|当然同意。', []],
+    ['zh', '你同意嗎，|Uh，|當然同意。', []],
+    ['zh', '你喜欢吧，|呃，|我很喜欢。', []],
+    ['zh', '就是这样。|呃，|没问题。', []],
+    ['zh', '呃，|大家好。', []],
+    ['zh', '我们公司，|呃，|呃，|成立于三年前。', ['呃，', '呃，']],
+    ['zh', '你喜欢吗，|嗯，|我很喜欢。', []],
+    ['zh', '我们，|嗯，|我们走吧。', []],
+    ['zh', '我要，|这个，|那个，|都要。', []],
+    ['zh', '然後，|那個，|我們去吃飯。', []],
+    ['zh', '嗯。', []],
+    ['zh', '你说什么，|呃？', []],
+  ])('reads the %s clauses "%s"', (language, sentence, expected) => {
+    expect(findFillers(clauses(sentence), { language }).fillers.map((filler) => filler.text)).toEqual(expected);
+  });
+
+  it('cuts an ordinary word listed by the template, when it stands as a clause', () => {
+    const { fillers } = findFillers(clauses('然后，|那个，|那个人来了。'), { language: 'zh', words: ['那个'] });
+
+    expect(fillers.map((filler) => filler.text)).toEqual(['那个，']);
   });
 
   it('marks what only the context tells, with the word it interrupts', () => {

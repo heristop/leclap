@@ -9,12 +9,7 @@ class ColorBackground extends SegmentBuilder {
   }
 
   override configure = (): void => {
-    this.command =
-      ` -y ${this.addBlankAudio()} ` +
-      ` ${this.hwaccelArg} ${this.sources.join(' ')} -t ${this.section.options?.duration} ` +
-      ` -r ${this.fps()} ` +
-      ` -shortest ${this.pixFmtArg()} ${this.colorMetadataArgs()} -c:v ${this.videoCodec()}${this.levelArg()} -c:a aac -ac 2 ` +
-      ` ${this.filters} -map 0:a? ${this.buildAudioFadeArg()}${this.destination} `;
+    this.configureBackground(false);
   };
 }
 

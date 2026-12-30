@@ -1,3 +1,4 @@
+import { isBag, owns, type Bag } from './record';
 import {
   assemblesStructure,
   contentRefusal,
@@ -11,7 +12,7 @@ import {
   writtenPieces,
   type HtmlSlot,
 } from './partial-variable-guards';
-import { isBag, scopeValue, type Scopes } from './scopes';
+import { scopeValue, type Scopes } from './scopes';
 import { spendCopy, spendPlaced, spendText, spendVisit, type VariableBudget } from './partial-budget';
 import { requestBudget } from './request-budget';
 
@@ -28,7 +29,6 @@ import { requestBudget } from './request-budget';
 //   - it never supplies structure: a section, a partial ref, a `type` of `partial` (also assembled) is refused;
 //   - a text carrying a placeholder a later pass would fill is refused: a value is never re-scanned.
 
-type Bag = Record<string, unknown>;
 type Path = ReadonlyArray<string | number>;
 
 export type ScopeIssueCode =
@@ -63,10 +63,6 @@ interface Fill {
   issues: ScopeIssue[];
   /** The whole-string references being placed: one that names itself again on the way is a loop. */
   placing: ReadonlySet<string>;
-}
-
-function owns(holder: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(holder, key);
 }
 
 function headOf(reference: string): string {

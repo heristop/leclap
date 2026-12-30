@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { lookup } from './fields/scopes';
 import {
   assemblesStructure,
@@ -33,7 +34,6 @@ import type { ValidationError } from '../services/validation/types';
 // Drawn text keeps every character (escaped for drawtext when the command is built). Every refusal names the
 // item's place in the content (`rows[1].size`).
 
-type Bag = Record<string, unknown>;
 type Path = ReadonlyArray<string | number>;
 
 export interface ItemFill {
@@ -54,10 +54,6 @@ export interface ItemFill {
 
 const SCALAR = new Set(['string', 'number', 'boolean']);
 const PLACEHOLDER = /\{\{\s*(\w+)(?:\.\w+)*\s*\}\}/g;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function printed(path: Path): string {
   return path.map((key) => (typeof key === 'number' || /^\d+$/.test(key) ? `[${key}]` : `.${key}`)).join('');

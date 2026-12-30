@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { findLast } from './array-compat';
 import { declaredFields, nearestKey, probeValue, valueAtPath, type FieldValue } from './fields';
 import { specAtPath } from './fields/structured';
@@ -17,8 +18,6 @@ import { keptSlot, slotted } from './section-slot';
 // with the item's `{{ item.* }}` placeholders filled. A pre-pass of the resolver (core/expand-sections.ts), so
 // validation, snapshots and the build all see the same sections. `over` names a declared list field or a
 // scope of an enclosing repeat (`item.tags`); the project scope is filled later and is not available here.
-
-type Bag = Record<string, unknown>;
 
 interface Scope {
   name: string;
@@ -66,10 +65,6 @@ export interface RepeatOptions {
 }
 
 const DEFAULT_SCOPE = 'item';
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function repeatError(path: string, code: string, message: string, extra: Partial<ValidationError> = {}) {
   return { path, code, message, kind: 'judgement', ...extra } as ValidationError;

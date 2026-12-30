@@ -1,3 +1,4 @@
+import { isBag, type Bag } from '../core/record';
 import { declaredFields, declaresFields, resolveFields } from '../core/fields';
 import { gateHeads } from '../core/section-when';
 import { specAtPath } from '../core/fields/structured';
@@ -14,8 +15,6 @@ import type { ValidationError } from './validation/types';
 //   field_type_mismatch     a default (or a provided value) that does not fit the field's type
 //   field_missing_required  a required field, or a non-text one, with neither a value nor a default
 
-type Bag = Record<string, unknown>;
-
 interface Scan {
   /** Every placeholder: its name, its dotted reference and where it sits (`sections[0].filters[0].values.text.en`). */
   references: Array<{ name: string; ref: string; path: string; token: string }>;
@@ -27,10 +26,6 @@ interface Scan {
   repeated: Set<string>;
   /** Head names read by a `$when` (a section, partial ref, element or animation): the gate uses the field. */
   gated: Set<string>;
-}
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function collectNames(node: Bag, scan: Scan): void {

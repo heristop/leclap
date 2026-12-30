@@ -2,7 +2,7 @@
 // director before segments build) feeds core/footage/plan.ts, which every lowering reads from.
 
 import type { Filter, ProjectBuildInfos, ProjectConfig, Section } from '@/core/types';
-import DefaultConfig from '@/core/default.config';
+import DefaultConfig, { audioFormat } from '@/core/default.config';
 import { footagePlan, hasFootageEdits, type FootagePlan } from '@/core/footage/plan';
 import { sourceLengthFor } from '@/core/footage/source-length';
 import { footageAudioChain, footageVideoFilters } from './footage-lowering';
@@ -45,13 +45,6 @@ export interface FootageAudioContext {
   buildInfos: ProjectBuildInfos;
   /** False when the mapped audio is not the clip's own sound (muted, blank or synthesized). */
   clipSound: boolean;
-}
-
-function audioFormat(config: ProjectConfig): { sampleRate: number; channelLayout: string } {
-  return {
-    sampleRate: config.audioConfig?.sampleRate ?? DefaultConfig.SAMPLE_RATE,
-    channelLayout: config.audioConfig?.channelLayout ?? DefaultConfig.CHANNEL_LAYOUT,
-  };
 }
 
 /**

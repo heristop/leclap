@@ -1,6 +1,7 @@
 // Where each comparison hold sits in output time: the one place the poster, the preview and the per-section
 // snapshot read it from. Read the descriptor AFTER repeat expansion and comparison durations, so a repeated
 // comparison counts as real sections.
+import { isBag } from '../record';
 import { comparisonHoldSpan } from '../layout/comparison-timeline';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import { videoTimeline, type VideoTimeline } from './video-timeline';
@@ -13,12 +14,6 @@ export interface SectionHold {
   /** Output seconds of the first and last frame of the hold. */
   from: number;
   to: number;
-}
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** The output fps of a descriptor: `global.fps`, else 30. */

@@ -20,8 +20,8 @@ interface FFmpegWasm {
   deleteFile(name: string): Promise<void>;
   createDir(path: string): Promise<void>;
   listDir(path: string): Promise<FSNode[]>;
-  on(event: string, callback: (data: { message?: string; progress?: number; time?: number }) => void): void;
-  off(event: string, callback: (data: { message?: string; progress?: number; time?: number }) => void): void;
+  on(event: string, callback: (data: FFmpegLogData) => void): void;
+  off(event: string, callback: (data: FFmpegLogData) => void): void;
 }
 
 type FFmpegLogData = { message?: string; progress?: number; time?: number };
@@ -112,49 +112,44 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
     });
   };
 
-  // Capture ffmpeg's log stream into an error list + a rolling tail (minus the version/config
-  // banner) so a failure can be diagnosed even when the only flagged line is the benign trailing
-  // "Aborted()". Returns the buffers plus a detach() to remove the listener.
-  private attachLogCapture(ffmpeg: FFmpegWasm): {
-    errorMessages: string[];
-    recentLog: string[];
-    detach: () => void;
-  } {
-    const errorMessages: string[] = [];
-    const recentLog: string[] = [];
+  // The WASM core can log "Aborted()" even on success. Keep the first real error and the six
+  // most recent non-banner lines, since exec() itself often rejects with an opaque error.
+  private attachLogCapture(ffmpeg: FFmpegWasm) {
+    let firstError: string | undefined;
+    const tail: string[] = [];
 
-    function errorCallback({ message }: FFmpegLogData) {
-      if (!message) {
-        return;
+    function capture({ message }: FFmpegLogData): void {
+      if (!message) return;
+
+      const banner = /ffmpeg version|configuration:|^  lib/.test(message);
+
+      if (!banner) {
+        tail.push(message);
+
+        if (tail.length > 6) tail.shift();
       }
 
-      const isBanner =
-        message.includes('ffmpeg version') || message.includes('configuration:') || message.startsWith('  lib');
+      const lower = message.toLowerCase();
+      const error = !banner && lower.includes('error');
 
-      if (!isBanner) {
-        recentLog.push(message);
+      if (error && !lower.includes('abort')) firstError ??= message;
 
-        if (recentLog.length > 12) {
-          recentLog.shift();
-        }
-      }
-
-      const isError = message.toLowerCase().includes('error') && !isBanner;
-      const isAbort = message.includes('Aborted()') || message.includes('abort');
-
-      if (isError || isAbort) {
+      if (error || /Aborted\(\)|abort/.test(message)) {
         console.error('[FFmpegWasm Error]', message);
-        errorMessages.push(message);
       }
     }
 
-    ffmpeg.on('log', errorCallback);
+    ffmpeg.on('log', capture);
+
+    function detail(): string {
+      return firstError ?? tail.join(' / ');
+    }
 
     return {
-      errorMessages,
-      recentLog,
+      detail,
+      failure: (error: unknown) => detail() || (error instanceof Error && error.message) || 'Unknown error',
       detach: () => {
-        ffmpeg.off('log', errorCallback);
+        ffmpeg.off('log', capture);
       },
     };
   }
@@ -162,74 +157,32 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
   execute = async (command: string): Promise<{ rc: number }> => {
     await this.waitForReady();
     const ffmpeg = this.getFFmpeg();
-
-    const { errorMessages, recentLog, detach } = this.attachLogCapture(ffmpeg);
+    const log = this.attachLogCapture(ffmpeg);
 
     try {
       const args = parseCommand(command);
+      const output = FFmpegWasmAdapter.resolveOutputPath(args);
 
-      // The filesystem adapter (this.fs) and ffmpeg's MEMFS are separate stores.
-      // Copy every input file the command references into MEMFS at the same path
-      // before running, otherwise ffmpeg aborts with "No such file or directory".
       await this.bridgeInputsToMemfs(ffmpeg, args);
 
-      // Ready the output path in MEMFS: its parent directories, so ffmpeg can write a full-path output
-      // (e.g. /tmp/build/<segment>_output.mp4), and no stale file an earlier command left there.
-      const outputPath = FFmpegWasmAdapter.resolveOutputPath(args);
-
-      if (outputPath !== undefined) {
-        await this.readyMemfsOutput(ffmpeg, args, outputPath);
-      }
+      if (output !== undefined) await this.readyMemfsOutput(ffmpeg, args, output);
 
       await ffmpeg.exec(args);
 
-      detach();
-
-      // Copy the produced output back out of MEMFS into the filesystem adapter
-      // so the rest of the compilation pipeline can read it. ffmpeg-core logs
-      // "Aborted()" even on a normal exit, so success is decided by whether the
-      // output file was actually produced - not by scanning the logs.
-      const produced = await this.bridgeOutputFromMemfs(ffmpeg, args);
-
-      // Fail only when the command was supposed to produce an output file but
-      // didn't. Commands with no output arg (e.g. `-version`, used by form
-      // segments) are not failures, and ffmpeg-core logs "Aborted()" even on a
-      // normal exit - so the log alone is not a reliable failure signal.
-      if (outputPath !== undefined && !produced) {
-        // Surface the REAL failure, not the benign trailing "Aborted()": prefer a captured error line
-        // that isn't the abort, else the tail of the ffmpeg output, plus the output it was writing.
-        const realError = errorMessages.find((m) => !m.includes('Aborted()') && !m.toLowerCase().includes('abort'));
-        const detail = realError ?? recentLog.slice(-6).join(' / ');
-
-        throw new FFmpegError('FFmpeg WASM execution failed', `${detail} (while writing ${outputPath})`);
+      // Verify the file itself, since log messages are unreliable. Probe-only commands have no output.
+      if (output !== undefined && !(await this.bridgeOutputFromMemfs(ffmpeg, output))) {
+        throw new FFmpegError('FFmpeg WASM execution failed', `${log.detail()} (while writing ${output})`);
       }
 
       return { rc: 0 };
     } catch (error) {
-      detach();
-
-      // The "no output produced" failure (above) is already a precise FFmpegError — re-throw it as-is
-      // rather than re-wrapping it in the generic message below.
       if (error instanceof FFmpegError) throw error;
 
-      // ffmpeg.exec() rejects with an empty/opaque error, so the real cause lives in the captured log
-      // stream (a missing filter/encoder/font surfaces there, not on the thrown error).
-      throw new FFmpegError(
-        'FFmpeg WebAssembly command failed',
-        FFmpegWasmAdapter.describeFailure(errorMessages, recentLog, error)
-      );
+      throw new FFmpegError('FFmpeg WebAssembly command failed', log.failure(error));
+    } finally {
+      log.detach();
     }
   };
-
-  // The real failure, not the benign trailing "Aborted()": prefer a captured non-abort error line, else
-  // the tail of the ffmpeg log, else the thrown message — first non-empty wins.
-  private static describeFailure(errorMessages: string[], recentLog: string[], error: unknown): string {
-    const realError = errorMessages.find((m) => !m.includes('Aborted()') && !m.toLowerCase().includes('abort'));
-    const thrown = error instanceof Error ? error.message : '';
-    const detail = [realError, recentLog.slice(-6).join(' / '), thrown].find((m) => m !== undefined && m !== '');
-
-    return detail ?? 'Unknown error';
-  }
 
   /**
    * Collect every file path the command references that must exist in MEMFS:
@@ -246,13 +199,7 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
         paths.add(args[i + 1] ?? '');
       }
 
-      const embedded = arg.match(/\/tmp\/[^\s'":,]+/g);
-
-      if (embedded) {
-        for (const match of embedded) {
-          paths.add(match);
-        }
-      }
+      for (const match of arg.match(/\/tmp\/[^\s'":,]+/g) ?? []) paths.add(match);
     }
 
     return [...paths].filter(Boolean);
@@ -352,20 +299,18 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
   private async ensureMemfsDir(ffmpeg: FFmpegWasm, filePath: string): Promise<void> {
     const segments = filePath.split('/').slice(0, -1).filter(Boolean);
 
-    // Create each prefix sequentially (parent before child); ignore "already exists".
-    await segments.reduce<Promise<void>>(
-      (chain, _segment, index) =>
-        chain.then(async () => {
-          const dir = `/${segments.slice(0, index + 1).join('/')}`;
+    // Create each prefix in order. The parent must exist before its children.
+    await segments.reduce(async (parent, segment) => {
+      const dir = `${await parent}/${segment}`;
 
-          try {
-            await ffmpeg.createDir(dir);
-          } catch {
-            // Directory already exists - nothing to do.
-          }
-        }),
-      Promise.resolve()
-    );
+      try {
+        await ffmpeg.createDir(dir);
+      } catch {
+        // Already created by another input.
+      }
+
+      return dir;
+    }, Promise.resolve(''));
   }
 
   /**
@@ -381,35 +326,28 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
     const concatSegments = await this.collectConcatSegmentPaths(args);
     const inputs = [...new Set([...direct, ...concatSegments])];
 
-    await Promise.all(
-      inputs.map(async (input) => {
-        try {
-          if (!(await this.fs.stat(input))) {
-            return;
-          }
+    await Promise.all(inputs.map((input) => this.copyInput(ffmpeg, input)));
+  }
 
-          await this.ensureMemfsDir(ffmpeg, input);
-          await ffmpeg.writeFile(input, await this.fs.readFile(input));
-        } catch (error) {
-          console.warn(
-            `[FFmpegWasmAdapter] Could not bridge input ${input}: ${error instanceof Error ? error.message : String(error)}`
-          );
-        }
-      })
-    );
+  // Probes read a basename in MEMFS, renders read the original path including its directories.
+  private async copyInput(ffmpeg: FFmpegWasm, source: string, filename?: string): Promise<void> {
+    try {
+      if (!(await this.fs.stat(source))) return;
+
+      if (filename === undefined) await this.ensureMemfsDir(ffmpeg, source);
+      await ffmpeg.writeFile(filename ?? source, await this.fs.readFile(source));
+    } catch (error) {
+      const action =
+        filename === undefined ? `Could not bridge input ${source}` : 'Failed to load file from filesystem';
+      console.warn(`[FFmpegWasmAdapter] ${action}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /**
    * Mirror the command's output file from MEMFS back into the filesystem adapter.
    * Returns true when an output file was actually produced and copied.
    */
-  private async bridgeOutputFromMemfs(ffmpeg: FFmpegWasm, args: string[]): Promise<boolean> {
-    const output = FFmpegWasmAdapter.resolveOutputPath(args);
-
-    if (output === undefined) {
-      return false;
-    }
-
+  private async bridgeOutputFromMemfs(ffmpeg: FFmpegWasm, output: string): Promise<boolean> {
     try {
       const data = await ffmpeg.readFile(output);
       await this.fs.writeFile(output, data);
@@ -421,53 +359,15 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
     }
   }
 
-  private async loadSourceFileToMemfs(ffmpeg: FFmpegWasm, source: string, filename: string): Promise<void> {
-    try {
-      const fileExists = await this.fs.stat(source);
+  private parseMediaInfoFromLog(info: FFMpegInfos, message: string): void {
+    const duration = message.match(/Duration: (\d{2}):(\d{2}):(\d{2}\.\d{2})/);
 
-      if (!fileExists) {
-        return;
-      }
-
-      const data = await this.fs.readFile(source);
-      await ffmpeg.writeFile(filename, data);
-    } catch (error) {
-      console.warn(
-        `[FFmpegWasmAdapter] Failed to load file from filesystem: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
-  }
-
-  private parseMediaInfoFromLog(
-    state: { duration: number | null; videoCodec: string | null; audioCodec: string | null },
-    message: string
-  ): void {
-    // Parse Duration
-    const durationMatch = message.match(/Duration: (\d{2}):(\d{2}):(\d{2}\.\d{2})/);
-
-    if (durationMatch) {
-      const hours = parseFloat(durationMatch[1]);
-      const minutes = parseFloat(durationMatch[2]);
-      const seconds = parseFloat(durationMatch[3]);
-      state.duration = hours * 3600 + minutes * 60 + seconds;
+    if (duration) {
+      info.duration = Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3]);
     }
 
-    // Parse Video Stream
-    if (message.includes('Video:')) {
-      const videoMatch = message.match(/Video: ([^,]+)/);
-
-      if (videoMatch) {
-        state.videoCodec = videoMatch[1].trim();
-      }
-    }
-
-    if (message.includes('Audio:')) {
-      const audioMatch = message.match(/Audio: ([^,]+)/);
-
-      if (audioMatch) {
-        state.audioCodec = audioMatch[1].trim();
-      }
-    }
+    info.videoCodec = message.match(/Video: ([^,]+)/)?.[1].trim() ?? info.videoCodec;
+    info.audioCodec = message.match(/Audio: ([^,]+)/)?.[1].trim() ?? info.audioCodec;
   }
 
   override packetTimes = async (source: string, take: PacketTaker): Promise<void> => {
@@ -481,7 +381,7 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
     await this.bridgeInputsToMemfs(ffmpeg, args);
     await this.readyMemfsOutput(ffmpeg, args, list);
 
-    const { errorMessages, recentLog, detach } = this.attachLogCapture(ffmpeg);
+    const log = this.attachLogCapture(ffmpeg);
 
     try {
       const code = await ffmpeg.exec(args);
@@ -490,12 +390,9 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
 
       packetReader(take)(new TextDecoder().decode(await ffmpeg.readFile(list)));
     } catch (error) {
-      throw new FFmpegError(
-        `FFmpeg WebAssembly could not read the timestamps of ${source}`,
-        FFmpegWasmAdapter.describeFailure(errorMessages, recentLog, error)
-      );
+      throw new FFmpegError(`FFmpeg WebAssembly could not read the timestamps of ${source}`, log.failure(error));
     } finally {
-      detach();
+      log.detach();
       await this.dropFromMemfs(ffmpeg, list);
     }
   };
@@ -503,64 +400,36 @@ class FFmpegWasmAdapter extends AbstractFFmpeg implements VirtualFilesystemFFmpe
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     const ffmpeg = this.getFFmpeg();
 
+    const filename = source.split('/').pop() ?? source;
+    const info: FFMpegInfos = { duration: null, videoCodec: null, audioCodec: null, sampleRate: null };
+    const capture = ({ message }: FFmpegLogData) => {
+      if (message) this.parseMediaInfoFromLog(info, message);
+    };
+
+    await this.copyInput(ffmpeg, source, filename);
+    ffmpeg.on('log', capture);
+
     try {
-      const filename = source.split('/').pop() ?? source;
-
-      await this.loadSourceFileToMemfs(ffmpeg, source, filename);
-
-      const state = {
-        duration: null as number | null,
-        videoCodec: null as string | null,
-        audioCodec: null as string | null,
-      };
-
-      const logCallback = ({ message }: FFmpegLogData) => {
-        if (message) {
-          this.parseMediaInfoFromLog(state, message);
-        }
-      };
-
-      ffmpeg.on('log', logCallback);
-
       await ffmpeg.exec(['-i', filename]);
 
-      ffmpeg.off('log', logCallback);
-
-      return {
-        duration: state.duration,
-        videoCodec: state.videoCodec,
-        audioCodec: state.audioCodec,
-        sampleRate: null,
-      };
+      return info;
     } catch (error) {
       throw new FFmpegError(
         `FFmpeg WebAssembly analysis failed for ${source}`,
         error instanceof Error ? error.message : 'Unknown error'
       );
+    } finally {
+      ffmpeg.off('log', capture);
     }
   };
 
-  writeFile = async (name: string, data: Uint8Array): Promise<void> => {
-    const ffmpeg = this.getFFmpeg();
-    await ffmpeg.writeFile(name, data);
-  };
+  writeFile = async (name: string, data: Uint8Array): Promise<void> => this.getFFmpeg().writeFile(name, data);
 
-  readFile = async (name: string): Promise<Uint8Array> => {
-    const ffmpeg = this.getFFmpeg();
+  readFile = async (name: string): Promise<Uint8Array> => this.getFFmpeg().readFile(name);
 
-    return await ffmpeg.readFile(name);
-  };
+  deleteFile = async (name: string): Promise<void> => this.getFFmpeg().deleteFile(name);
 
-  deleteFile = async (name: string): Promise<void> => {
-    const ffmpeg = this.getFFmpeg();
-    await ffmpeg.deleteFile(name);
-  };
-
-  listDir = async (path: string): Promise<FSNode[]> => {
-    const ffmpeg = this.getFFmpeg();
-
-    return await ffmpeg.listDir(path);
-  };
+  listDir = async (path: string): Promise<FSNode[]> => this.getFFmpeg().listDir(path);
 }
 
 export default FFmpegWasmAdapter;

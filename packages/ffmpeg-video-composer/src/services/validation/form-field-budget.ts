@@ -1,15 +1,10 @@
+import { isBag, type Bag } from '../../core/record';
 import { declaredFields } from '@/core/fields';
 import type { ValidationError } from './types';
 
 // A form field's `maxLength` is its character budget, so a text input needs one. A form field bound to a
 // declared non-text field (colour, number, enum, url, media, time) is asked through a typed control and
 // the contract checks the value, so it may leave the budget out (the schema has it optional for this).
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function typedNames(descriptor: Bag): Set<string> {
   return new Set(

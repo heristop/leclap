@@ -8,13 +8,15 @@ import SegmentFactory from '../editor/factories/SegmentFactory';
 import { SectionError } from '../core/errors/section-error';
 import type SegmentBuilder from '../editor/SegmentBuilder';
 
+type WasmOutput = { data: Uint8Array | null; fileLocation: string | null };
+
 function hasInputsAsset(value: unknown): value is { inputsAsset: Record<string, string> } {
   return (
     typeof value === 'object' &&
     value !== null &&
     'inputsAsset' in value &&
-    typeof (value as Record<string, unknown>).inputsAsset === 'object' &&
-    (value as Record<string, unknown>).inputsAsset !== null
+    typeof value.inputsAsset === 'object' &&
+    value.inputsAsset !== null
   );
 }
 
@@ -93,16 +95,8 @@ class TemplateConcreteBuilder {
   };
 
   private async handleSuccessResult(segment: SegmentBuilder, section: Section): Promise<void> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
-      await this.handleNativeSuccessResult(segment, section);
+    if (hasVirtualFilesystem(this.ffmpegAdapter)) return this.handleWasmSuccessResult(segment, section);
 
-      return;
-    }
-
-    await this.handleWasmSuccessResult(segment, section);
-  }
-
-  private async handleNativeSuccessResult(segment: SegmentBuilder, section: Section): Promise<void> {
     // `stat` resolves to a boolean (it never throws), so the result must be checked: a missing
     // output despite a zero exit code (e.g. the segment command never got configured and defaulted
     // to `-version`) has to surface as an error rather than be silently logged as "exists".
@@ -154,13 +148,8 @@ class TemplateConcreteBuilder {
     }
   }
 
-  private async findWasmOutputFile(
-    outputFile: string,
-    section: Section
-  ): Promise<{ data: Uint8Array | null; fileLocation: string | null }> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
-      return { data: null, fileLocation: null };
-    }
+  private async findWasmOutputFile(outputFile: string, section: Section): Promise<WasmOutput> {
+    if (!hasVirtualFilesystem(this.ffmpegAdapter)) return { data: null, fileLocation: null };
 
     try {
       // Try reading directly
@@ -173,13 +162,8 @@ class TemplateConcreteBuilder {
     }
   }
 
-  private async searchWasmDirectories(
-    outputFile: string,
-    section: Section
-  ): Promise<{ data: Uint8Array | null; fileLocation: string | null }> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
-      return { data: null, fileLocation: null };
-    }
+  private async searchWasmDirectories(outputFile: string, section: Section): Promise<WasmOutput> {
+    if (!hasVirtualFilesystem(this.ffmpegAdapter)) return { data: null, fileLocation: null };
 
     this.logger.info(`[${section.name}][RenderPart] Output not found at root, checking directories...`);
 
@@ -188,38 +172,26 @@ class TemplateConcreteBuilder {
 
     const fromTmp = await this.searchWasmTmpDir(outputFile, section);
 
-    if (fromTmp.data) {
-      return fromTmp;
-    }
+    if (fromTmp.data) return fromTmp;
 
-    const foundInRoot = files.find((f) => f.name === outputFile);
-
-    if (foundInRoot && hasVirtualFilesystem(this.ffmpegAdapter)) {
-      const data = await this.ffmpegAdapter.readFile(outputFile);
-
-      return { data, fileLocation: outputFile };
-    }
-
-    return { data: null, fileLocation: null };
-  }
-
-  private async searchWasmTmpDir(
-    outputFile: string,
-    section: Section
-  ): Promise<{ data: Uint8Array | null; fileLocation: string | null }> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
+    if (!files.some((f) => f.name === outputFile) || !hasVirtualFilesystem(this.ffmpegAdapter)) {
       return { data: null, fileLocation: null };
     }
+
+    // A file listed at the root may now be readable even if the first direct read failed.
+    return { data: await this.ffmpegAdapter.readFile(outputFile), fileLocation: outputFile };
+  }
+
+  private async searchWasmTmpDir(outputFile: string, section: Section): Promise<WasmOutput> {
+    if (!hasVirtualFilesystem(this.ffmpegAdapter)) return { data: null, fileLocation: null };
 
     try {
       const tmpFiles = await this.ffmpegAdapter.listDir('/tmp');
       this.logger.info(`[${section.name}][RenderPart] Files in /tmp: ${tmpFiles.map((f) => f.name).join(', ')}`);
 
-      const tmpFile = tmpFiles.find((f) => f.name === outputFile);
-
-      if (tmpFile) {
-        const data = await this.ffmpegAdapter.readFile(`/tmp/${outputFile}`);
+      if (tmpFiles.some((f) => f.name === outputFile)) {
         const fileLocation = `/tmp/${outputFile}`;
+        const data = await this.ffmpegAdapter.readFile(fileLocation);
         this.logger.info(`[${section.name}][RenderPart] Found output in /tmp`);
 
         return { data, fileLocation };
@@ -232,37 +204,25 @@ class TemplateConcreteBuilder {
   }
 
   private async writeInputFilesToWasm(segment: SegmentBuilder, section: Section): Promise<void> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
-      return;
-    }
+    if (!hasVirtualFilesystem(this.ffmpegAdapter)) return;
 
-    const inputAssets = hasInputsAsset(segment) ? segment.inputsAsset : {};
+    const entries = hasInputsAsset(segment) ? Object.entries(segment.inputsAsset) : [];
 
-    if (Object.keys(inputAssets).length === 0) {
+    if (entries.length === 0) {
       this.logger.info(`[${section.name}][WASM] No input assets to load`);
 
       return;
     }
 
-    this.logger.info(
-      `[${section.name}][WASM] Writing ${Object.keys(inputAssets).length} input files to WASM memory...`
-    );
+    this.logger.info(`[${section.name}][WASM] Writing ${entries.length} input files to WASM memory...`);
 
-    const entries = Object.entries(inputAssets);
-
-    await Promise.all(
-      entries.map(async ([key, path]) => {
-        await this.writeAssetToWasm(key, path, section);
-      })
-    );
+    await Promise.all(entries.map(([key, path]) => this.writeAssetToWasm(key, path, section)));
 
     this.logger.info(`[${section.name}][WASM] All input files loaded successfully`);
   }
 
   private async writeAssetToWasm(key: string, path: string, section: Section): Promise<void> {
-    if (!hasVirtualFilesystem(this.ffmpegAdapter)) {
-      return;
-    }
+    if (!hasVirtualFilesystem(this.ffmpegAdapter)) return;
 
     try {
       const data = await this.filesystemAdapter.readFile(path);

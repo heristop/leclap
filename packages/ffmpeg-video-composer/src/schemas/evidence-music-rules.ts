@@ -1,14 +1,5 @@
+import { valueAt as at } from '../core/record';
 import type { ScopeRuleFinding } from '../core/scopes';
-
-function at(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
-}
 
 // `music: true` is the host's shorthand for the default library track: a host (the CLI) writes it out as a track before
 // the engine reads it, so a `true` that arrives is a host that did not, and the render would play no music with no word.

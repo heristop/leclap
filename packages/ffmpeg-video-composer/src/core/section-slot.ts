@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { findLast } from './array-compat';
 import { valueAtPath, type FieldValue } from './fields';
 import type { ValidationError } from '../services/validation/types';
@@ -7,8 +8,6 @@ import type { ValidationError } from '../services/validation/types';
 // enclosing repeat scope (`entry.section`) or a declared field, as it is: the field coercion already refused
 // structure, gates, placeholders and remote urls, and the section schema judges it with the rest. No value (an
 // optional field, a stand-in item): no section.
-
-type Bag = Record<string, unknown>;
 
 const SLOT = '$section';
 
@@ -21,10 +20,6 @@ interface SlotWalk {
   values: Record<string, FieldValue>;
   declared: ReadonlySet<string>;
   errors: ValidationError[];
-}
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Whether the section is a `$section` slot. */

@@ -1,3 +1,4 @@
+import { valueAt as at } from '../core/record';
 import { backdropFindings } from './evidence-backdrop-rules';
 import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
@@ -49,16 +50,6 @@ const WEIGHT_ROLES: Record<string, string> = {
   'labels.weight': 'labelFont',
   'callout.weight': 'monoFont',
 };
-
-function at(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
-}
 
 // The position a viewport of this orientation draws (labels.position, a scalar or one per orientation).
 function positionFor(merged: unknown, orientation: 'landscape' | 'portrait'): string {

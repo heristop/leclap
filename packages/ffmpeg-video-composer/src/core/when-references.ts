@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { ELEMENT_LISTS, hasGate } from './section-when';
 import { sectionElements, timeSlots } from './timing/fields';
 import { parseTimeRef } from './timing/grammar';
@@ -6,12 +7,6 @@ import type { ValidationError } from '../services/validation/types';
 // What an element gate (core/repeat-gate.ts gateElements) breaks elsewhere in its section: a time reference, a map
 // `@name`, a track matte or an assertion target naming an element only dropped ones carried, and a raw input index
 // or element position that a dropped entry shifts. Each is refused at its authored path.
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function finding(path: string, code: string, message: string, extra: Partial<ValidationError> = {}) {
   return { path, code, message, kind: 'judgement', ...extra } as ValidationError;

@@ -1,4 +1,4 @@
-// The editor managers a browser compile resolves by name from the DI container.
+// The editor managers the engine resolves by name from the DI container.
 import { container } from 'tsyringe';
 import AssetManager from './AssetManager';
 import VariableManager from './VariableManager';

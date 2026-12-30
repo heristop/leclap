@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { applyVariables, spendBudget, type PartialValue } from './partial-variables';
 import { requestBudget } from './request-budget';
 import { expansionBudget } from './partial-budget';
@@ -44,13 +45,7 @@ function variablesOf(partial: PartialLike | undefined, ref: { variant?: string; 
   return { ...partial?.variables, ...variant, ...givenBy(partial, ref) };
 }
 
-type Bag = Record<string, unknown>;
-
 const GATE_NAME = /^!?(\w+)/;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 // Whether every test of the section's `$when` names a variable of the enclosing inline partials.
 function gatedByVariables(section: Bag, names: ReadonlySet<string>): boolean {

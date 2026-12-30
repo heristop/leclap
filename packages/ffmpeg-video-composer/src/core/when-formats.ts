@@ -3,9 +3,8 @@
 // (`formats.<f>.sections.<name>`) of a section a gate dropped, including the sections a gated partial ref would have
 // expanded to.
 
+import { isBag, type Bag } from './record';
 import { spendBudget, variableBudget, type VariableBudget } from './partial-budget';
-
-type Bag = Record<string, unknown>;
 
 /** What the walk over a dropped section reads: the partials by id, and the budget each section it visits is charged. */
 interface DropWalk {
@@ -21,10 +20,6 @@ interface DropWalk {
 export interface DroppedId {
   section: string;
   id?: string;
-}
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { isBag, owns, type Bag } from './record';
 import { PartialError } from './partial-error';
 import { spendText, spendVisit, type VariableBudget } from './partial-budget';
 import { requestBudget } from './request-budget';
@@ -19,8 +20,6 @@ import { requestBudget } from './request-budget';
 // `$when` key is refused (core/scope-fill.ts contentGateIssue). The scope is filled into partial ref variables before the partials expand (core/prefill.ts), then
 // into the rest of the descriptor, where a whole-string placeholder with no value, or null, drops its key.
 
-type Bag = Record<string, unknown>;
-
 export type Scopes = Readonly<Record<string, unknown>>;
 
 const WHEN = '$when';
@@ -34,13 +33,7 @@ const SCALAR = new Set(['string', 'number', 'boolean']);
 
 type Reference = [string[], string];
 
-export function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function owns(holder: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(holder, key);
-}
+export { isBag };
 
 function child(holder: unknown, key: string): unknown {
   if (Array.isArray(holder)) return /^\d+$/.test(key) ? (holder as unknown[])[Number(key)] : undefined;

@@ -1,11 +1,10 @@
+import { isBag } from './record';
 import type { ContentVariables } from './content-variables';
 
 // The content marks of a partial ref the variable fill (core/partial-variables.ts) produces: which of the variables
 // it hands on carry content, and where in the content that came from.
 
-export function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+export { isBag };
 
 /**
  * A partial ref the fill produced in another shape than a literal ref with a literal variables object (its `type`

@@ -7,24 +7,18 @@ import type SegmentBuilder from '../SegmentBuilder';
 
 import { container } from 'tsyringe';
 
-type SegmentClass = typeof Video | typeof ProjectVideo | typeof ImageBackground | typeof ColorBackground;
+const segmentClasses: Partial<Record<string, typeof SegmentBuilder>> = {
+  video: Video,
+  project_video: ProjectVideo,
+  image_background: ImageBackground,
+  color_background: ColorBackground,
+};
 
-class SegmentFactory {
-  private readonly projectConfig: ProjectConfig;
+export default class SegmentFactory {
+  constructor(private readonly projectConfig: ProjectConfig) {}
 
-  constructor(projectConfig: ProjectConfig) {
-    this.projectConfig = projectConfig;
-  }
-
-  create(section: Section) {
-    const classesMapping: Partial<Record<string, SegmentClass>> = {
-      video: Video,
-      project_video: ProjectVideo,
-      image_background: ImageBackground,
-      color_background: ColorBackground,
-    };
-
-    const SegmentClass = classesMapping[section.type];
+  create(section: Section): SegmentBuilder {
+    const SegmentClass = segmentClasses[section.type];
 
     if (!SegmentClass) {
       throw new Error(`Unsupported segment type: ${section.type}`);
@@ -40,5 +34,3 @@ class SegmentFactory {
     return segment.hydrate(section);
   }
 }
-
-export default SegmentFactory;

@@ -1,3 +1,4 @@
+import { isBag, type Bag } from '../core/record';
 import type { ScopeRuleFinding } from '../core/scopes';
 
 // Part of evidenceScopeRule (schemas/evidence-rules.ts), Node only: the `sections` of an evidence content. Each
@@ -7,12 +8,6 @@ import type { ScopeRuleFinding } from '../core/scopes';
 // entry unseen, and a viewport named `intro` or `end` would take the entries of that keyword twice.
 
 const KEYWORDS = ['intro', 'end'];
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function listAt(values: unknown, key: string): unknown[] {
   const list = isBag(values) ? values[key] : undefined;

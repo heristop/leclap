@@ -43,27 +43,15 @@ class MusicComposer {
   // the transition into the NEXT section — see prepareMusicTrack/finalizeLeg). null once flushed.
   private pendingLeg: PendingLeg | null = null;
 
-  private readonly project: Project;
-  private readonly template: Template;
-  private readonly logger: AbstractLogger;
-  private readonly ffmpegAdapter: AbstractFFmpeg;
-  private readonly filesystemAdapter: AbstractFilesystem;
-  private readonly musicAdapter: AbstractMusic;
+  private readonly musicAdapter = container.resolve<AbstractMusic>('musicAdapter');
 
   constructor(
-    @inject('project') project: Project,
-    @inject('template') template: Template,
-    @inject('logger') logger: AbstractLogger,
-    @inject('ffmpegAdapter') ffmpegAdapter: AbstractFFmpeg,
-    @inject('filesystemAdapter') filesystemAdapter: AbstractFilesystem
-  ) {
-    this.project = project;
-    this.template = template;
-    this.logger = logger;
-    this.ffmpegAdapter = ffmpegAdapter;
-    this.filesystemAdapter = filesystemAdapter;
-    this.musicAdapter = container.resolve<AbstractMusic>('musicAdapter');
-  }
+    @inject('project') private readonly project: Project,
+    @inject('template') private readonly template: Template,
+    @inject('logger') private readonly logger: AbstractLogger,
+    @inject('ffmpegAdapter') private readonly ffmpegAdapter: AbstractFFmpeg,
+    @inject('filesystemAdapter') private readonly filesystemAdapter: AbstractFilesystem
+  ) {}
 
   // Resolve the active music config — from project config, else the template's global.music. null = none.
   private ensureMusicConfig(): MusicConfig | null {

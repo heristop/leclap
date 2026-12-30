@@ -1,4 +1,5 @@
-import { isBag, scopeValue, type Scopes } from './scopes';
+import { isBag, owns, type Bag } from './record';
+import { scopeValue, type Scopes } from './scopes';
 import { withContentVariables } from './content-variables';
 import { isStructure, STRUCTURE_CODE, STRUCTURE_HINT } from './partial-variable-guards';
 import { spendCopy, spendText, spendVisit, type VariableBudget } from './partial-budget';
@@ -24,8 +25,6 @@ import type { ValidationError } from '../services/validation/types';
 // placeholders left empty is dropped the same way. Inside a longer string a scalar is written, and a
 // placeholder with no value is an error naming it. A filled value goes through the partial's own guards when
 // it expands, and may not carry a placeholder a later pass would fill.
-
-type Bag = Record<string, unknown>;
 
 export interface PrefillContext {
   /** `project` and every merged scope, by name. */
@@ -66,10 +65,6 @@ interface Walk {
 
 function prefillError(path: string, code: string, message: string, hint: string): ValidationError {
   return { path, code, message, hint, kind: 'judgement' };
-}
-
-function owns(holder: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(holder, key);
 }
 
 function holdsText(value: unknown): boolean {

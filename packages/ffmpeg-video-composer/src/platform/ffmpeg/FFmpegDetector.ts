@@ -49,6 +49,23 @@ export interface DiagnosticReport {
   recommendations: string[];
 }
 
+async function versionOf(binary: string): Promise<string> {
+  const { stdout } = await execFileAsync(binary, ['-version']);
+
+  return stdout.match(/ffmpeg version (\S+)/)?.[1] ?? 'unknown';
+}
+
+function unavailable(reason: string, error: unknown): FFmpegDetectionResult {
+  return {
+    availability: FFmpegAvailability.NONE,
+    error: `${reason}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+  };
+}
+
+function statusOf({ availability, version, error }: FFmpegDetectionResult, expected: FFmpegAvailability) {
+  return { available: availability === expected, version, error };
+}
+
 export class FFmpegDetector {
   /**
    * Detect available FFmpeg options in order of preference
@@ -60,21 +77,15 @@ export class FFmpegDetector {
 
     const systemResult = await this.detectSystemFFmpeg();
 
-    if (systemResult.availability === FFmpegAvailability.SYSTEM) {
-      return systemResult;
-    }
+    if (systemResult.availability === FFmpegAvailability.SYSTEM) return systemResult;
 
     const staticResult = await this.detectStaticFFmpeg();
 
-    if (staticResult.availability === FFmpegAvailability.STATIC) {
-      return staticResult;
-    }
+    if (staticResult.availability === FFmpegAvailability.STATIC) return staticResult;
 
     const wasmResult = await this.detectWasmFFmpeg();
 
-    if (wasmResult.availability === FFmpegAvailability.WASM) {
-      return wasmResult;
-    }
+    if (wasmResult.availability === FFmpegAvailability.WASM) return wasmResult;
 
     return {
       availability: FFmpegAvailability.NONE,
@@ -122,16 +133,11 @@ export class FFmpegDetector {
    */
   static async detectSystemFFmpeg(binary = ffmpegBinary()): Promise<FFmpegDetectionResult> {
     try {
-      const { stdout } = await execFileAsync(binary, ['-version']);
-      const versionMatch = stdout.match(/ffmpeg version ([^\s]+)/);
-      const version = versionMatch ? versionMatch[1] : 'unknown';
+      const version = await versionOf(binary);
 
       return { availability: FFmpegAvailability.SYSTEM, version, path: binary === 'ffmpeg' ? 'system' : binary };
     } catch (error) {
-      return {
-        availability: FFmpegAvailability.NONE,
-        error: `System FFmpeg not found: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      };
+      return unavailable('System FFmpeg not found', error);
     }
   }
 
@@ -146,18 +152,13 @@ export class FFmpegDetector {
         throw new Error('ffmpeg-static path is null');
       }
 
-      const { stdout } = await execFileAsync(ffmpegStatic, ['-version']);
-      const versionMatch = stdout.match(/ffmpeg version ([^\s]+)/);
-      const version = versionMatch ? versionMatch[1] : 'unknown';
+      const version = await versionOf(ffmpegStatic);
       // The lookup FFmpegStaticAdapter renders with, so diagnostics can't promise an ffprobe it won't find.
       const ffprobe = resolveStaticFfprobe(ffmpegStatic, { requireModule, exists: existsSync }) !== null;
 
       return { availability: FFmpegAvailability.STATIC, version, path: ffmpegStatic, ffprobe };
     } catch (error) {
-      return {
-        availability: FFmpegAvailability.NONE,
-        error: `Static FFmpeg not available: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      };
+      return unavailable('Static FFmpeg not available', error);
     }
   }
 
@@ -177,10 +178,7 @@ export class FFmpegDetector {
 
       return { availability: FFmpegAvailability.WASM, version: '0.12.x (WebAssembly)', path: 'wasm' };
     } catch (error) {
-      return {
-        availability: FFmpegAvailability.NONE,
-        error: `WebAssembly FFmpeg not available: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      };
+      return unavailable('WebAssembly FFmpeg not available', error);
     }
   }
 
@@ -229,17 +227,9 @@ export class FFmpegDetector {
   private static detectPackageManager(): string {
     const userAgent = process.env.npm_config_user_agent;
 
-    if (!userAgent) {
-      return 'npm';
-    }
+    if (userAgent?.includes('pnpm')) return 'pnpm';
 
-    if (userAgent.includes('pnpm')) {
-      return 'pnpm';
-    }
-
-    if (userAgent.includes('yarn')) {
-      return 'yarn';
-    }
+    if (userAgent?.includes('yarn')) return 'yarn';
 
     return 'npm';
   }
@@ -311,22 +301,9 @@ export class FFmpegDetector {
     ]);
 
     const ffmpegStatus = {
-      system: {
-        available: systemResult.availability === FFmpegAvailability.SYSTEM,
-        version: systemResult.version,
-        error: systemResult.error,
-      },
-      static: {
-        available: staticResult.availability === FFmpegAvailability.STATIC,
-        version: staticResult.version,
-        error: staticResult.error,
-        ffprobe: staticResult.ffprobe,
-      },
-      wasm: {
-        available: wasmResult.availability === FFmpegAvailability.WASM,
-        version: wasmResult.version,
-        error: wasmResult.error,
-      },
+      system: statusOf(systemResult, FFmpegAvailability.SYSTEM),
+      static: { ...statusOf(staticResult, FFmpegAvailability.STATIC), ffprobe: staticResult.ffprobe },
+      wasm: statusOf(wasmResult, FFmpegAvailability.WASM),
     };
 
     if (showUI) {
@@ -339,72 +316,35 @@ export class FFmpegDetector {
     return { systemInfo, ffmpegStatus, recommendations };
   }
 
-  /**
-   * Build OS-specific FFmpeg installation recommendation
-   */
-  private static getOsInstallRecommendation(os: string): string | null {
-    if (os.includes('darwin')) {
-      return '🍺 For macOS: Run "brew install ffmpeg" for best performance';
-    }
+  private static statusRecommendations(
+    os: string,
+    { system, static: bundled, wasm }: DiagnosticReport['ffmpegStatus']
+  ): string[] {
+    if (system.available) return ['🚀 Perfect! System FFmpeg detected - optimal performance expected'];
 
-    if (os.includes('linux')) {
-      return '🐧 For Linux: Run "sudo apt install ffmpeg" (Ubuntu/Debian)';
-    }
+    if (bundled.available) return staticOnlyRecommendations(bundled.ffprobe);
 
-    if (os.includes('win32')) {
-      return '🪟 For Windows: Install FFmpeg from https://ffmpeg.org/download.html';
-    }
+    if (wasm.available) return [];
 
-    return null;
-  }
+    const instructions = [
+      ['darwin', '🍺 For macOS: Run "brew install ffmpeg" for best performance'],
+      ['linux', '🐧 For Linux: Run "sudo apt install ffmpeg" (Ubuntu/Debian)'],
+      ['win32', '🪟 For Windows: Install FFmpeg from https://ffmpeg.org/download.html'],
+    ];
+    const recommendation = instructions.find(([platform]) => os.includes(platform))?.[1];
 
-  /**
-   * Add recommendations when no FFmpeg implementation is found
-   */
-  private static addNoFFmpegRecommendations(recommendations: string[], systemInfo: SystemInfo): void {
-    recommendations.push('🚨 No FFmpeg found! You need at least one implementation to use this package.');
-
-    const osRecommendation = this.getOsInstallRecommendation(systemInfo.os);
-
-    if (osRecommendation !== null) {
-      recommendations.push(osRecommendation);
-    }
-
-    recommendations.push('📦 Quick alternative: Run "pnpm add ffmpeg-static" for zero-config setup');
-  }
-
-  /**
-   * Add recommendations based on which FFmpeg implementations are available
-   */
-  private static addFFmpegStatusRecommendations(
-    recommendations: string[],
-    systemInfo: SystemInfo,
-    ffmpegStatus: DiagnosticReport['ffmpegStatus']
-  ): void {
-    const hasAnyFFmpeg = ffmpegStatus.system.available || ffmpegStatus.static.available || ffmpegStatus.wasm.available;
-
-    if (!hasAnyFFmpeg) {
-      this.addNoFFmpegRecommendations(recommendations, systemInfo);
-
-      return;
-    }
-
-    if (!ffmpegStatus.system.available && ffmpegStatus.static.available) {
-      recommendations.push(...staticOnlyRecommendations(ffmpegStatus.static.ffprobe));
-    }
-
-    if (ffmpegStatus.system.available) {
-      recommendations.push('🚀 Perfect! System FFmpeg detected - optimal performance expected');
-    }
+    return [
+      '🚨 No FFmpeg found! You need at least one implementation to use this package.',
+      ...(recommendation ? [recommendation] : []),
+      '📦 Quick alternative: Run "pnpm add ffmpeg-static" for zero-config setup',
+    ];
   }
 
   /**
    * Generate personalized recommendations based on system state
    */
   static generateRecommendations(systemInfo: SystemInfo, ffmpegStatus: DiagnosticReport['ffmpegStatus']): string[] {
-    const recommendations: string[] = [];
-
-    this.addFFmpegStatusRecommendations(recommendations, systemInfo, ffmpegStatus);
+    const recommendations = this.statusRecommendations(systemInfo.os, ffmpegStatus);
 
     if (systemInfo.memoryGB < 4) {
       recommendations.push('⚠️ Low memory detected - consider smaller video files or upgrade RAM');
@@ -427,20 +367,19 @@ export class FFmpegDetector {
    * Interactive first-run setup
    */
   static async runInteractiveSetup(): Promise<boolean> {
-    const report = await this.runFullDiagnostics(true);
-    const hasFFmpeg =
-      report.ffmpegStatus.system.available ||
-      report.ffmpegStatus.static.available ||
-      report.ffmpegStatus.wasm.available;
+    const {
+      systemInfo,
+      ffmpegStatus: { system, static: bundled, wasm },
+    } = await this.runFullDiagnostics(true);
 
-    if (hasFFmpeg) {
+    if (system.available || bundled.available || wasm.available) {
       Terminal.showSuccess('Your system is ready for video magic! 🎉');
 
       return true;
     }
 
     Terminal.showInstallationOptions();
-    Terminal.showInstallationCommands(report.systemInfo.os);
+    Terminal.showInstallationCommands(systemInfo.os);
 
     return false;
   }

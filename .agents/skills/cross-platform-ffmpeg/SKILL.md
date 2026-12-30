@@ -12,10 +12,10 @@ Shared command builders use `AbstractFFmpeg`. The Node entry point uses `Platfor
 | Entry point           | FFmpeg                                          | Filesystem                             | Logger              | Music                |
 | --------------------- | ----------------------------------------------- | -------------------------------------- | ------------------- | -------------------- |
 | `src/index.ts` (Node) | `FFmpegNodeAdapter` or `FFmpegStaticAdapter`    | `FilesystemNodeAdapter`                | `PinoLogAdapter`    | `MusicNodeAdapter`   |
-| `src/browser.ts`      | `FFmpegWasmAdapter`                             | `BrowserFilesystemAdapter` (IndexedDB) | `BrowserLogger`     | `MusicWasmAdapter`   |
-| `src/reactnative.ts`  | `FFmpegDeviceAdapter` (injected `NativeEngine`) | `FilesystemExpoAdapter`                | `ReactNativeLogger` | `MusicFFmpegAdapter` |
+| `src/browser.ts`      | `FFmpegWasmAdapter`                             | `BrowserFilesystemAdapter` (IndexedDB) | `ConsoleLogAdapter` | `MusicWasmAdapter`   |
+| `src/reactnative.ts`  | `FFmpegDeviceAdapter` (injected `NativeEngine`) | `FilesystemExpoAdapter`                | `ConsoleLogAdapter` | `MusicFFmpegAdapter` |
 
-Paths above are relative to `packages/ffmpeg-video-composer/`. FFmpeg and music adapters live in `src/platform/ffmpeg/`; filesystem adapters live in `src/platform/filesystem/`, and the Node logger lives in `src/platform/logging/`. The logger classes for browser/RN live in their entry points.
+Paths above are relative to `packages/ffmpeg-video-composer/`. FFmpeg and music adapters live in `src/platform/ffmpeg/`; filesystem adapters live in `src/platform/filesystem/`, and the Node logger lives in `src/platform/logging/`. Browser and React Native share `src/platform/logging/ConsoleLogAdapter.ts` and `src/platform/client-compile.ts`. All three entries register editor services through `src/editor/register-services.ts`.
 
 ## Detection and probing
 

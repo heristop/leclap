@@ -1,3 +1,5 @@
+import type { ProjectConfig } from './project-config';
+
 export default class DefaultConfig {
   static readonly VIDEO_CODEC: string = '';
   static readonly AUDIO_CODEC: string = '';
@@ -15,4 +17,11 @@ export default class DefaultConfig {
   // via global.fps (resolved once by TemplateDirector into videoConfig.fps).
   static readonly FPS: number = 30;
   static readonly CURRENT_LOCALE: string = 'en';
+}
+
+export function audioFormat(config: ProjectConfig): { sampleRate: number; channelLayout: string } {
+  return {
+    sampleRate: config.audioConfig?.sampleRate ?? DefaultConfig.SAMPLE_RATE,
+    channelLayout: config.audioConfig?.channelLayout ?? DefaultConfig.CHANNEL_LAYOUT,
+  };
 }

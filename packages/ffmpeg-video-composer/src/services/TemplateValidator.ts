@@ -59,81 +59,47 @@ function fieldWarnings(template: unknown, values?: Readonly<Record<string, unkno
   return fieldAdvisories(template, values).map((w) => ({ ...w, severity: 'warn' as const }));
 }
 
-function checkVariableString(
-  value: string,
-  path: string,
-  variablePattern: RegExp,
-  definedVariables: Set<string>,
-  errors: ValidationError[]
-): void {
-  let match;
-
-  while ((match = variablePattern.exec(value)) !== null) {
-    const variable = match[1];
-
-    if (!definedVariables.has(variable)) {
-      errors.push(
-        referenceFinding(path, `Undefined variable reference: ${variable}`, 'undefined_variable', {
-          name: variable,
-          known: [...definedVariables],
-          fix: `define "${variable}" in global.variables`,
-        })
-      );
-    }
-  }
-}
-
-function collectVariableReferences(
-  value: unknown,
-  path: string,
-  variablePattern: RegExp,
-  definedVariables: Set<string>,
-  errors: ValidationError[]
-): void {
-  if (typeof value === 'string') {
-    checkVariableString(value, path, variablePattern, definedVariables, errors);
-
-    return;
-  }
-
-  if (Array.isArray(value)) {
-    for (const [index, item] of value.entries()) {
-      collectVariableReferences(item, `${path}[${index}]`, variablePattern, definedVariables, errors);
-    }
-
-    return;
-  }
-
-  if (!value || typeof value !== 'object') return;
-
-  for (const [key, child] of Object.entries(value)) {
-    collectVariableReferences(child, path ? `${path}.${key}` : key, variablePattern, definedVariables, errors);
-  }
-}
-
 // The full validator: everything BaseTemplateValidator checks, plus the advisory passes. Advisories
 // never enter `errors` nor flip `success` — a template that renders badly still renders.
 export class TemplateValidator extends BaseTemplateValidator {
-  private validateVariableReferences(template: TemplateDescriptor): ValidationError[] {
+  // Templates with declared fields use getFieldWarnings, which also knows form fields and partial variables.
+  getVariableWarnings(template: TemplateDescriptor): ValidationError[] {
+    if (declaresFields(template) || !template.global?.variables) return [];
+
+    const defined = new Set(Object.keys(template.global.variables));
     const errors: ValidationError[] = [];
 
-    if (!template.global?.variables) {
-      return errors;
+    function visit(value: unknown, path: string): void {
+      if (typeof value === 'string') {
+        for (const [, name] of value.matchAll(/\{\{\s*(\w+)\s*\}\}/g)) {
+          if (defined.has(name)) continue;
+
+          errors.push(
+            referenceFinding(path, `Undefined variable reference: ${name}`, 'undefined_variable', {
+              name,
+              known: [...defined],
+              fix: `define "${name}" in global.variables`,
+            })
+          );
+        }
+
+        return;
+      }
+
+      if (Array.isArray(value)) {
+        for (const [index, item] of value.entries()) visit(item, `${path}[${index}]`);
+
+        return;
+      }
+
+      if (!value || typeof value !== 'object') return;
+
+      for (const [key, child] of Object.entries(value)) visit(child, `${path}.${key}`);
     }
 
-    const definedVariables = new Set(Object.keys(template.global.variables));
-
-    const variablePattern = /\{\{\s*(\w+)\s*\}\}/g;
-
-    collectVariableReferences(template, 'template', variablePattern, definedVariables, errors);
+    visit(template, 'template');
 
     return errors;
-  }
-
-  // A template that declares `global.fields` gets field_undefined (getFieldWarnings) instead, which also
-  // knows the fields, form fields and partial variables.
-  getVariableWarnings(template: TemplateDescriptor): ValidationError[] {
-    return declaresFields(template) ? [] : this.validateVariableReferences(template);
   }
 
   // Advisory: the typed field contract (services/field-advisories.ts) — field_undefined, field_unused,

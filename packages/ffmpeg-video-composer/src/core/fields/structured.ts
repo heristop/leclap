@@ -1,3 +1,4 @@
+import { isBag, owns, type Bag } from '../record';
 import type { FieldInput } from '../types';
 import {
   DEFAULT_MAX_ITEMS,
@@ -12,16 +13,6 @@ import { coerceSection } from './section-field';
 // List and object fields: a value recursed into `items` / `properties`, each leaf coerced by its scalar type (a
 // `section` leaf by core/fields/section-field.ts).
 // Pure, so the repeat expansion can ask for the coerced values without resolving a whole descriptor.
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function owns(record: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(record, key);
-}
 
 type ScalarField = TemplateField & { type: ScalarFieldType };
 

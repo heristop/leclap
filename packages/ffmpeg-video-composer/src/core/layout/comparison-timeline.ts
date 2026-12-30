@@ -1,3 +1,4 @@
+import { isBag } from '../record';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '../../schemas/layout.schemas';
 import type { PartialFinding } from '../partial-timing';
 import type { Size } from './comparison-geometry';
@@ -148,10 +149,6 @@ export function comparisonWipe(layout: ComparisonLayout, fps: number): { at: num
   const duration = round(Math.max(frame, Math.min(asked, timeline.focus / 2)));
 
   return { at: round(timeline.overview + (timeline.focus - duration) / 2), duration };
-}
-
-function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // The cues `hold` and `hold-end`: where the hold starts and ends in section time, after the overview pass, on the

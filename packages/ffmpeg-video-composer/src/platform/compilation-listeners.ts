@@ -8,11 +8,8 @@ export interface CompilationListeners {
   detach: () => void;
 }
 
-// Subscribe a caller's progress callback and capture any `task-stopped` error on a compilation
-// emitter, returning a handle to read the error and detach again. Shared by the browser entry and the
-// Node `compile()` so both forward the director's per-segment progress (0..1) identically. The emitter
-// can be a singleton (browser) reused across compilations, so `detach()` must be called once a
-// compilation settles to stop listeners accumulating and double-firing on the next run.
+// All three entries listen on the director's own emitter. The browser and React Native reuse it
+// across compiles, so detach after each render to avoid accumulating progress and error callbacks.
 //
 // An aborted `signal` cancels the compilation: it emits `task-cancelled` on the same emitter.
 export function attachCompilationListeners(

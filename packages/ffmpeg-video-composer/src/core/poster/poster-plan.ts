@@ -1,6 +1,7 @@
 // The platform-free half of the poster: which moment it shows, how it is encoded (the FFmpeg arguments) and
 // what its footer says. Node (services/poster-node.ts) and the browser (platform/poster/poster-browser.ts) run
 // this same plan, so a poster is the same frame, encoded with the same arguments, on every surface.
+import { isBag } from '../record';
 import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY } from '@/core/html/html-layer';
 import type { Poster } from '../../schemas/poster.schemas';
@@ -29,11 +30,7 @@ export class PosterError extends Error {
   }
 }
 
-type Bag = Record<string, unknown>;
-
-export function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+export { isBag };
 
 /** The first comparison hold in output time (`comparisonHoldSpan` placed in its section); undefined without one. */
 export function firstHold(descriptor: TemplateDescriptor): { from: number; to: number } | undefined {

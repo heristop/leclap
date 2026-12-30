@@ -680,17 +680,18 @@ describe('FFmpegWasmAdapter', () => {
     });
     const { adapter, ffmpeg } = await makeReadyWasm(fs);
 
-    // Should not throw despite readFile failing inside loadSourceFileToMemfs.
     const infos = await adapter.getInfos('clip.mp4');
     expect(infos).toBeDefined();
     expect(ffmpeg.writeFile).not.toHaveBeenCalled();
   });
 
-  it('getInfos() wraps thrown errors in an FFmpegError', async () => {
+  it('getInfos() detaches its log listener and wraps probe failures in an FFmpegError', async () => {
     const { adapter, ffmpeg } = await makeReadyWasm();
+    const listeners = [...ffmpeg.__listeners.log];
     ffmpeg.exec.mockRejectedValueOnce(new Error('probe blew up'));
 
     await expect(adapter.getInfos('clip.mp4')).rejects.toThrow('FFmpeg WebAssembly analysis failed for clip.mp4');
+    expect(ffmpeg.__listeners.log).toEqual(listeners);
   });
 
   it('getInfos() uses "Unknown error" stderr when a non-Error is thrown', async () => {

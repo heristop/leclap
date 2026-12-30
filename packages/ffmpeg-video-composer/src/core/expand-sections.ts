@@ -1,3 +1,4 @@
+import { isBag, owns } from './record';
 import { declaredFields, coerceFieldValue, type FieldValue } from './fields';
 import { expandRepeats } from './repeat';
 import { opensSlot } from './section-slot';
@@ -25,14 +26,6 @@ import { PartialError } from './partial-error';
 // the copy itself. After the partials, the merged scopes fill the rest of the descriptor (`global.fps`).
 
 type Raw = Readonly<Record<string, unknown>>;
-
-function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function owns(record: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(record, key);
-}
 
 function givenOrDefault(field: { name: string; default?: unknown }, values: Raw): unknown {
   const given = owns(values, field.name) ? values[field.name] : undefined;

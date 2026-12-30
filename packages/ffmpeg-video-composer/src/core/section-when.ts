@@ -1,8 +1,8 @@
+import { isBag, type Bag } from './record';
+
 // `$when` on a template section: keep it only when every test holds. The tests are the ones of a partial's
 // gates (core/scopes.ts): `name` (has a value), `!name`, `name=value`. Which names resolve is the caller's
 // business (core/repeat.ts: repeat scopes, then the declared fields); this module only evaluates one gate.
-
-type Bag = Record<string, unknown>;
 
 export type GateLookup = (name: string) => { kind: 'value'; value: unknown } | { kind: 'unknown' };
 
@@ -13,10 +13,6 @@ const TEST = /^(!?)(\w+(?:\.\w+)*)(?:=(.+))?$/;
 
 /** The element lists of a section whose entries may carry a `$when` of their own (core/repeat-gate.ts `gateElements`). */
 export const ELEMENT_LISTS = ['graphics', 'inputs', 'filters'] as const;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function testsOf(gate: unknown): string[] | undefined {
   const tests = typeof gate === 'string' ? [gate] : gate;

@@ -1,141 +1,55 @@
-// The browser compile pipeline: the director, editor and managers, wired into the DI container on the
-// first compile. browser.ts loads this module on demand (a separate chunk), so the entry a page imports
-// stays small and the render graph is only fetched when a compile actually starts — alongside the
-// multi-megabyte ffmpeg.wasm core it needs anyway.
+// Loaded on the first compile so importing browser.ts does not fetch the render graph.
 import { container } from 'tsyringe';
-import TemplateDirector from './director/TemplateDirector';
-import TemplateConcreteBuilder from './director/TemplateConcreteBuilder';
-import BrowserFilesystemAdapter from './platform/filesystem/BrowserFilesystemAdapter';
+import type { HtmlWasmLoader } from './core/html/html-engine';
+import Template, { assertEffectsResolved, clampResolution } from './core/models/Template';
+import type { ProjectConfig, TemplateDescriptor } from './core/types';
+import { registerEditorServices, registerModels } from './editor/register-services';
+import BrowserEventManager from './platform/BrowserEventManager';
+import { renderClientVideo, resolveClientDirector } from './platform/client-compile';
 import FFmpegWasmAdapter, { type FFmpegCoreLoader } from './platform/ffmpeg/FFmpegWasmAdapter';
 import MusicWasmAdapter from './platform/ffmpeg/MusicWasmAdapter';
-import VariableManager from './editor/managers/VariableManager';
-import { registerEditorManagers } from './editor/managers/register-managers';
-import Segment from './core/models/Segment';
-import AbstractLogger from './platform/logging/AbstractLogger';
-import BrowserEventManager from './platform/BrowserEventManager';
-import VideoEditor from './editor/VideoEditor';
-import MusicComposer from './editor/MusicComposer';
-import AnimationComposer from './editor/AnimationComposer';
-import Project from './core/models/Project';
-import Template, { assertEffectsResolved, clampResolution } from './core/models/Template';
-import { attachCompilationListeners } from './platform/compilation-listeners';
+import BrowserFilesystemAdapter from './platform/filesystem/BrowserFilesystemAdapter';
 import { registerBrowserHtmlRasteriser } from './platform/html/html-rasteriser-browser';
-import type { HtmlWasmLoader } from './core/html/html-engine';
-import type { ProjectConfig, TemplateDescriptor } from './core/types';
+import type AbstractLogger from './platform/logging/AbstractLogger';
+import ConsoleLogAdapter from './platform/logging/ConsoleLogAdapter';
 
-class BrowserLogger extends AbstractLogger {
-  debug(message: string): void {
-    console.debug(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  log(message: string): void {
-    console.log(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  error(message: string): void {
-    console.error(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  warn(message: string): void {
-    console.warn(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  info(message: string): void {
-    console.info(`[FFmpeg Video Composer] ${message}`);
-  }
-}
-
-let isInitialized = false;
-let initializationPromise: Promise<void> | null = null;
-
-async function registerAdapters(logger: AbstractLogger, loadFFmpegCore?: FFmpegCoreLoader): Promise<void> {
-  const fileSystem = new BrowserFilesystemAdapter();
-  const ffmpegAdapter = new FFmpegWasmAdapter(fileSystem, loadFFmpegCore);
-
-  await ffmpegAdapter.waitForReady();
-  logger.info('FFmpeg WASM adapter ready');
-
-  const musicAdapter = new MusicWasmAdapter();
-
-  container.registerInstance('ffmpegAdapter', ffmpegAdapter);
-  container.registerInstance('filesystemAdapter', fileSystem);
-  container.registerInstance('musicAdapter', musicAdapter);
-}
-
-function registerServices(): void {
-  registerEditorManagers();
-
-  const eventManager = new BrowserEventManager();
-  container.registerInstance('eventManager', eventManager);
-
-  container.register('VideoEditor', { useClass: VideoEditor });
-  container.register('MusicComposer', { useClass: MusicComposer });
-  container.register('AnimationComposer', { useClass: AnimationComposer });
-  container.register('TemplateConcreteBuilder', { useClass: TemplateConcreteBuilder });
-  container.register('TemplateDirector', { useClass: TemplateDirector });
-}
-
-// HTML layers render once the host hands over the rasteriser's WebAssembly (loaded on the first layer only);
-// without it nothing is registered and validation refuses them (html_unavailable): the engine fetches no
-// WebAssembly from a third party.
-function registerHtmlLayers(loadHtmlWasm: HtmlWasmLoader | undefined): void {
-  if (!loadHtmlWasm) return;
-
-  registerBrowserHtmlRasteriser(loadHtmlWasm);
-}
-
-export interface BrowserLoaders {
+export interface BrowserCompileOptions {
+  /**
+   * Loads the ffmpeg.wasm core, for a host that serves it itself; the pinned version from unpkg when
+   * omitted. Read once, on the compile that initializes the platform.
+   */
   loadFFmpegCore?: FFmpegCoreLoader;
+  /**
+   * Loads the HTML layer rasteriser's WebAssembly (resvg.wasm, hb-subset.wasm, hb.wasm), which the host serves
+   * itself; the engine fetches none from a third party. Without it, a template with an HTML layer fails
+   * validation with html_unavailable.
+   */
   loadHtmlWasm?: HtmlWasmLoader;
 }
 
-async function initializeBrowserPlatform({ loadFFmpegCore }: BrowserLoaders): Promise<void> {
-  if (isInitialized) return;
+export type BrowserLoaders = BrowserCompileOptions;
 
-  if (initializationPromise) return initializationPromise;
+let initialization: Promise<void> | undefined;
 
-  initializationPromise = (async () => {
-    try {
-      const logger = new BrowserLogger();
+async function initializeBrowserPlatform(loadFFmpegCore?: FFmpegCoreLoader): Promise<void> {
+  const logger = new ConsoleLogAdapter();
+  container.registerInstance('logger', logger);
+  const filesystem = new BrowserFilesystemAdapter();
+  const ffmpeg = new FFmpegWasmAdapter(filesystem, loadFFmpegCore);
 
-      container.registerInstance('logger', logger);
-
-      await registerAdapters(logger, loadFFmpegCore);
-      registerServices();
-
-      logger.info('Browser platform initialized');
-      isInitialized = true;
-    } catch (error) {
-      console.error('Failed to initialize browser platform:', error);
-
-      throw error;
-    }
-  })().catch((error: unknown) => {
-    // A failed attempt (the core couldn't load offline, say) mustn't stick until the page reloads: the next
-    // compile tries again, with a fresh adapter.
-    initializationPromise = null;
-
-    throw error;
-  });
-
-  return initializationPromise;
+  await ffmpeg.waitForReady();
+  logger.info('FFmpeg WASM adapter ready');
+  container.registerInstance('ffmpegAdapter', ffmpeg);
+  container.registerInstance('filesystemAdapter', filesystem);
+  container.registerInstance('musicAdapter', new MusicWasmAdapter());
+  registerEditorServices(new BrowserEventManager());
+  logger.info('Browser platform initialized');
 }
 
-function validateTemplate(template: Template, templateDescriptor: TemplateDescriptor): void {
-  const templateValidation = template.setDescriptor(templateDescriptor);
-
-  if (!templateValidation.success) {
-    const errorMessage = templateValidation.errors?.map((e) => e.message).join(', ') ?? 'Invalid template descriptor';
-
-    throw new Error(`Template validation failed: ${errorMessage}`);
-  }
-}
-
-// The browser cannot request a TrueType face (Google only serves it woff2, which drawtext cannot read),
-// so a font named by family is refused here, before any section is encoded — the staging-time check
-// only fires mid-render, and its message never reaches the caller.
-function assertFontsResolvable(templateDescriptor: TemplateDescriptor, filesystem: BrowserFilesystemAdapter): void {
-  const refs = filesystem.unresolvableFontRefs(templateDescriptor);
+// Google serves browsers woff2, which drawtext cannot read. Report family references before encoding.
+function assertFontsResolvable(descriptor: TemplateDescriptor): void {
+  const filesystem = container.resolve<BrowserFilesystemAdapter>('filesystemAdapter');
+  const refs = filesystem.unresolvableFontRefs(descriptor);
 
   if (refs.length > 0) {
     throw new Error(
@@ -145,147 +59,40 @@ function assertFontsResolvable(templateDescriptor: TemplateDescriptor, filesyste
   }
 }
 
-interface ResolvedAdapters {
-  eventManager: BrowserEventManager;
-  logger: AbstractLogger;
-  ffmpegAdapter: FFmpegWasmAdapter;
-  filesystemAdapter: BrowserFilesystemAdapter;
-  musicAdapter: MusicWasmAdapter;
-}
-
-interface CompilationContext extends ResolvedAdapters {
-  project: Project;
-  template: Template;
-}
-
-function resolveDirectorViaDI(): TemplateDirector {
-  container.resolve(MusicComposer);
-  container.resolve(TemplateConcreteBuilder);
-  const director = container.resolve(TemplateDirector);
-
-  console.log('[Browser Compile] Used DI container for instantiation');
-
-  return director;
-}
-
-function resolveDirectorManually(ctx: CompilationContext): TemplateDirector {
-  const { eventManager, logger, ffmpegAdapter, filesystemAdapter, project, template } = ctx;
-
-  const musicComposer = new MusicComposer(project, template, logger, ffmpegAdapter, filesystemAdapter);
-  const variableManager = new VariableManager(template, project);
-  const animationComposer = new AnimationComposer({
-    project,
-    template,
-    logger,
-    ffmpegAdapter,
-    filesystemAdapter,
-    variableManager,
-  });
-  const videoEditor = new VideoEditor(
-    project,
-    template,
-    musicComposer,
-    animationComposer,
-    logger,
-    ffmpegAdapter,
-    filesystemAdapter
-  );
-  const concreteBuilder = new TemplateConcreteBuilder(project, logger, ffmpegAdapter, filesystemAdapter);
-
-  const director = new TemplateDirector(eventManager, videoEditor, {
-    concreteBuilder,
-    musicComposer,
-    project,
-    template,
-    logger,
-    ffmpegAdapter,
-    filesystemAdapter,
-  });
-
-  console.log('[Browser Compile] Created instances with manual instantiation');
-
-  return director;
-}
-
-function resolveDirector(ctx: CompilationContext): TemplateDirector {
-  try {
-    return resolveDirectorViaDI();
-  } catch (diError) {
-    console.warn('[Browser Compile] DI container failed, falling back to manual instantiation:', diError);
-
-    return resolveDirectorManually(ctx);
-  }
-}
-
-function prepareDirector(ctx: CompilationContext): TemplateDirector {
-  const { project, template } = ctx;
-
-  container.registerInstance('project', project);
-  container.registerInstance('template', template);
-  container.registerInstance('segment', new Segment());
-
-  return resolveDirector(ctx);
-}
-
-async function runCompilation(
-  projectConfig: ProjectConfig,
-  templateDescriptor: TemplateDescriptor,
-  ctx: CompilationContext,
-  onProgress?: (progress: number) => void
-): Promise<string> {
-  const director = prepareDirector(ctx);
-
-  const emitter = ctx.eventManager.connect();
-  const { getError, detach } = attachCompilationListeners(emitter, onProgress);
-
-  director.config(projectConfig, templateDescriptor);
-
-  try {
-    const outputPath = await director.construct();
-
-    if (!outputPath) {
-      const compilationError = getError();
-
-      if (compilationError) {
-        throw compilationError;
-      }
-
-      throw new Error('Video compilation failed - no output generated');
-    }
-
-    return outputPath;
-  } finally {
-    detach();
-  }
-}
-
 export async function runBrowserCompilation(
   projectConfig: ProjectConfig,
   templateDescriptor: TemplateDescriptor,
   onProgress?: (progress: number) => void,
-  loaders: BrowserLoaders = {}
+  { loadFFmpegCore, loadHtmlWasm }: BrowserCompileOptions = {}
 ): Promise<string> {
   assertEffectsResolved(templateDescriptor);
-  await initializeBrowserPlatform(loaders);
-  registerHtmlLayers(loaders.loadHtmlWasm);
+  initialization ??= initializeBrowserPlatform(loadFFmpegCore).catch((error: unknown) => {
+    // Retry with a fresh adapter if the WASM core failed to load.
+    initialization = undefined;
+    console.error('Failed to initialize browser platform:', error);
 
-  const ctx: CompilationContext = {
-    eventManager: container.resolve<BrowserEventManager>('eventManager'),
-    logger: container.resolve<AbstractLogger>('logger'),
-    ffmpegAdapter: container.resolve<FFmpegWasmAdapter>('ffmpegAdapter'),
-    filesystemAdapter: container.resolve<BrowserFilesystemAdapter>('filesystemAdapter'),
-    musicAdapter: container.resolve<MusicWasmAdapter>('musicAdapter'),
-    project: new Project(),
-    template: new Template(),
-  };
+    throw error;
+  });
+  await initialization;
 
-  // WASM holds inputs and intermediates in memory: no larger frame until the browser is capability-gated.
+  if (loadHtmlWasm) registerBrowserHtmlRasteriser(loadHtmlWasm);
+
   const { descriptor, warning } = clampResolution(templateDescriptor, 'in the browser');
 
-  if (warning) ctx.logger.warn(warning);
+  if (warning) container.resolve<AbstractLogger>('logger').warn(warning);
 
-  validateTemplate(ctx.template, descriptor);
-  assertFontsResolvable(descriptor, ctx.filesystemAdapter);
+  const template = new Template();
+  const validation = template.setDescriptor(descriptor);
 
-  return await runCompilation(projectConfig, descriptor, ctx, onProgress);
+  if (!validation.success) {
+    const message = validation.errors?.map((e) => e.message).join(', ') ?? 'Invalid template descriptor';
+
+    throw new Error(`Template validation failed: ${message}`);
+  }
+  assertFontsResolvable(descriptor);
+  registerModels(template);
+  const director = resolveClientDirector('browser');
+  director.config(projectConfig, descriptor);
+
+  return renderClientVideo(director, onProgress, 'Video compilation failed - no output generated');
 }

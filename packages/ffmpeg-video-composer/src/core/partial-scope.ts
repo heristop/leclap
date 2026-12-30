@@ -1,7 +1,7 @@
+import { isBag, owns } from './record';
 import { PartialError } from './partial-error';
 import { spendBudget, type VariableBudget } from './partial-budget';
 import type { ContentVariables } from './content-variables';
-import { isBag } from './partial-content-marks';
 import { FIRST, firstCases, WHEN, type Context } from './partial-when';
 import { STRUCTURE_CODE, STRUCTURE_HINT, type HtmlSlot } from './partial-variable-guards';
 
@@ -63,9 +63,7 @@ export type Found = { kind: 'value'; value: PartialValue } | { kind: 'absent' } 
 export const ABSENT: Found = { kind: 'absent' };
 export const MISSING: Found = { kind: 'missing' };
 
-export function owns(holder: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(holder, key);
-}
+export { owns };
 
 export function refuse(scope: Scope, code: string, message: string, hint?: string): never {
   throw new PartialError(scope.options.path ?? 'partial', code, message, hint);

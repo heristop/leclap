@@ -1,7 +1,7 @@
 // Browser entry point - excludes Node.js-specific code
 import 'reflect-metadata';
 import { setResolutionPlatform } from './core/resolution';
-import type { FFmpegCoreLoader } from './platform/ffmpeg/FFmpegWasmAdapter';
+import type { BrowserCompileOptions } from './browser-compile';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 import type { HtmlWasmLoader } from './core/html/html-engine';
 import type { PosterDescriptorOptions } from './core/poster/poster-plan';
@@ -18,19 +18,7 @@ import type {
 // WASM keeps every input and intermediate in MEMFS (about 2 GB): 4k is refused here (docs/engine-configuration.md).
 setResolutionPlatform('browser');
 
-export interface BrowserCompileOptions {
-  /**
-   * Loads the ffmpeg.wasm core, for a host that serves it itself; the pinned version from unpkg when
-   * omitted. Read once, on the compile that initializes the platform.
-   */
-  loadFFmpegCore?: FFmpegCoreLoader;
-  /**
-   * Loads the HTML layer rasteriser's WebAssembly (resvg.wasm, hb-subset.wasm, hb.wasm), which the host serves
-   * itself; the engine fetches none from a third party. Without it, a template with an HTML layer fails
-   * validation with html_unavailable.
-   */
-  loadHtmlWasm?: HtmlWasmLoader;
-}
+export type { BrowserCompileOptions } from './browser-compile';
 
 // The render graph (director, editor, managers) and the template validator live in lazily loaded chunks:
 // importing the entry for its models, schemas or catalogs never pays for them.

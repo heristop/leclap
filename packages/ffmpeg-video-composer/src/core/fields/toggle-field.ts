@@ -1,12 +1,10 @@
+import { isBag } from '../record';
+
 // The on/off toggle among declared fields: the switch the builders show for an optional part (`"$when": "x=on"`).
 // Shared by the creative kit's forms and the sample metadata, so every surface agrees with the engine.
 
 export const TOGGLE_ON = 'on';
 export const TOGGLE_OFF = 'off';
-
-function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * A toggle is an enum field whose options are exactly `on` and `off` (in any order) with a default of `on` or `off`.

@@ -1,3 +1,4 @@
+import { isBag } from '../record';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '../../schemas/layout.schemas';
 import { ComparisonAnchorSchema } from '../../schemas/section-media.schemas';
 import type { PartialFinding } from '../partial-timing';
@@ -28,10 +29,6 @@ interface Anchor {
   edge: 'above' | 'below' | 'right' | 'over';
   gap?: number;
   offset?: number;
-}
-
-function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function rawAnchor(input: unknown): unknown {

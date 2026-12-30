@@ -1,3 +1,4 @@
+import { isBag, type Bag } from '../record';
 import { SectionSchema } from '../../schemas/section.schemas';
 import type { Coerced, FieldValue } from './coerce';
 
@@ -7,15 +8,10 @@ import type { Coerced, FieldValue } from './coerce';
 // pass would fill, and no remote url (the content reads local files, which the host checks and binds). What is
 // left is judged by the section schema, at its path inside the value (`sections[0].section.options.duration`).
 
-type Bag = Record<string, unknown>;
 type Path = ReadonlyArray<string | number>;
 
 const STRUCTURE_KEYS = ['sections', 'repeat', 'ref', 'variables', 'partials'];
 const REMOTE = /^(?:[a-z][\da-z+.-]*:\/\/|data:)/i;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function step(at: string, key: string | number): string {
   if (typeof key === 'number') return `${at}[${key}]`;

@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { container } from 'tsyringe';
+import type AbstractEventManager from '@/platform/AbstractEventManager';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi } from 'vitest';
@@ -15,6 +17,7 @@ const directorConfig = vi.hoisted(() => vi.fn());
 const constructResult = vi.hoisted(() => ({ run: async (): Promise<string | null> => '/device/out.mp4' }));
 vi.mock('@/director/TemplateDirector', () => ({
   default: class {
+    events = container.resolve<AbstractEventManager>('eventManager').connect();
     config = directorConfig;
     construct = () => constructResult.run();
   },
@@ -190,6 +193,35 @@ describe('React Native entry and the Node WOFF2 decoder', () => {
 
     expect(sent).toEqual(['4k', '1080p']);
     warn.mockRestore();
+  });
+
+  it('reports the stopped render and detaches its progress callback before the next compile', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const progress = vi.fn();
+    const render = vi.spyOn(constructResult, 'run');
+    const events = () => container.resolve<AbstractEventManager>('eventManager').connect();
+
+    try {
+      render.mockImplementationOnce(async () => {
+        events().emit('compilation-progress', 0.25);
+        events().emit('task-stopped', new Error('encoder stopped'));
+
+        return null;
+      });
+      await expect(compileReactNative({}, { sections: [] }, engine, progress)).rejects.toMatchObject({
+        kind: 'engine',
+        message: 'encoder stopped',
+      });
+      render.mockImplementationOnce(async () => {
+        events().emit('compilation-progress', 1);
+
+        return '/device/out.mp4';
+      });
+      await compileReactNative({}, { sections: [] }, engine);
+      expect(progress.mock.calls).toEqual([[0.25]]);
+    } finally {
+      render.mockRestore();
+    }
   });
 
   it('types its failures: a render error is an engine error, a refused template a validation one', async () => {

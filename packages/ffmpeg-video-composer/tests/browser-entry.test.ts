@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { container } from 'tsyringe';
+import type AbstractEventManager from '@/platform/AbstractEventManager';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as Fonts from '@/core/fonts';
 
@@ -10,7 +12,7 @@ import type * as Fonts from '@/core/fonts';
 // ---------------------------------------------------------------------------
 
 const waitForReady = vi.fn(async () => undefined);
-const construct = vi.fn(async () => '/browser/out.mp4');
+const construct = vi.fn(async (): Promise<string | null> => '/browser/out.mp4');
 const directorConfig = vi.fn(function (this: unknown) {
   return this;
 });
@@ -61,6 +63,7 @@ vi.mock('@/platform/filesystem/BrowserFilesystemAdapter', async () => {
 // manual-fallback path can `new` them with explicit args.
 vi.mock('@/director/TemplateDirector', () => ({
   default: class {
+    events = container.resolve<AbstractEventManager>('eventManager').connect();
     config = directorConfig;
     construct = construct;
   },
@@ -166,7 +169,6 @@ describe('browser.ts compileBrowser', () => {
 
   it('falls back to manual instantiation when DI resolution fails', async () => {
     const mod = await loadBrowser();
-    const { container } = await import('tsyringe');
     const TemplateDirector = (await import('@/director/TemplateDirector')).default;
 
     const realResolve = container.resolve.bind(container);
@@ -197,36 +199,25 @@ describe('browser.ts compileBrowser', () => {
 
   it('throws when compilation produces no output', async () => {
     const { compile } = await loadBrowser();
-    construct.mockResolvedValue(null as never);
+    construct.mockResolvedValue(null);
     await expect(compile({ buildDir: '/build' }, validDescriptor)).rejects.toThrow(/Browser video compilation failed/);
   });
 
   it('propagates a task-stopped error captured during compilation', async () => {
     const { compile } = await loadBrowser();
-    const { container } = await import('tsyringe');
-    // Drive the event manager to emit a task-stopped error, and make construct
-    // return null so the captured error is rethrown.
-    construct.mockResolvedValue(null as never);
-    // Resolve event manager after init to trigger the stored error.
-    const result = compile({ buildDir: '/build' }, validDescriptor).catch((e: Error) => e);
-    // Allow the connect().on registration to run, then emit.
-    await Promise.resolve();
-    try {
-      const em: any = container.resolve('eventManager');
-      em.connect().emit('task-stopped', new Error('task exploded'));
-    } catch {
-      // event manager may not be resolvable in all runs; ignore.
-    }
-    const err = await result;
-    expect(err).toBeInstanceOf(Error);
-    expect((err as Error).message).toContain('Browser video compilation failed');
+    construct.mockImplementationOnce(async () => {
+      container
+        .resolve<AbstractEventManager>('eventManager')
+        .connect()
+        .emit('task-stopped', new Error('task exploded'));
+
+      return null;
+    });
+    await expect(compile({ buildDir: '/build' }, validDescriptor)).rejects.toThrow('task exploded');
   });
 
-  it('BrowserLogger.debug/log/error/warn prefix messages once registered', async () => {
+  it('ConsoleLogAdapter.debug/log/error/warn prefix messages once registered', async () => {
     const { compile } = await loadBrowser();
-    const { container } = await import('tsyringe');
-    // Compiling initializes the platform, which registers the real BrowserLogger
-    // (defined in browser-compile.ts, not mocked) under the 'logger' token.
     await compile({ buildDir: '/build' }, validDescriptor);
 
     const logger = container.resolve<{
@@ -248,15 +239,12 @@ describe('browser.ts compileBrowser', () => {
   });
 
   it('logs and rethrows when browser platform initialization fails (Error)', async () => {
-    // Fresh module so the module-level isInitialized/initializationPromise start
-    // unset and the init IIFE's try/catch actually runs.
+    // Start with a fresh initialization promise.
     vi.resetModules();
     waitForReady.mockRejectedValueOnce(new Error('init boom'));
 
     const { compile } = await loadBrowser();
 
-    // registerAdapters awaits waitForReady() -> throws -> init catch block runs,
-    // and the outer compileBrowser catch wraps the Error's message.
     await expect(compile({ buildDir: '/build' }, validDescriptor)).rejects.toThrow(
       /Browser video compilation failed: init boom/
     );
@@ -321,7 +309,6 @@ describe('browser.ts compileBrowser', () => {
     };
 
     const { compile } = await loadBrowser();
-    const { container } = await import('tsyringe');
     await expect(compile({ buildDir: '/build' }, descriptor as never, undefined, { loadHtmlWasm })).resolves.toBe(
       '/browser/out.mp4'
     );
@@ -333,7 +320,6 @@ describe('browser.ts compileBrowser', () => {
 
   it('refuses a template with an HTML layer when the host brings no loadHtmlWasm, and registers no rasteriser', async () => {
     vi.resetModules();
-    const { container } = await import('tsyringe');
     container.reset();
     const descriptor = {
       global: { orientation: 'landscape' as const },

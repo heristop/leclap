@@ -1,3 +1,4 @@
+import { valueAt } from '../core/record';
 import { coerceScalar } from '../core/fields/coerce';
 import type { ScopeRuleFinding } from '../core/scopes';
 import { wideScreenFindings } from './evidence-wide-screen-rules';
@@ -306,16 +307,6 @@ function walkthroughKeysFindings(view: ViewportView): ScopeRuleFinding[] {
     hint: `Remove ${key}, or set "mode": "compare".`,
     severity: 'warn' as const,
   }));
-}
-
-function valueAt(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
 }
 
 // The partial hands the engine a rect for each pane (focus.rects, spotlight.rects, outline.rects) when both sides

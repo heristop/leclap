@@ -1,3 +1,4 @@
+import { isBag } from '../../core/record';
 import { z } from 'zod';
 import { declaredFields, nearestKey } from '@/core/fields';
 import {
@@ -74,10 +75,6 @@ function issueErrors(scope: string, schema: ScopeBlockSchema, issue: ScopeBlockI
       kind: 'judgement',
     },
   ];
-}
-
-function isBag(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // The names a render value binds besides a scope key: the keys of every `variables` object (global, partials,

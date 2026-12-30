@@ -5,7 +5,7 @@ import type { Filter, MapAnimationInput, Section, SectionOptions } from '@/core/
 import type Template from '../core/models/Template';
 import type Project from '../core/models/Project';
 import type Segment from '../core/models/Segment';
-import DefaultConfig from '@/core/default.config';
+import DefaultConfig, { audioFormat } from '@/core/default.config';
 import type AssetManager from '../editor/managers/AssetManager';
 import type VariableManager from '../editor/managers/VariableManager';
 import type MapManager from '../editor/managers/MapManager';
@@ -46,9 +46,7 @@ import { buildAudioFadeArg, pitchEffectUnavailable } from './utils/audio-fade';
 import { getPerfTimer } from '../utils/perf-timer';
 import {
   resolveVideoCodec,
-  isHardwareCodec,
   buildPixFmtArg,
-  buildVideoEncoderArgs,
   h264LevelArg,
   buildColorMetadataArgs,
   buildColorMetadataFilter,
@@ -135,29 +133,9 @@ class SegmentBuilder {
   // The section's emoji images (editor/emoji): set by stageBackgroundSugar, null for a section not staged yet.
   private emojiPlan: EmojiPlan | null = null;
 
-  /** The video encoder name for this platform — `codecConfig.videoCodec` (h264_mediacodec on device) or `h264`. */
-  protected videoCodec(): string {
-    return resolveVideoCodec(this.project.config);
-  }
-
-  /** ` -level X` for 4K-sized frames on x264, so colour and image segments agree with the encoded ones. */
-  protected levelArg(): string {
-    return h264LevelArg(this.project.config);
-  }
-
-  /** True when the selected encoder is a hardware one (h264_mediacodec / h264_videotoolbox). */
-  protected isHardwareCodec(): boolean {
-    return isHardwareCodec(this.project.config);
-  }
-
   /** `-pix_fmt yuv420p` for software encoders; empty for hardware (the filtergraph sets the format). */
   protected pixFmtArg(): string {
     return buildPixFmtArg(this.project.config);
-  }
-
-  /** Full `-c:v …` args for re-encoded clips — see `buildVideoEncoderArgs` for the per-encoder rules. */
-  protected videoEncoderArgs(): string {
-    return buildVideoEncoderArgs(this.project.config);
   }
 
   /** Rec.709/limited-range colour tags for re-encoded segments — see `buildColorMetadataArgs`. */
@@ -380,7 +358,8 @@ class SegmentBuilder {
     // filters), then the animation overlays on top — so the final mapped pad is an animation overlay,
     // not the gradient (which would otherwise overwrite the output and drop the overlays). The video
     // leg is normalized to the output scale before compositing so full-frame animations fill the frame.
-    this.registerEmojiInputs(this.buildGradientLayers(inputIndex, inputsAsset), inputsAsset);
+    const firstEmoji = this.buildGradientLayers(inputIndex, inputsAsset);
+    this.emojiPlan?.register(inputsAsset, firstEmoji);
 
     this.addOverlays(pendingAnimations, videoScale);
 
@@ -453,22 +432,18 @@ class SegmentBuilder {
     inputs: NonNullable<Section['inputs']>,
     firstIndex: number,
     inputsAsset: InputsAssetMap
-  ): Array<{ input: MapAnimationInput; index: number }> => {
-    const pendingAnimations: Array<{ input: MapAnimationInput; index: number }> = [];
+  ): PendingAnimation[] => {
+    const pendingAnimations: PendingAnimation[] = [];
 
     for (const [position, input] of inputs.entries()) {
       const source = this.resolveAnimationSource(input);
       // Keyed apart from the inputs: one named after the section would otherwise overwrite its `-i`.
       const key = this.assetManager.isBackgroundInput(input) ? 'background' : `asset_${input.name}`;
 
-      if (source !== undefined) {
-        inputsAsset[key] = source;
-        pendingAnimations.push({ input: input as MapAnimationInput, index: firstIndex + position });
-      }
+      inputsAsset[key] = source ?? this.assetManager.fetchCachedMedia(input);
 
-      if (source === undefined) {
-        // Plain staged media (e.g. an image_background picture or a watermark).
-        inputsAsset[key] = this.assetManager.fetchCachedMedia(input);
+      if (source !== undefined) {
+        pendingAnimations.push({ input: input as MapAnimationInput, index: firstIndex + position });
       }
     }
 
@@ -538,11 +513,6 @@ class SegmentBuilder {
 
     this.segment.filtersMapList.push(`[${this.videoInputIndex()}:v]${this.segment.filtersList.join(',')}[composed]`);
     this.segment.mapsList.push('composed');
-  };
-
-  // Emoji images (pulled out of the section's text) follow every other input, from stream `firstIndex`.
-  private readonly registerEmojiInputs = (firstIndex: number, inputsAsset: InputsAssetMap): void => {
-    this.emojiPlan?.register(inputsAsset, firstIndex);
   };
 
   /**
@@ -880,22 +850,22 @@ class SegmentBuilder {
     this.emojiPlan = plan;
   };
 
-  /**
-   * Builds the `-af` argument string for this section's voice preset, audio effect, volume automation
-   * and fades, or returns '' if none is configured or the section is muted (processing a silent track
-   * is pointless). Delegates to the pure module-level buildAudioFadeArg to keep this class within line
-   * limits.
-   */
+  // Both backgrounds prepend silence and encode a still frame for the section duration.
+  protected configureBackground(loopImage: boolean): void {
+    const { config } = this.project;
+    const codec = resolveVideoCodec(config) + h264LevelArg(config);
+    this.command =
+      ` -y ${this.addBlankAudio()} ` +
+      ` ${loopImage ? '-loop 1 ' : ''}${this.hwaccelArg} ${this.sources.join(' ')} -t ${this.section.options?.duration} ` +
+      ` -r ${this.fps()} ` +
+      ` -shortest ${this.pixFmtArg()} ${this.colorMetadataArgs()} -c:v ${codec} -c:a aac -ac 2 ` +
+      ` ${this.filters} -map 0:a? ${this.buildAudioFadeArg()}${this.destination} `;
+  }
+
   protected buildAudioFadeArg = (): string => {
     this.warnPitchUnavailable();
 
-    return buildAudioFadeArg(
-      this.section.options,
-      false,
-      this.project.config,
-      { head: [] },
-      this.project.engineFeatures
-    );
+    return buildAudioFadeArg(this.section.options, false, this.project.config, undefined, this.project.engineFeatures);
   };
 
   // chipmunk/deep need `asetrate`; a Node/static FFmpeg without it (capability probe) renders the section with the sound unchanged.
@@ -995,32 +965,22 @@ class SegmentBuilder {
   };
 
   private readonly formatFilters = (): void => {
-    if (this.segment.filtersList.length === 0) {
-      return;
-    }
+    const { filtersList, filtersMapList, mapsList } = this.segment;
+
+    if (filtersList.length === 0) return;
 
     this.appendColorMetadataFilter();
 
-    if (this.segment.filtersMapList.length > 0) {
-      // Multi-pad graph (overlays/animations) → complex filtergraph; its video output is mapped via the
-      // final `[pad]` below, so no `-map N:v` is needed here.
-      this.filters = ` -filter_complex "${this.segment.filtersMapList.join(';')}" `;
-      this.logger.debug(`[${this.section.name}][Filters] ${this.segment.filtersMapList.join(';')}`);
-    }
+    // On device drawtext needs -vf for a single chain. The audio map disables automatic stream
+    // selection, so explicitly map the clip for -vf and the final output pad for complex graphs.
+    const complex = filtersMapList.length > 0;
+    const graph = complex ? filtersMapList.join(';') : filtersList.join(',');
+    this.filters = complex ? ` -filter_complex "${graph}" ` : ` -vf "${graph}" -map ${this.videoInputIndex()}:v `;
+    this.logger.debug(`[${this.section.name}][Filters] ${graph}`);
 
-    if (this.segment.filtersMapList.length === 0) {
-      // Single linear chain (scale/pad/drawtext/…) → use `-vf`, not `-filter_complex`. They are
-      // equivalent here, but the on-device embedded engine can't resolve `drawtext` inside a
-      // `-filter_complex` graph ("No such filter: drawtext"), while `-vf` works. The explicit
-      // `-map N:v` keeps the filtered video in the output despite the trailing `-map 0:a?`.
-      this.filters = ` -vf "${this.segment.filtersList.join(',')}" -map ${this.videoInputIndex()}:v `;
-      this.logger.debug(`[${this.section.name}][Filters] ${this.segment.filtersList.join(',')}`);
-    }
-
-    // Add final map if present (complex-graph video output pad).
-    if (this.segment.mapsList.length > 0) {
-      this.filters = `${this.filters} -map [${this.segment.mapsList.at(-1)}] `;
-      this.logger.debug(`[${this.section.name}][Maps] ${this.segment.mapsList.join(' ')}`);
+    if (mapsList.length > 0) {
+      this.filters += ` -map [${mapsList.at(-1)}] `;
+      this.logger.debug(`[${this.section.name}][Maps] ${mapsList.join(' ')}`);
     }
   };
 
@@ -1029,10 +989,9 @@ class SegmentBuilder {
    * an empty option value (`anullsrc=channel_layout=:…`) is rejected by ffmpeg outright.
    */
   addBlankAudio = (): string => {
-    const channelLayout = this.project.config.audioConfig?.channelLayout ?? DefaultConfig.CHANNEL_LAYOUT;
-    const sampleRate = this.project.config.audioConfig?.sampleRate ?? DefaultConfig.SAMPLE_RATE;
+    const { channelLayout, sampleRate } = audioFormat(this.project.config);
 
-    return ' -f lavfi -i anullsrc=channel_layout=' + channelLayout + ':sample_rate=' + sampleRate + ' ';
+    return ` -f lavfi -i anullsrc=channel_layout=${channelLayout}:sample_rate=${sampleRate} `;
   };
 }
 

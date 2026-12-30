@@ -1,3 +1,4 @@
+import { valueAt as at } from '../core/record';
 import type { ScopeRuleFinding } from '../core/scopes';
 import { labelPositionFor } from './evidence-slate.schemas';
 
@@ -6,16 +7,6 @@ import { labelPositionFor } from './evidence-slate.schemas';
 // do not reach it. They still reach the row, column and caption badges and the intro card legend, so the advisory
 // stands only when a viewport draws the pane placement, and only on what the config sets: the tint look the shells
 // default to is no choice of the author's.
-
-function at(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
-}
 
 function given(value: unknown): boolean {
   return value !== undefined && value !== null;

@@ -1,13 +1,8 @@
+import { isBag, type Bag } from '../record';
 import type { TemplateField } from '../../schemas/fields.schemas';
 
 // `global.fields` as authored (a name → spec map or a `{ name, … }` list) normalised to one named list, in
 // declaration order. Tolerant of unvalidated input: entries that are not objects are skipped.
-
-type Bag = Record<string, unknown>;
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function declaredFields(global: unknown): TemplateField[] {
   const fields = isBag(global) ? global.fields : undefined;

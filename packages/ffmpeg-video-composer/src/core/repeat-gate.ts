@@ -1,3 +1,4 @@
+import { isBag, type Bag } from './record';
 import { findLast } from './array-compat';
 import { nearestKey, valueAtPath, type FieldValue } from './fields';
 import { lookup as scopeValue } from './fields/scopes';
@@ -8,8 +9,6 @@ import type { ValidationError } from '../services/validation/types';
 
 // The `$when` of a section inside the repeat walk (core/repeat.ts): which names it reads, and what becomes of a
 // section whose gate holds, fails or names something this pass does not know.
-
-type Bag = Record<string, unknown>;
 
 export interface GateScope {
   name: string;
@@ -41,10 +40,6 @@ export interface GateWalk {
 }
 
 export type Gated = { kind: 'keep'; section: Bag } | { kind: 'drop' } | { kind: 'leave' };
-
-function isBag(value: unknown): value is Bag {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function finding(path: string, code: string, message: string, extra: Partial<ValidationError> = {}) {
   return { path, code, message, kind: 'judgement', ...extra } as ValidationError;

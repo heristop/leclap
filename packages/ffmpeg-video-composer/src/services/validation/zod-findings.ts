@@ -1,3 +1,4 @@
+import { valueAt } from '../../core/record';
 import { withEasingHint } from './easing-hint';
 import { nearestKey } from './key-aliases';
 import { allowedKeysAt, type UnknownKey } from './schema-walk';
@@ -104,13 +105,7 @@ export function leafIssues(issues: SchemaIssue[], data: unknown): SchemaIssue[] 
   return flattenIssues(issues, [], data);
 }
 
-/** The value at `path` inside `data`, or undefined when the path leaves the data. */
-export function valueAt(data: unknown, path: Path): unknown {
-  return path.reduce<unknown>(
-    (node, key) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
-    data
-  );
-}
+export { valueAt };
 
 function enumFinding(issue: SchemaIssue, path: string, data: unknown): ValidationError {
   const values = issue.values ?? [];

@@ -4,23 +4,14 @@
 // imports Expo/app code.
 import 'reflect-metadata';
 import { container } from 'tsyringe';
-import TemplateDirector from './director/TemplateDirector';
-import TemplateConcreteBuilder from './director/TemplateConcreteBuilder';
+import { registerEditorServices, registerModels } from './editor/register-services';
+import { renderClientVideo, resolveClientDirector } from './platform/client-compile';
+import ConsoleLogAdapter from './platform/logging/ConsoleLogAdapter';
 import FilesystemExpoAdapter from './platform/filesystem/FilesystemExpoAdapter';
 import FFmpegDeviceAdapter, { type NativeEngine } from './platform/ffmpeg/FFmpegDeviceAdapter';
 import MusicFFmpegAdapter from './platform/ffmpeg/MusicFFmpegAdapter';
-import AssetManager from './editor/managers/AssetManager';
-import VariableManager from './editor/managers/VariableManager';
-import MapManager from './editor/managers/MapManager';
-import FilterManager from './editor/managers/FilterManager';
-import FormattersManager from './editor/managers/FormatterManager';
-import Segment from './core/models/Segment';
-import AbstractLogger from './platform/logging/AbstractLogger';
+import type AbstractLogger from './platform/logging/AbstractLogger';
 import BrowserEventManager from './platform/BrowserEventManager';
-import VideoEditor from './editor/VideoEditor';
-import MusicComposer from './editor/MusicComposer';
-import AnimationComposer from './editor/AnimationComposer';
-import Project from './core/models/Project';
 import Template, {
   assertEffectsResolved,
   clampResolution,
@@ -31,64 +22,20 @@ import Template, {
 import { HTML_RASTERISER, type HtmlRasteriser } from './core/html/html-rasteriser';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 
-class ReactNativeLogger extends AbstractLogger {
-  debug(message: string): void {
-    console.debug(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  info(message: string): void {
-    console.info(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  warn(message: string): void {
-    console.warn(`[FFmpeg Video Composer] ${message}`);
-  }
-
-  error(message: string): void {
-    console.error(`[FFmpeg Video Composer] ${message}`);
-  }
-}
-
 // The device encoders are not probed for 4k frames: refused here (clamped by compileReactNative) unless the host
 // declares `ProjectConfig.supportedResolutions` with 4k for that compile.
 setResolutionPlatform('device');
 
 let isInitialized = false;
 
-function registerAdapters(logger: AbstractLogger, engine: NativeEngine): void {
-  const fileSystem = new FilesystemExpoAdapter();
-  const ffmpegAdapter = new FFmpegDeviceAdapter(engine);
-  const musicAdapter = new MusicFFmpegAdapter();
-
-  container.registerInstance('logger', logger);
-  container.registerInstance('ffmpegAdapter', ffmpegAdapter);
-  container.registerInstance('filesystemAdapter', fileSystem);
-  container.registerInstance('musicAdapter', musicAdapter);
-}
-
-function registerServices(): void {
-  container.register('AssetManager', { useClass: AssetManager });
-  container.register('VariableManager', { useClass: VariableManager });
-  container.register('MapManager', { useClass: MapManager });
-  container.register('FilterManager', { useClass: FilterManager });
-  container.register('FormattersManager', { useClass: FormattersManager });
-
-  container.registerInstance('eventManager', new BrowserEventManager());
-
-  container.register('VideoEditor', { useClass: VideoEditor });
-  container.register('MusicComposer', { useClass: MusicComposer });
-  container.register('AnimationComposer', { useClass: AnimationComposer });
-  container.register('TemplateConcreteBuilder', { useClass: TemplateConcreteBuilder });
-  container.register('TemplateDirector', { useClass: TemplateDirector });
-}
-
 function initializePlatform(engine: NativeEngine): void {
-  if (isInitialized) {
-    return;
-  }
+  if (isInitialized) return;
 
-  registerAdapters(new ReactNativeLogger(), engine);
-  registerServices();
+  container.registerInstance('logger', new ConsoleLogAdapter());
+  container.registerInstance('filesystemAdapter', new FilesystemExpoAdapter());
+  container.registerInstance('ffmpegAdapter', new FFmpegDeviceAdapter(engine));
+  container.registerInstance('musicAdapter', new MusicFFmpegAdapter());
+  registerEditorServices(new BrowserEventManager());
   isInitialized = true;
 }
 
@@ -115,103 +62,6 @@ function asEngineError(error: unknown): CompileError {
   return new CompileError(error instanceof Error ? error.message : String(error), 'engine');
 }
 
-function validateTemplate(
-  template: Template,
-  templateDescriptor: TemplateDescriptor,
-  supported: ReadonlyArray<NonNullable<ProjectConfig['supportedResolutions']>[number]>
-): void {
-  const validation = template.setDescriptor(templateDescriptor, { supportedResolutions: supported });
-
-  if (!validation.success) {
-    const message = validation.errors?.map((e) => e.message).join(', ') ?? 'Invalid template descriptor';
-
-    throw new CompileError(`Template validation failed: ${message}`, 'validation');
-  }
-}
-
-interface CompilationContext {
-  eventManager: BrowserEventManager;
-  logger: AbstractLogger;
-  ffmpegAdapter: FFmpegDeviceAdapter;
-  filesystemAdapter: FilesystemExpoAdapter;
-  project: Project;
-  template: Template;
-}
-
-// DI first, with the browser's manual-instantiation fallback (decorators may be flaky under Metro).
-function resolveDirector(ctx: CompilationContext): TemplateDirector {
-  try {
-    container.resolve(MusicComposer);
-    container.resolve(TemplateConcreteBuilder);
-
-    return container.resolve(TemplateDirector);
-  } catch {
-    const { eventManager, logger, ffmpegAdapter, filesystemAdapter, project, template } = ctx;
-    const musicComposer = new MusicComposer(project, template, logger, ffmpegAdapter, filesystemAdapter);
-    const variableManager = new VariableManager(template, project);
-    const animationComposer = new AnimationComposer({
-      project,
-      template,
-      logger,
-      ffmpegAdapter,
-      filesystemAdapter,
-      variableManager,
-    });
-    const videoEditor = new VideoEditor(
-      project,
-      template,
-      musicComposer,
-      animationComposer,
-      logger,
-      ffmpegAdapter,
-      filesystemAdapter
-    );
-    const concreteBuilder = new TemplateConcreteBuilder(project, logger, ffmpegAdapter, filesystemAdapter);
-
-    return new TemplateDirector(eventManager, videoEditor, {
-      concreteBuilder,
-      musicComposer,
-      project,
-      template,
-      logger,
-      ffmpegAdapter,
-      filesystemAdapter,
-    });
-  }
-}
-
-interface CompilationEvents {
-  getError: () => unknown;
-  detach: () => void;
-}
-
-// Wire progress + error listeners on the event bus; returns the captured-error getter + a detach cleanup.
-function wireCompilationEvents(
-  eventManager: BrowserEventManager,
-  onProgress?: (progress: number) => void
-): CompilationEvents {
-  const emitter = eventManager.connect();
-  let compilationError: unknown = null;
-  function onProgressEvent(fraction: unknown): void {
-    return onProgress?.(typeof fraction === 'number' ? fraction : 0);
-  }
-
-  function onStopped(err: unknown): void {
-    compilationError = err;
-  }
-
-  emitter.on('task-stopped', onStopped);
-  emitter.on('compilation-progress', onProgressEvent);
-
-  return {
-    getError: () => compilationError,
-    detach: () => {
-      emitter.off?.('task-stopped', onStopped);
-      emitter.off?.('compilation-progress', onProgressEvent);
-    },
-  };
-}
-
 /**
  * Registers what draws HTML layers (`inputs[].type: "html"`): Hermes has no WebAssembly, so the app hands
  * in a rasteriser that posts each layer to a hidden WebView running dist/html-rasteriser.html
@@ -220,6 +70,14 @@ function wireCompilationEvents(
  */
 export function registerHtmlRasteriser(rasteriser: HtmlRasteriser): void {
   container.registerInstance<HtmlRasteriser>(HTML_RASTERISER, rasteriser);
+}
+
+// A 4K frame OpenH264 refuses (cinema 21:9, a 4:1 aspect) is lowered to 1080p like an undeclared 4K, with a
+// warning, instead of failing at encoder init. Other device encoders have no such limit measured.
+function frameTooLarge(projectConfig: ProjectConfig, descriptor: TemplateDescriptor): string | undefined {
+  if (projectConfig.codecConfig?.videoCodec !== 'libopenh264') return undefined;
+
+  return oversizedFourKFrame((descriptor as { global?: Parameters<typeof oversizedFourKFrame>[0] }).global);
 }
 
 /**
@@ -235,36 +93,9 @@ export async function compileReactNative(
   assertEffectsResolved(templateDescriptor);
   initializePlatform(engine);
 
-  const ctx: CompilationContext = {
-    eventManager: container.resolve<BrowserEventManager>('eventManager'),
-    logger: container.resolve<AbstractLogger>('logger'),
-    ffmpegAdapter: container.resolve<FFmpegDeviceAdapter>('ffmpegAdapter'),
-    filesystemAdapter: container.resolve<FilesystemExpoAdapter>('filesystemAdapter'),
-    project: new Project(),
-    template: new Template(),
-  };
+  const template = new Template();
+  registerModels(template);
 
-  container.registerInstance('project', ctx.project);
-  container.registerInstance('template', ctx.template);
-  container.registerInstance('segment', new Segment());
-
-  return compileDeclared(ctx, projectConfig, templateDescriptor, onProgress);
-}
-
-// A 4K frame OpenH264 refuses (cinema 21:9, a 4:1 aspect) is lowered to 1080p like an undeclared 4K, with a
-// warning, instead of failing at encoder init. Other device encoders have no such limit measured.
-function frameTooLarge(projectConfig: ProjectConfig, descriptor: TemplateDescriptor): string | undefined {
-  if (projectConfig.codecConfig?.videoCodec !== 'libopenh264') return undefined;
-
-  return oversizedFourKFrame((descriptor as { global?: Parameters<typeof oversizedFourKFrame>[0] }).global);
-}
-
-async function compileDeclared(
-  ctx: CompilationContext,
-  projectConfig: ProjectConfig,
-  templateDescriptor: TemplateDescriptor,
-  onProgress?: (progress: number) => void
-): Promise<string | null> {
   // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K only when the
   // host declared it for THIS compile (`projectConfig.supportedResolutions`, carried down to the build and the
   // validation, never shared state), else it falls back to 1080p with a warning.
@@ -277,27 +108,23 @@ async function compileDeclared(
     tooLarge ? `makes a ${tooLarge} frame, over what the on-device encoder opens` : undefined
   );
 
-  if (warning) ctx.logger.warn(warning);
+  if (warning) container.resolve<AbstractLogger>('logger').warn(warning);
 
-  validateTemplate(ctx.template, descriptor, supported);
+  const validation = template.setDescriptor(descriptor, { supportedResolutions: supported });
 
-  const { getError, detach } = wireCompilationEvents(ctx.eventManager, onProgress);
+  if (!validation.success) {
+    const message = validation.errors?.map((e) => e.message).join(', ') ?? 'Invalid template descriptor';
 
-  const director = resolveDirector(ctx);
+    throw new CompileError(`Template validation failed: ${message}`, 'validation');
+  }
+
+  const director = resolveClientDirector('device');
   director.config(projectConfig, descriptor);
 
   try {
-    const outputPath = await director.construct();
-
-    if (!outputPath) {
-      throw getError() ?? new Error('Video compilation failed — no output generated');
-    }
-
-    return outputPath;
+    return await renderClientVideo(director, onProgress, 'Video compilation failed — no output generated');
   } catch (error) {
     throw asEngineError(error);
-  } finally {
-    detach();
   }
 }
 

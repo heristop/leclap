@@ -91,20 +91,22 @@ export interface ValidatorOptions {
   layoutBindings?: Readonly<Record<string, string>>;
 }
 
+function failure(path: string, code: string, fallback: string, error?: unknown): ValidationResult {
+  const message = error instanceof Error ? error.message : fallback;
+
+  return { success: false, errors: [{ path, message, code }] };
+}
+
 export class BaseTemplateValidator {
   constructor(private readonly options: ValidatorOptions = {}) {}
 
   private formatZodError(error: IssueSource, data?: unknown, unknownKeys: UnknownKey[] = []): ValidationError[] {
     try {
       return zodIssueFindings(zodIssues(error), data, unknownKeys);
-    } catch (mapError) {
-      return [
-        {
-          path: 'format_error',
-          message: mapError instanceof Error ? mapError.message : 'Error formatting Zod errors',
-          code: 'format_error',
-        },
-      ];
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error formatting Zod errors';
+
+      return [{ path: 'format_error', message, code: 'format_error' }];
     }
   }
 
@@ -127,31 +129,24 @@ export class BaseTemplateValidator {
   }
 
   private validateSectionReferences(template: TemplateDescriptor): ValidationError[] {
-    const errors: ValidationError[] = [];
-
-    if (!template.sections || !Array.isArray(template.sections)) {
-      return errors;
-    }
+    if (!Array.isArray(template.sections)) return [];
 
     const sectionNames = new Set(template.sections.map((section) => section.name));
+    const errors: ValidationError[] = [];
 
-    for (let index = 0; index < template.sections.length; index++) {
-      const section = template.sections[index];
+    for (const [index, section] of template.sections.entries()) {
+      const name = section.type === 'effect' ? undefined : section.options?.useVideoSection;
 
-      if (section.type !== 'effect' && section.options?.useVideoSection) {
-        const referencedSection = section.options.useVideoSection;
+      if (!name || sectionNames.has(name)) continue;
 
-        if (!sectionNames.has(referencedSection)) {
-          errors.push(
-            referenceFinding(
-              `sections[${index}].options.useVideoSection`,
-              `Referenced section "${referencedSection}" does not exist`,
-              'undefined_section_reference',
-              { name: referencedSection, known: knownNames(sectionNames), fix: 'point it at an existing section name' }
-            )
-          );
-        }
-      }
+      errors.push(
+        referenceFinding(
+          `sections[${index}].options.useVideoSection`,
+          `Referenced section "${name}" does not exist`,
+          'undefined_section_reference',
+          { name, known: knownNames(sectionNames), fix: 'point it at an existing section name' }
+        )
+      );
     }
 
     return errors;
@@ -235,81 +230,39 @@ export class BaseTemplateValidator {
   }
 
   private validateParsed(templateData: unknown): ValidationResult {
+    let result;
+
     try {
-      let result;
-
-      try {
-        result = TemplateDescriptorSchema.safeParse(templateData);
-      } catch (zodError) {
-        return {
-          success: false,
-          errors: [
-            {
-              path: 'zod_parse',
-              message: zodError instanceof Error ? zodError.message : 'Zod parsing error',
-              code: 'zod_error',
-            },
-          ],
-        };
-      }
-
-      // Unknown keys are reported even when the parse succeeded: a strip object drops them silently.
-      const schemaErrors = this.schemaErrors(TemplateDescriptorSchema, templateData, result.error, true);
-
-      // The descriptor rules read typed data, so they only run once the schema parse succeeded.
-      if (!result.success) {
-        return { success: false, errors: schemaErrors };
-      }
-
-      const template = result.data;
-
-      try {
-        // Only validate section references as hard errors
-        // Variable references are warnings since templates often use runtime variables
-        const allErrors = [...schemaErrors, ...this.collectDescriptorErrors(template)];
-
-        if (allErrors.length > 0) {
-          return {
-            success: false,
-            data: template,
-            errors: allErrors,
-          };
-        }
-
-        return {
-          success: true,
-          data: template,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          errors: [
-            {
-              path: 'custom_validation',
-              message: error instanceof Error ? error.message : 'Error in custom validation',
-              code: 'custom_validation_error',
-            },
-          ],
-        };
-      }
+      result = TemplateDescriptorSchema.safeParse(templateData);
     } catch (error) {
-      return {
-        success: false,
-        errors: [
-          {
-            path: 'root',
-            message: error instanceof Error ? error.message : 'Unknown validation error',
-            code: 'validation_error',
-          },
-        ],
-      };
+      return failure('zod_parse', 'zod_error', 'Zod parsing error', error);
+    }
+
+    // Unknown keys are reported even when the parse succeeded: a strip object drops them silently.
+    let schemaErrors;
+
+    try {
+      schemaErrors = this.schemaErrors(TemplateDescriptorSchema, templateData, result.error, true);
+    } catch (error) {
+      return failure('root', 'validation_error', 'Unknown validation error', error);
+    }
+
+    // Descriptor rules require typed data. Keep it in the result even when a rule reports an error.
+    if (!result.success) return { success: false, errors: schemaErrors };
+
+    const { data } = result;
+
+    try {
+      const errors = [...schemaErrors, ...this.collectDescriptorErrors(data)];
+
+      return errors.length > 0 ? { success: false, data, errors } : { success: true, data };
+    } catch (error) {
+      return failure('custom_validation', 'custom_validation_error', 'Error in custom validation', error);
     }
   }
 
-  // Runs every descriptor-level rule (beyond the zod schema itself) and merges their errors. Extracted
-  // out of validateParsed to keep that function under the statement-count lint budget. The rules see the
-  // theme-resolved descriptor (what the engine lowers), so `$font.display` is checked as the font it names,
-  // with section lengths in beats already in seconds.
+  // The rules see the theme-resolved descriptor (what the engine lowers), so `$font.display` is checked
+  // as the font it names, with section lengths in beats already in seconds.
   private collectDescriptorErrors(template: TemplateDescriptor): ValidationError[] {
     const lowered = resolveThemeDescriptor(resolveSectionDurations(template).descriptor);
 
@@ -328,40 +281,19 @@ export class BaseTemplateValidator {
       const result = SectionSchema.safeParse(sectionData);
       const errors = this.schemaErrors(SectionSchema, sectionData, result.error);
 
-      if (!result.success || errors.length > 0) {
-        return { success: false, errors };
-      }
-
-      return {
-        success: true,
-        data: result.data,
-      };
+      return result.success && errors.length === 0 ? { success: true, data: result.data } : { success: false, errors };
     } catch (error) {
-      return {
-        success: false,
-        errors: [
-          {
-            path: 'root',
-            message: error instanceof Error ? error.message : 'Unknown validation error',
-            code: 'validation_error',
-          },
-        ],
-      };
+      return failure('root', 'validation_error', 'Unknown validation error', error);
     }
   }
 
   async validateTemplateFromFile(filePath: string): Promise<ValidationResult> {
     if (process.env.PLATFORM === 'browser') {
-      return {
-        success: false,
-        errors: [
-          {
-            path: 'file',
-            message: 'File system operations are only supported in Node.js environment',
-            code: 'unsupported_environment',
-          },
-        ],
-      };
+      return failure(
+        'file',
+        'unsupported_environment',
+        'File system operations are only supported in Node.js environment'
+      );
     }
 
     try {
@@ -370,16 +302,7 @@ export class BaseTemplateValidator {
 
       return this.validateTemplate(JSON.parse(templateContent));
     } catch (error) {
-      return {
-        success: false,
-        errors: [
-          {
-            path: 'file',
-            message: error instanceof Error ? error.message : 'Failed to read or parse template file',
-            code: 'file_error',
-          },
-        ],
-      };
+      return failure('file', 'file_error', 'Failed to read or parse template file', error);
     }
   }
 
@@ -387,16 +310,7 @@ export class BaseTemplateValidator {
     try {
       return this.validateTemplate(JSON.parse(jsonString));
     } catch {
-      return {
-        success: false,
-        errors: [
-          {
-            path: 'json',
-            message: 'Invalid JSON format',
-            code: 'json_parse_error',
-          },
-        ],
-      };
+      return failure('json', 'json_parse_error', 'Invalid JSON format');
     }
   }
 

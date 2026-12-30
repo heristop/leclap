@@ -1,3 +1,4 @@
+import { owns } from '../record';
 import type { TemplateField } from '../../schemas/fields.schemas';
 import { probeValue, type FieldCoercers, type FieldValue } from './coerce';
 import { coerceFieldValue, specAtPath, valueAtPath } from './structured';
@@ -76,10 +77,6 @@ export interface ResolvedFields<T> {
 
 type Provided = Readonly<Record<string, unknown>> | undefined;
 type Path = ReadonlyArray<string | number>;
-
-function owns(record: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(record, key);
-}
 
 // `{{ name }}`, or a dotted reference into a list / object field (`{{ intro.headline }}`, `{{ viewports.0.trim }}`).
 const REFERENCE = String.raw`\w+(?:\.\w+)*`;

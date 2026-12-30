@@ -1,3 +1,4 @@
+import { valueAt as at } from '../core/record';
 import type { ScopeRuleFinding } from '../core/scopes';
 import { COLUMN_MIN_WIDTH, comparisonColumns } from '../core/layout/comparison-geometry';
 import type { ComparisonLayout } from './layout.schemas';
@@ -8,16 +9,6 @@ import type { ComparisonLayout } from './layout.schemas';
 const FRAME = { w: 1280, h: 720 };
 
 type Size = { w: number; h: number };
-
-function at(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
-}
 
 function numberAt(holder: unknown, dotted: string, fallback: number): number {
   const value = at(holder, dotted);

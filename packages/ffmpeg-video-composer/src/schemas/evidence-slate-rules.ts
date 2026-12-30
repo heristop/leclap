@@ -1,3 +1,4 @@
+import { valueAt as at } from '../core/record';
 import type { ScopeRuleFinding } from '../core/scopes';
 
 // The cross-key rules of the `evidence` block for lineage C (slate cards, title slates, a zoom and marks per pane).
@@ -5,16 +6,6 @@ import type { ScopeRuleFinding } from '../core/scopes';
 
 const SUBTITLE_LENGTH = 90;
 const SLATE_KEYS = ['cards.slates', 'cards.marker', 'cards.footer', 'cards.tag', 'cards.wordmarkAccent'];
-
-function at(holder: unknown, dotted: string): unknown {
-  return dotted
-    .split('.')
-    .reduce<unknown>(
-      (current, key) =>
-        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
-      holder
-    );
-}
 
 function viewportsOf(values: unknown): unknown[] {
   const viewports = at(values, 'viewports');

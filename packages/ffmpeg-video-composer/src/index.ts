@@ -3,9 +3,7 @@ import { container } from 'tsyringe';
 import PlatformBridge from './platform/PlatformBridge';
 import TemplateDirector from './director/TemplateDirector';
 import VideoEditor from './editor/VideoEditor';
-import Project from './core/models/Project';
-import Template, { assertEffectsResolved } from './core/models/Template';
-import Segment from './core/models/Segment';
+import { assertEffectsResolved } from './core/models/Template';
 import type AbstractFilesystem from './platform/filesystem/AbstractFilesystem';
 import type AbstractLogger from './platform/logging/AbstractLogger';
 import { asError, attachCompilationListeners, reportCompileFailure } from './platform/compilation-listeners';
@@ -27,8 +25,7 @@ import {
   runCompileEpilogue,
 } from './services/compile-epilogue-node';
 
-let isInitialized = false;
-let initializationPromise: Promise<void> | null = null;
+let initialization: Promise<void> | undefined;
 
 async function registerAdapters(bridge: PlatformBridge, configured: boolean): Promise<void> {
   const fileSystem = await bridge.create('filesystem');
@@ -40,61 +37,23 @@ async function registerAdapters(bridge: PlatformBridge, configured: boolean): Pr
   container.registerInstance('musicAdapter', await bridge.create('music'));
 }
 
-async function registerManagers(): Promise<void> {
-  const EventManager = (await import('./platform/EventManager')).default;
-  container.registerInstance('eventManager', new EventManager());
-
-  const AssetManager = (await import('./editor/managers/AssetManager')).default;
-  const VariableManager = (await import('./editor/managers/VariableManager')).default;
-  const MapManager = (await import('./editor/managers/MapManager')).default;
-  const FilterManager = (await import('./editor/managers/FilterManager')).default;
-  const FormattersManager = (await import('./editor/managers/FormatterManager')).default;
-
-  container.register('AssetManager', { useClass: AssetManager });
-  container.register('VariableManager', { useClass: VariableManager });
-  container.register('MapManager', { useClass: MapManager });
-  container.register('FilterManager', { useClass: FilterManager });
-  container.register('FormattersManager', { useClass: FormattersManager });
+async function initializeNodePlatform(configured: boolean): Promise<void> {
+  await registerAdapters(new PlatformBridge(), configured);
+  const { default: EventManager } = await import('./platform/EventManager');
+  const { registerEditorServices, registerModels } = await import('./editor/register-services');
+  registerModels();
+  registerEditorServices(new EventManager());
 }
 
-async function registerEditorClasses(): Promise<void> {
-  const MusicComposer = (await import('./editor/MusicComposer')).default;
-  const AnimationComposer = (await import('./editor/AnimationComposer')).default;
-  const TemplateConcreteBuilder = (await import('./director/TemplateConcreteBuilder')).default;
-
-  container.register('VideoEditor', { useClass: VideoEditor });
-  container.register('MusicComposer', { useClass: MusicComposer });
-  container.register('AnimationComposer', { useClass: AnimationComposer });
-  container.register('TemplateConcreteBuilder', { useClass: TemplateConcreteBuilder });
-  container.register('TemplateDirector', { useClass: TemplateDirector });
-}
-
-async function initializePlatform(configured = false): Promise<void> {
-  if (isInitialized) return;
-
-  if (initializationPromise) return initializationPromise;
-
-  initializationPromise = (async () => {
-    const bridge = new PlatformBridge();
-
-    await registerAdapters(bridge, configured);
-
-    container.registerInstance('project', new Project());
-    container.registerInstance('template', new Template());
-    container.registerInstance('segment', new Segment());
-
-    await registerManagers();
-    await registerEditorClasses();
-
-    isInitialized = true;
-  })().catch((error: unknown) => {
+function initializePlatform(configured = false): Promise<void> {
+  initialization ??= initializeNodePlatform(configured).catch((error: unknown) => {
     // A failed attempt (no FFmpeg found, say) mustn't stick for the process: the next call detects again.
-    initializationPromise = null;
+    initialization = undefined;
 
     throw error;
   });
 
-  return initializationPromise;
+  return initialization;
 }
 
 export async function loadConfig(configPath: string): Promise<TemplateDescriptor> {

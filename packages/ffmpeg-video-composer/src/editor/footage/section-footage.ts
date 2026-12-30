@@ -2,13 +2,13 @@
 // extra inputs, and the section graph rewritten around the edited main clip (footage-graph.ts). Returns
 // null for a section without edits, so every other section's command stays byte-identical.
 
-import type { Cutaway, ProjectBuildInfos, ProjectConfig, Section, SectionFootage, SectionOptions } from '@/core/types';
+import type { Cutaway, ProjectBuildInfos, Section, SectionFootage, SectionOptions } from '@/core/types';
 import type Project from '@/core/models/Project';
 import type Segment from '@/core/models/Segment';
-import DefaultConfig from '@/core/default.config';
+import DefaultConfig, { audioFormat } from '@/core/default.config';
 import { assertSafeArgToken } from '@/core/arg-guard';
 import type AssetManager from '../managers/AssetManager';
-import { footageFilterArgs, hasFootageGraph, type FootageAudioFormat, type ResolvedCutaway } from './footage-graph';
+import { footageFilterArgs, hasFootageGraph, type ResolvedCutaway } from './footage-graph';
 import { cutawayMedia } from './cutaway-media';
 
 /** The segment state the lowering reads (a SegmentBuilder's protected fields). */
@@ -58,13 +58,6 @@ function frameFitOf(options: SectionOptions | undefined): 'cover' | 'contain' {
   if (options?.fit !== undefined) return options.fit === 'letterbox' ? 'contain' : 'cover';
 
   return options?.forceOriginalAspectRatio ? 'contain' : 'cover';
-}
-
-function audioFormat(config: ProjectConfig): FootageAudioFormat {
-  return {
-    sampleRate: config.audioConfig?.sampleRate ?? DefaultConfig.SAMPLE_RATE,
-    channelLayout: config.audioConfig?.channelLayout ?? DefaultConfig.CHANNEL_LAYOUT,
-  };
 }
 
 // The section's rendered length: the probed/edited take capped by the declared duration.
